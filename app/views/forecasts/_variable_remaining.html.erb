@@ -1,0 +1,46 @@
+<%# locals: (remaining:, breakdown:, month:) %>
+<%# Fulas Bank: this month in «Ver cálculo»: what is left of each budget and
+    category (Forecast::MonthRemaining), which add up to the forecast. %>
+<% currency = Current.family.currency %>
+<section class="space-y-2">
+  <h3 class="text-sm font-medium text-primary"><%= t("forecasts.variable.categories") %></h3>
+  <p class="text-xs text-secondary"><%= t("forecasts.variable.left_hint") %></p>
+  <% if remaining.lines.empty? %>
+    <p class="text-sm text-secondary"><%= t("forecasts.variable.no_history") %></p>
+  <% else %>
+    <%= render DS::Table.new(rows: remaining.lines, dense: true, sticky_header: true, max_height: "max-h-96", label: t("forecasts.variable.categories")) do |table| %>
+      <% table.with_column(t("forecasts.variable.category"), class: "whitespace-nowrap", pinned: true) do |line| %>
+        <%= link_to line.name || t("forecasts.variable.no_category"),
+              variable_forecast_path(month: month.iso8601, category: line.key),
+              class: "text-primary hover:underline", data: { turbo_frame: :modal } %>
+        <% if line.override %>
+          <%= render DS::Pill.new(label: t("forecasts.variable.left_pill", amount: format_money(Money.new(line.left, currency), precision: 0)), tone: :info, marker: false, size: :sm) %>
+        <% elsif line.budget? && line.excess.positive? %>
+          <%= render DS::Pill.new(label: t("forecasts.variable.over_pill", amount: format_money(Money.new(line.budget, currency), precision: 0), excess: format_money(Money.new(line.excess, currency), precision: 0)), tone: :error, marker: false, size: :sm) %>
+        <% elsif line.budget? %>
+          <%= render DS::Pill.new(label: t("forecasts.variable.budget_pill", amount: format_money(Money.new(line.budget, currency), precision: 0)), tone: :neutral, marker: false, size: :sm) %>
+        <% elsif line.plan %>
+          <%= render DS::Pill.new(label: t("forecasts.variable.planned_pill", amount: format_money(Money.new(line.plan, currency), precision: 0)), tone: :info, marker: false, size: :sm) %>
+        <% end %>
+        <% if line.pending.positive? %>
+          <span class="block text-xs text-secondary privacy-sensitive"><%= t("forecasts.variable.pending_bills", amount: format_money(Money.new(line.pending, currency))) %></span>
+        <% end %>
+      <% end %>
+      <% table.with_column(t("forecasts.variable.left"), numeric: true, class: "privacy-sensitive font-medium bg-info/5") do |line| %>
+        <%= tag.span format_money(Money.new(line.left, currency)), class: (line.excess.positive? && !line.override ? "text-destructive" : "text-primary") %>
+      <% end %>
+      <% table.with_column(t("forecasts.variable.spent"), numeric: true, class: "privacy-sensitive text-primary whitespace-nowrap") do |line| %>
+        <%= format_money(Money.new(line.spent, currency)) %>
+      <% end %>
+      <% table.with_column(t("forecasts.variable.average"), numeric: true, class: "privacy-sensitive text-secondary whitespace-nowrap") do |line| %>
+        <%= format_money(Money.new(breakdown.line_usual(line), currency)) %>
+      <% end %>
+      <% breakdown.sample_months.each do |sample| %>
+        <% table.with_column(l(sample, format: "%b %y"), numeric: true, class: "privacy-sensitive text-secondary whitespace-nowrap") do |line| %>
+          <% total = breakdown.line_total(line, sample) %>
+          <%= total ? format_money(Money.new(total, currency), precision: 0) : "—" %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</section>

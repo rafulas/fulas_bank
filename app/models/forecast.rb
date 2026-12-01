@@ -234,6 +234,12 @@ class Forecast
     family.currency
   end
 
+  # Fulas Bank: this month's variable spending still to come, line by line
+  # (Forecast::MonthRemaining). Its total is this month's "Gastos varios".
+  def month_remaining
+    @month_remaining ||= Forecast::MonthRemaining.new(variable_estimate, pending_by_category: pending_recurring_by_category)
+  end
+
   # Every expected movement by date, including the lines the user left out
   # (with `skipped`), which do not count in any balance. On the same day, the
   # month's variable spending goes last.
@@ -537,6 +543,10 @@ class Forecast
     # ---- 1. Recurring movements ----
 
     def recurring_flows
+      @recurring_flows ||= worked_out_recurring_flows
+    end
+
+    def worked_out_recurring_flows
       series_list = family.recurring_transactions.active.includes(:recurrence_rules).select do |series|
         next false if card_ids.include?(series.destination_account_id) # paying a card off
 
@@ -634,19 +644,43 @@ class Forecast
     def variable_flows
       return [] unless include_variable && main_account
 
-      estimate = Forecast::VariableEstimate.new(family, accounts: variable_accounts, today: today, plan: variable_plan,
-                                                budget_source: Forecast::BudgetSource.for_plan(variable_plan, today: today))
-
       months.filter_map do |month|
         date = month.end_of_month
         next unless window.cover?(date)
 
-        amount = estimate.combined_monthly(month)
-        amount -= estimate.combined_spent(month) if month == today.beginning_of_month
+        amount = month == today.beginning_of_month ? month_remaining.total : variable_estimate.combined_monthly(month)
         next unless amount.positive?
 
         Flow.new(date: date, account: main_account, amount: amount.round(2), name: variable_name(month),
                  source: :variable, key: ForecastAdjustment.variable_key(main_account, month))
+      end
+    end
+
+    def variable_estimate
+      @variable_estimate ||= Forecast::VariableEstimate.new(family, accounts: variable_accounts, today: today, plan: variable_plan,
+                                                            budget_source: Forecast::BudgetSource.for_plan(variable_plan, today: today))
+    end
+
+    # Fulas Bank: { category id => amount } of the recurring payments still to
+    # come this month, as their lines in the table say (changed or left out
+    # by the user included). Not income, nor transfers between accounts.
+    def pending_recurring_by_category
+      month_flows = adjusted(recurring_flows).select do |flow|
+        !flow.skipped && flow.amount.positive? && flow.date <= today.end_of_month
+      end
+      return {} if month_flows.empty?
+
+      categories = family.recurring_transactions
+                         .where(id: month_flows.map(&:origin), destination_account_id: nil)
+                         .where.not(category_id: nil)
+                         .pluck(:id, :category_id).to_h
+
+      month_flows.each_with_object({}) do |flow, totals|
+        id = categories[flow.origin]&.to_s
+        next unless id
+
+        amount = flow.account ? to_family_currency(flow.amount, flow.account) : flow.amount
+        totals[id] = totals.fetch(id, 0.to_d) + amount
       end
     end
 

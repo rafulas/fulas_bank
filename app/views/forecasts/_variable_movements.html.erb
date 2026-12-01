@@ -1,0 +1,25 @@
+<%# locals: (month:, total:, entries:) %>
+<%# Fulas Bank: one month's movements in «Ver cálculo», with its total. %>
+<% currency = Current.family.currency %>
+<div class="rounded-xl bg-container shadow-border-xs overflow-hidden">
+  <div class="flex items-center justify-between px-4 py-2 bg-container-inset text-sm">
+    <span class="font-medium text-primary first-letter:uppercase"><%= l(month, format: "%B %Y") %></span>
+    <span class="privacy-sensitive font-amount text-primary"><%= format_money(Money.new(total, currency)) %></span>
+  </div>
+  <% if entries.empty? %>
+    <p class="px-4 py-2 text-xs text-secondary"><%= t("forecasts.variable.no_movements") %></p>
+  <% else %>
+    <div class="divide-y divide-divider">
+      <% entries.each do |entry| %>
+        <%= link_to entry_path(entry), class: "flex items-center gap-3 px-4 py-2 text-sm hover:bg-container-hover", data: { turbo_frame: :_top } do %>
+          <span class="w-14 shrink-0 text-xs text-secondary"><%= l(entry.date, format: "%d/%m") %></span>
+          <span class="min-w-0 grow">
+            <span class="block truncate text-primary"><%= entry.name %></span>
+            <span class="block truncate text-xs text-secondary"><%= entry.account.name %></span>
+          </span>
+          <span class="shrink-0 privacy-sensitive font-amount text-primary"><%= format_money(-entry.amount_money) %></span>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

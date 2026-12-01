@@ -29,7 +29,24 @@ en:
       months_hint: "The same month of the last three years and the last six months. The highest and the lowest are dropped and the rest averaged."
       months_all_planned: "In %{month} every category with spending has a budget or a plan, so there is no average: the forecast is the sum of what is below."
       months_partly_planned: "Categories with a budget or a plan are not in these figures: they count separately, below."
-      budget_pill: "Budgeted"
+      left_result: "Left to spend in %{month}"
+      left_hint: "What is left this month in each budget or category; they add up to the forecast. With a budget: budget − spent − bills still to come. Without one: its usual month (highest and lowest dropped) − spent. Pick one to change what is left and see its movements."
+      left: "Left"
+      spent: "Spent"
+      left_pill: "Left this month: %{amount}"
+      over_pill: "Budget: %{amount} · over by %{excess}"
+      pending_bills: "Bills still to come: %{amount}"
+      line_subtitle: "What is left to spend in %{month}, and its movements."
+      left_title: "Left in %{month}"
+      left_budget: "Budget %{budget} − spent %{spent} − bills still to come %{pending} = %{left}"
+      left_plan: "Expected this month %{plan} − spent %{spent} = %{left}"
+      left_usual: "Average %{usual} − spent %{spent} = %{left}"
+      left_override: "You changed what is left to %{amount}. What you spend afterwards comes off that figure."
+      left_amount: "I will still spend"
+      left_save: "Save"
+      close_line: "I won't spend more"
+      reset_line: "Back to the calculation"
+      budget_pill: "Budget: %{amount}"
       not_averaged: "Not averaged: its budget or plan rules this month."
       outlier: "Far above what this category usually spends. If it is a one-off payment, mark it as one-off."
       outlier_hint: "In orange, months where a category spent three times its usual or more. If it is a one-off payment (a final instalment, a repayment), open the movement and mark it as one-off: it stops counting in the forecast."
@@ -71,6 +88,8 @@ en:
         other: "Budgets created for %{count} months from the forecast. From now on the Forecast follows them."
     update_variable_accounts:
       success: Variable spending accounts updated.
+    update_month_remaining:
+      success: "What is left this month, updated."
     update_variable_category:
       success: Variable spending forecast updated.
     variable_line: Variable spending %{month}
@@ -129,7 +148,7 @@ en:
       cash: Cash balance
       investment: Savings / investments
       title: Forecast table
-      hint: "Each line with the balance left after it. Recurring: from your bills, salaries and subscriptions (the fixed and recurring ones). Variable spending: what you usually spend on variable things that month (average of the last three same months and the last six months, without the highest and lowest). Use Edit to change a line's date, amount or name, or to leave it out. From the second year on, each month is folded into its row: tap it to see its lines."
+      hint: "Each line with the balance left after it. Recurring: from your bills, salaries and subscriptions (the fixed and recurring ones). Variable spending: what you usually spend on variable things that month (average of the last three same months and the last six months, without the highest and lowest); in the current month, what is left to spend according to your budgets and those averages. Use Edit to change a line's date, amount or name, or to leave it out. From the second year on, each month is folded into its row: tap it to see its lines."
       add: Add line
       empty: No movements expected in this period.
       lines:
