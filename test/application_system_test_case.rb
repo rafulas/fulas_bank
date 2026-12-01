@@ -1,5 +1,21 @@
 require "test_helper"
 require "socket"
+require "capybara/selenium/driver"
+
+# Chrome 158 rejects the "*" origin Capybara 3.40 sends to clear the browser
+# between tests, which fails every system test on teardown. Clear the cookies,
+# then the storage of the app's own origin.
+module ClearAppOriginOnReset
+  private
+    def execute_cdp(cmd, params = {})
+      return super unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+      super("Network.clearBrowserCookies")
+      server = Capybara.current_session.server
+      super(cmd, params.merge(origin: "http://#{server.host}:#{server.port}")) if server
+    end
+end
+Capybara::Selenium::Driver::ChromeDriver.prepend(ClearAppOriginOnReset)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Fulas Bank: 1400 + the ~110px the labelled menu column added, so pages keep
