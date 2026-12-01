@@ -8,7 +8,9 @@
 # count. An account without brokerage cash (shares bought and sold straight
 # from the bank) uses what the shares it still holds cost, by FIFO: its
 # gain is the one of what it holds today, and what its sales gained, which
-# left the account, is shown apart (Row#realized). An account with no money movements but with positions (shares
+# left the account, is shown apart (Row#realized). Without any trade (a
+# pension plan paid into by transfers, say) it uses its money movements like
+# the rest. An account with no money movements but with positions (shares
 # recorded purchase by purchase) uses what those positions cost instead;
 # with neither, there is nothing to compare against and no gain is shown.
 # An account holding funds by participaciones (InvestmentFund) uses the
@@ -52,7 +54,7 @@ class InvestmentsOverview
   def rows
     @rows ||= accounts.map do |account|
       net_in = funds_cost(account) ||
-        (account.brokerage_cash? ? (contributions[account.id] || holdings_cost(account)) : realized_gains.open_cost(account))
+        (account.brokerage_cash? ? (contributions[account.id] || holdings_cost(account)) : (realized_gains.open_cost(account) || contributions[account.id]))
       sold = realized_gains.realized_for(account) unless account.brokerage_cash?
       Row.new(
         account: account,

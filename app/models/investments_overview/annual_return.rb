@@ -67,9 +67,11 @@ class InvestmentsOverview::AnnualReturn
   def contribution_flows(account)
     @contribution_flows ||= {}
     @contribution_flows[account.id] ||= begin
-      # Fulas Bank: an account without brokerage cash has no money
-      # movements of its own: its buys and sales are the money in and out.
-      moves = account.brokerage_cash? ? money_movements(account) : []
+      # Fulas Bank: an account without brokerage cash that records trades
+      # has no money movements of its own: its buys and sales are the money
+      # in and out. Without trades, its transfers are.
+      traded = !account.brokerage_cash? && account.entries.where(entryable_type: "Trade").exists?
+      moves = traded ? [] : money_movements(account)
       moves = purchases(account) if moves.empty?
       opening(account, moves) + moves
     end
