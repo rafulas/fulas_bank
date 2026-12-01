@@ -14,3 +14,7 @@ en:
       spent_this_year: "Spent in %{year}"
       last_refuel: Last refuel
       add: Add vehicle
+      open_logbook: Open logbook
+      add_refuel: Add refuel
+      spending_title: "Where each vehicle’s money went in %{year}"
+      spending_label: "Spending of %{name} by kind"

@@ -115,6 +115,15 @@ class Vehicle::Logbook
     end
   end
 
+  # Fulas Bank: the maintenance that comes first: an overdue one, then one
+  # due soon, then the nearest of the rest; [item, status] or nil.
+  def next_maintenance
+    known = maintenance_statuses.reject { |_item, status| status.unknown? }
+    known.min_by do |_item, status|
+      [ %i[overdue soon ok].index(status.state) || 3, status.km_left || Float::INFINITY, status.due_on || Date::Infinity.new ]
+    end
+  end
+
   def maintenance_alerts
     maintenance_statuses.select { |_item, status| status.overdue? || status.soon? }
   end

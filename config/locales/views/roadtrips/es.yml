@@ -14,3 +14,7 @@ es:
       spent_this_year: "Gastado en %{year}"
       last_refuel: Último repostaje
       add: Añadir vehículo
+      open_logbook: Abrir cuaderno
+      add_refuel: Añadir repostaje
+      spending_title: "En qué se va cada vehículo en %{year}"
+      spending_label: "Gasto de %{name} por tipo"
