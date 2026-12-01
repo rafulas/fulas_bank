@@ -25,6 +25,15 @@ class ForecastsController < ApplicationController
     @focus_month = month_param(params[:focus])
   end
 
+  # Fulas Bank: what is left of this month's "Gastos varios", line by line,
+  # on the page (Forecast::MonthRemaining), in its own frame like the table.
+  def month
+    @month = Date.current.beginning_of_month
+    @remaining = @forecast.month_remaining
+    @breakdown = Forecast::VariableBreakdown.new(Current.family, accounts: @forecast.variable_accounts, month: @month,
+                                                 plan: variable_plan)
+  end
+
   # The table on its own, in a wide dialog, to see every column at once.
   def table
     @open_months = open_months

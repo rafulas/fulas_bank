@@ -1,0 +1,19 @@
+<%# Fulas Bank: this month's "Gastos varios" on the Forecast page, loaded in
+    its frame after the rest of it. Each line opens «Ver cálculo» for it,
+    where «No gastaré más», «Aún gastaré» and «Volver al cálculo» are. %>
+<%= turbo_frame_tag "forecast_month" do %>
+  <%= render DS::Card.new(class: "gap-3") do %>
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div class="space-y-1">
+        <h3 class="text-sm font-medium text-primary first-letter:uppercase"><%= t(".title", month: l(@month, format: "%B")) %></h3>
+        <p class="text-xs text-secondary"><%= t(".hint") %></p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="font-amount text-base font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= t(".left", amount: format_money(Money.new(@remaining.total, Current.family.currency), precision: 0)) %></span>
+        <%= render DS::Link.new(text: t(".breakdown"), icon: "calculator", variant: :outline, size: :sm,
+              href: variable_forecast_path(month: @month.iso8601), frame: :modal) %>
+      </div>
+    </div>
+    <%= render "forecasts/variable_remaining", remaining: @remaining, breakdown: @breakdown, month: @month, compact: true %>
+  <% end %>
+<% end %>

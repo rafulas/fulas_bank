@@ -12,6 +12,23 @@ class ForecastsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#forecast-chart[data-controller='time-series-chart']"
   end
 
+  test "Fulas Bank: this month's variable spending is on the page, in its own frame" do
+    get forecast_url
+
+    assert_select "turbo-frame#forecast_month[src='#{month_forecast_path}']"
+
+    get month_forecast_url, headers: { "Turbo-Frame" => "forecast_month" }
+
+    assert_response :success
+    assert_select "turbo-frame#forecast_month a[href='#{variable_forecast_path(month: Date.current.beginning_of_month.iso8601)}']"
+  end
+
+  test "Fulas Bank: without the variable spending there is no frame for it" do
+    get forecast_url(variable: "0")
+
+    assert_select "turbo-frame#forecast_month", count: 0
+  end
+
   test "keeps the cushion and warns when the main account would drop below it" do
     get forecast_url(cushion: "999999999")
 

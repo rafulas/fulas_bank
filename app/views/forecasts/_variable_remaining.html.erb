@@ -1,10 +1,12 @@
-<%# locals: (remaining:, breakdown:, month:) %>
+<%# locals: (remaining:, breakdown:, month:, compact: false) %>
 <%# Fulas Bank: this month in «Ver cálculo»: what is left of each budget and
     category (Forecast::MonthRemaining), which add up to the forecast. %>
 <% currency = Current.family.currency %>
 <section class="space-y-2">
-  <h3 class="text-sm font-medium text-primary"><%= t("forecasts.variable.categories") %></h3>
-  <p class="text-xs text-secondary"><%= t("forecasts.variable.left_hint") %></p>
+  <% unless compact %>
+    <h3 class="text-sm font-medium text-primary"><%= t("forecasts.variable.categories") %></h3>
+    <p class="text-xs text-secondary"><%= t("forecasts.variable.left_hint") %></p>
+  <% end %>
   <% if remaining.lines.empty? %>
     <p class="text-sm text-secondary"><%= t("forecasts.variable.no_history") %></p>
   <% else %>
@@ -37,7 +39,7 @@
       <% table.with_column(t("forecasts.variable.average"), numeric: true, class: "privacy-sensitive text-secondary whitespace-nowrap") do |line| %>
         <%= format_money(Money.new(breakdown.line_usual(line), currency)) %>
       <% end %>
-      <% breakdown.sample_months.each do |sample| %>
+      <% (compact ? [] : breakdown.sample_months).each do |sample| %>
         <% table.with_column(l(sample, format: "%b %y"), numeric: true, class: "privacy-sensitive text-secondary whitespace-nowrap") do |line| %>
           <% total = breakdown.line_total(line, sample) %>
           <%= total ? format_money(Money.new(total, currency), precision: 0) : "—" %>
