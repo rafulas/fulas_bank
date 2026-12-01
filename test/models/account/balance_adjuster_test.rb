@@ -18,74 +18,73 @@ class Account::BalanceAdjusterTest < ActiveSupport::TestCase
     assert_equal 1000, adjuster.balance_on(10.days.ago.to_date)
   end
 
-  test "typing the bank's balance writes an adjustment for the difference, and later movements still count" do
-    result = adjuster.adjust_to(balance: 1000)
+  test "typing the bank's balance moves the starting balance and writes no movement" do
+    assert_no_difference "@account.entries.count" do
+      result = adjuster.adjust_to(balance: 1000)
 
-    assert result.success?
-    assert_equal 50, result.adjustment_amount
-    adjustment = Account::BalanceAdjuster.adjustments_for(@account).sole
-    assert_equal Date.current, adjustment.date
-    assert_equal(-50, adjustment.amount, "money in for an asset")
-    assert adjustment.excluded?
-    assert Account::BalanceAdjuster.adjustment?(adjustment)
+      assert result.success?
+      assert_equal 50, result.adjustment_amount
+    end
+
     assert_equal 1000, adjuster.balance_on(Date.current)
+    assert_equal 1050, adjuster.balance_on(10.days.ago.to_date), "before the expense, worked back from today"
 
-    # The case from 2/11/2026: a transfer out entered after the balance was
-    # typed, with today's date, has to lower it.
-    create_transaction(account: @account, name: "Traspaso a BBVA Rafa", amount: 99.99, date: Date.current)
+    create_transaction(account: @account, name: "Traspaso", amount: 99.99, date: Date.current)
 
     assert_in_delta 900.01, adjuster.balance_on(Date.current), 0.001
   end
 
-  test "Bilance's example: 1.000 €, a 2 € coffee, then 150 € imported the next day" do
-    adjuster.adjust_to(balance: 1000)
-    create_transaction(account: @account, name: "Café", amount: 2, date: Date.current)
-    assert_equal 998, adjuster.balance_on(Date.current)
-
-    create_transaction(account: @account, name: "Importado 1", amount: 100, date: Date.current)
-    create_transaction(account: @account, name: "Importado 2", amount: 30, date: Date.current)
-    create_transaction(account: @account, name: "Importado 3", amount: 20, date: Date.current)
-    assert_equal 848, adjuster.balance_on(Date.current)
-  end
-
-  test "adjusting twice the same day changes the same adjustment, and removes it when nothing is left" do
-    adjuster.adjust_to(balance: 1000)
-    adjuster.adjust_to(balance: 1010)
-
-    assert_equal(-60, Account::BalanceAdjuster.adjustments_for(@account).sole.amount)
-    assert_equal 1010, adjuster.balance_on(Date.current)
-
-    adjuster.adjust_to(balance: 950)
-
-    assert_empty Account::BalanceAdjuster.adjustments_for(@account)
-    assert_equal 950, adjuster.balance_on(Date.current)
-  end
-
-  test "the same balance needs no adjustment" do
+  test "the same balance changes nothing" do
     result = adjuster.adjust_to(balance: 950)
 
     assert result.success?
     assert_equal 0, result.adjustment_amount
-    assert_empty Account::BalanceAdjuster.adjustments_for(@account)
+    assert_equal 1000, opening(@account)
   end
 
-  test "a dry run says the difference and writes nothing" do
-    assert_no_difference "@account.entries.count" do
-      result = adjuster.adjust_to(balance: 900, dry_run: true)
-      assert_equal(-50, result.adjustment_amount)
-      assert_equal 950, result.old_balance
-      assert_equal 900, result.new_balance
-    end
+  test "a dry run says the difference and changes nothing" do
+    result = adjuster.adjust_to(balance: 900, dry_run: true)
+
+    assert_equal(-50, result.adjustment_amount)
+    assert_equal 950, result.old_balance
+    assert_equal 900, result.new_balance
+    assert_equal 1000, opening(@account)
   end
 
-  test "on a past day it moves that day and everything after" do
+  test "on a past day that day ends with the balance and the rest moves with it" do
     adjuster.adjust_to(balance: 1100, date: 10.days.ago.to_date)
 
     assert_equal 1100, adjuster.balance_on(10.days.ago.to_date)
     assert_equal 1050, adjuster.balance_on(Date.current)
   end
 
-  test "a card is a debt: lowering it is money in" do
+  test "a day before the account's first one moves by what it started with" do
+    adjuster.adjust_to(balance: 1200, date: 60.days.ago.to_date)
+
+    assert_equal 1200, opening(@account)
+    assert_equal 1150, adjuster.balance_on(Date.current)
+  end
+
+  test "an account without an opening balance gets one" do
+    account = @family.accounts.create!(name: "Nueva", balance: 0, currency: "USD", accountable: Depository.new)
+    create_transaction(account: account, name: "Compra", amount: 20, date: 3.days.ago.to_date)
+
+    Account::BalanceAdjuster.new(account).adjust_to(balance: 100)
+
+    assert_equal 120, opening(account)
+    assert_equal 100, Account::BalanceAdjuster.new(account.reload).balance_on(Date.current)
+  end
+
+  test "movements before the entered balance are still worked out backwards" do
+    create_transaction(account: @account, name: "Antigua", amount: 10, date: 40.days.ago.to_date)
+
+    adjuster.adjust_to(balance: 1000)
+
+    assert_equal 1000, adjuster.balance_on(Date.current)
+    assert_equal 1050, adjuster.balance_on(30.days.ago.to_date)
+  end
+
+  test "a card is a debt and moves the same way" do
     card = @family.accounts.create!(name: "Tarjeta", balance: 300, cash_balance: 300, currency: "USD", accountable: CreditCard.new)
     card.entries.create!(
       date: 30.days.ago.to_date, name: "Saldo inicial", amount: 300, currency: "USD",
@@ -93,17 +92,17 @@ class Account::BalanceAdjusterTest < ActiveSupport::TestCase
     )
     create_transaction(account: card, name: "Compra", amount: 20, date: 2.days.ago.to_date)
 
-    Account::BalanceAdjuster.new(card).adjust_to(balance: 310)
+    assert_no_difference "card.entries.count" do
+      Account::BalanceAdjuster.new(card).adjust_to(balance: 310)
+    end
 
-    assert_equal(-10, Account::BalanceAdjuster.adjustments_for(card).sole.amount)
-    assert_equal 310, Account::BalanceAdjuster.new(card).balance_on(Date.current)
+    assert_equal 290, opening(card)
+    assert_equal 310, Account::BalanceAdjuster.new(card.reload).balance_on(Date.current)
   end
 
-  test "«Nuevo saldo» on a current account writes an adjustment; on a value-tracked account, a dated value" do
-    assert_difference -> { Account::BalanceAdjuster.adjustments_for(@account).count } => 1 do
-      assert_no_difference -> { @account.entries.where(entryable_type: "Valuation").count } do
-        assert @account.create_reconciliation(balance: 1200, date: Date.current).success?
-      end
+  test "«Nuevo saldo» on a current account adds nothing; on a value-tracked account, a dated value" do
+    assert_no_difference "@account.entries.count" do
+      assert @account.create_reconciliation(balance: 1200, date: Date.current).success?
     end
 
     house = @family.accounts.create!(name: "Casa", balance: 200_000, currency: "USD", accountable: Property.new)
@@ -119,6 +118,10 @@ class Account::BalanceAdjusterTest < ActiveSupport::TestCase
   end
 
   private
+    def opening(account)
+      account.valuations.opening_anchor.sole.entry.reload.amount
+    end
+
     def adjuster
       Account::BalanceAdjuster.new(@account.reload)
     end

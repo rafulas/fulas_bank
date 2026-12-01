@@ -2,8 +2,8 @@ module Account::Reconcileable
   extend ActiveSupport::Concern
 
   # Fulas Bank: on a current account or a card, «Nuevo saldo» and the
-  # import's «Ajustar» write an «Ajuste de saldo» on that day instead of
-  # fixing the balance there (see Account::BalanceAdjuster). `as_adjustment:
+  # import's «Ajustar» move the starting balance instead of fixing the
+  # balance on that day (see Account::BalanceAdjuster). `as_adjustment:
   # false` writes the dated value anyway (the API, which asks for one).
   def create_reconciliation(balance:, date:, dry_run: false, as_adjustment: true)
     result =

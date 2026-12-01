@@ -63,8 +63,8 @@ class Import::BalanceChecksControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "adjusts the account to the statement's balance" do
-    # Fulas Bank: a current account gets an «Ajuste de saldo» movement.
-    assert_difference -> { Account::BalanceAdjuster.adjustments_for(@account).count } => 1 do
+    # Fulas Bank: a current account has its starting balance moved.
+    assert_no_difference -> { Account::BalanceAdjuster.adjustments_for(@account).count } do
       post adjust_import_balance_check_url(@import, account_id: @account.id)
     end
 
