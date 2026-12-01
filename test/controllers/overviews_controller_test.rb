@@ -12,7 +12,7 @@ class OverviewsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match I18n.t("investments.tabs.overview.gain_ytd"), response.body
-    assert_match I18n.t("investments.tabs.overview.recent"), response.body
+    assert_select "##{dom_id(accounts(:investment), "entries")}"
   end
 
   test "the loans page lists each loan with what is still owed" do
