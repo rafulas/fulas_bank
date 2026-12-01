@@ -33,4 +33,18 @@ class MonthPlansControllerTest < ActionDispatch::IntegrationTest
     get month_plan_url(month: "nonsense")
     assert_response :success
   end
+
+  test "Fulas Bank: the month's figures, how many bills are paid and the bills filtered by state" do
+    get month_plan_url
+
+    assert_response :success
+    assert_select "h4", text: I18n.t("month_plans.show.income")
+    assert_select "h4", text: I18n.t("month_plans.show.bills")
+    assert_select "a[href=?]", month_plan_path(month: Date.current.strftime("%Y-%m"), estado: "pending"), text: I18n.t("month_plans.show.filters.pending")
+
+    get month_plan_url(estado: "paid")
+
+    assert_response :success
+    assert_select "a[aria-current='true']", text: I18n.t("month_plans.show.filters.paid")
+  end
 end

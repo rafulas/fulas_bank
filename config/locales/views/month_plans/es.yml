@@ -2,6 +2,19 @@
 es:
   month_plans:
     show:
+      income: Ingresos previstos
+      bills: Recibos
+      bills_count:
+        one: 1 recibo
+        other: "%{count} recibos"
+      paid_count: "%{paid} de %{count} recibos pagados"
+      missing: "Faltan %{amount}"
+      group_paid: "%{paid} de %{total} pagado"
+      filter_aria: Qué recibos ver
+      filters:
+        all: Todos
+        paid: Pagados
+        pending: Pendientes
       pace:
         chart_label: "Gastado %{spent}; al ritmo del presupuesto, %{expected}"
         spent: Gastado

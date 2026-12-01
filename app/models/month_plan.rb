@@ -279,6 +279,31 @@ class MonthPlan
     money(outgoing.reject(&:paid).sum(&:amount))
   end
 
+  # Fulas Bank: the income this month's recurring payments bring in.
+  def income_total
+    money(payments.select(&:income?).sum(&:amount))
+  end
+
+  def outgoing_total
+    money(outgoing.sum(&:amount))
+  end
+
+  def paid_count
+    outgoing.count(&:paid)
+  end
+
+  # Fulas Bank: the groups with only the payments `filter` keeps: "paid",
+  # "pending" or anything else for all of them. Groups left empty go.
+  def filtered_groups(filter)
+    keep = { "paid" => :paid.to_proc, "pending" => ->(payment) { !payment.paid } }[filter]
+    return groups unless keep
+
+    groups.filter_map do |group|
+      list = group.payments.select(&keep)
+      Group.new(key: group.key, payments: list) if list.any?
+    end
+  end
+
   def paid_share
     total = paid_total.amount + pending_total.amount
     total.positive? ? (paid_total.amount / total * 100).round : 0

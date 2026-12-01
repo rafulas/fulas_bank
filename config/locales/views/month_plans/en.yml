@@ -2,6 +2,19 @@
 en:
   month_plans:
     show:
+      income: Expected income
+      bills: Bills
+      bills_count:
+        one: 1 bill
+        other: "%{count} bills"
+      paid_count: "%{paid} of %{count} bills paid"
+      missing: "%{amount} to go"
+      group_paid: "%{paid} of %{total} paid"
+      filter_aria: Which bills to show
+      filters:
+        all: All
+        paid: Paid
+        pending: Pending
       pace:
         chart_label: "Spent %{spent}; at the budget pace, %{expected}"
         spent: Spent
