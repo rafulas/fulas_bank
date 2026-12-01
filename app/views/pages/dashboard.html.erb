@@ -39,8 +39,29 @@
     </div>
   <% end %>
 
-  <% if accessible_accounts.any? && @home_panel %>
-    <%= render "pages/dashboard/panel", panel: @home_panel %>
+  <%# Fulas Bank: the redesign's order: what is free this period and the
+      next payments first; then where the money goes beside the balances,
+      this week and the card statements; then what needs a look. %>
+  <% if accessible_accounts.any? && @free_cash %>
+    <%= render "pages/dashboard/free_cash", free_cash: @free_cash %>
+    <%= render "pages/dashboard/health", cash_cushion: @cash_cushion, savings_flow: @savings_flow, next_payments: @next_payments, duplicate_charges: @duplicate_charges %>
+  <% end %>
+
+  <% if accessible_accounts.any? %>
+    <div class="@container mb-6">
+      <div class="grid gap-6 @3xl:grid-cols-2 @3xl:items-start">
+        <% if @outflows_data && @outflows_data[:categories].any? %>
+          <%= render "pages/dashboard/where_it_goes", data: @outflows_data, period: @period %>
+        <% end %>
+        <% if @home_panel %>
+          <div class="min-w-0"><%= render "pages/dashboard/panel", panel: @home_panel %></div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if accessible_accounts.any? && @free_cash && @observations.any? %>
+    <div class="mb-6"><%= render "category_summaries/observations", observations: @observations, limit: 3 %></div>
   <% end %>
 
   <% if accessible_accounts.any? && @month_close %>
@@ -65,13 +86,6 @@
     <%= render "pages/dashboard/deadlines", upcoming: @upcoming_deadlines %>
   <% end %>
 
-  <% if accessible_accounts.any? && @free_cash %>
-    <%= render "pages/dashboard/free_cash", free_cash: @free_cash %>
-    <%= render "pages/dashboard/health", cash_cushion: @cash_cushion, savings_flow: @savings_flow, next_payments: @next_payments, duplicate_charges: @duplicate_charges %>
-    <% if @observations.any? %>
-      <div class="mb-6"><%= render "category_summaries/observations", observations: @observations, limit: 3 %></div>
-    <% end %>
-  <% end %>
 
   <% two_column = Current.user.dashboard_two_column? %>
   <div class="grid grid-cols-1 <%= "2xl:grid-cols-2 2xl:items-start 2xl:gap-y-0 2xl:[grid-auto-flow:row_dense] 2xl:[grid-auto-rows:1px]" if two_column %> gap-6 pb-6 lg:pb-12" data-controller="dashboard-sortable dashboard-masonry" data-action="dragover->dashboard-sortable#dragOver drop->dashboard-sortable#drop" role="list" aria-label="<%= t("pages.dashboard.sections_aria_label") %>">
@@ -99,7 +113,7 @@
           touchend->dashboard-sortable#touchEnd
           touchcancel->dashboard-sortable#touchEnd
           keydown->dashboard-sortable#handleKeyDown">
-        <div class="px-4 py-2 flex items-center justify-between">
+        <div class="px-5 pt-4 pb-1 flex items-center justify-between">
           <div class="flex items-center gap-2">
             <button
               type="button"
@@ -110,7 +124,8 @@
               aria-expanded="<%= !Current.user.dashboard_section_collapsed?(section[:key]) %>">
               <%= icon("chevron-down", size: "sm", class: "transition-transform", data: { dashboard_section_target: "chevron" }) %>
             </button>
-            <h2 class="text-base font-medium">
+            <%# Fulas Bank: titled like the cards above (small capitals). %>
+            <h2 class="font-sans text-xs font-semibold uppercase tracking-wider text-secondary">
               <%= t(section[:title]) %>
             </h2>
           </div>

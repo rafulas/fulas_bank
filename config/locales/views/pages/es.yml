@@ -121,6 +121,10 @@ es:
         share: "El %{percent} de tus ingresos"
         detail: "%{saved} enviados a ahorro e inversión · %{withdrawn} sacados"
         no_accounts: Añade una cuenta de inversión o una cuenta de ahorro para ver cuánto apartas
+      where_it_goes:
+        title: En qué se va
+        see_all: Ver Resumen
+        share: "%{name}: %{percent} del gasto"
       next_payments:
         title: Próximos pagos
         see_all: Ver línea de tiempo
