@@ -8,7 +8,7 @@
 <% plan = @plan %>
 <% currency = plan.currency %>
 
-<div class="max-w-2xl space-y-6 pb-6">
+<div class="max-w-3xl space-y-6 pb-6">
   <div class="flex items-center gap-2">
     <%= render DS::Link.new(icon: "chevron-left", variant: :icon, href: month_plan_path(month: (plan.month << 1).strftime("%Y-%m"), view: (@view if @view == "timeline")), aria: { label: t(".previous") }) %>
     <%= render DS::Link.new(icon: "chevron-right", variant: :icon, href: month_plan_path(month: (plan.month >> 1).strftime("%Y-%m"), view: (@view if @view == "timeline")), aria: { label: t(".next") }) %>
@@ -23,90 +23,40 @@
     <% end %>
   </div>
 
-  <%# ---- Budgets ---- %>
-  <section class="space-y-2">
-    <h2 class="text-lg font-medium text-primary"><%= t(".budgets") %></h2>
-    <div class="rounded-xl bg-container shadow-border-xs">
-      <% if plan.budget_rows.any? %>
-        <div class="p-4 space-y-3">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <p class="text-2xl text-primary privacy-sensitive font-amount font-semibold whitespace-nowrap"><%= format_money(plan.budget_spent) %></p>
-              <p class="text-xs text-secondary"><%= t(".spent_so_far") %></p>
-            </div>
-            <%= render DS::ProgressRing.new(percent: plan.budget_share, size: 64, stroke_width: 6, tone: plan.budget_share > (plan.elapsed_share * 100) ? :destructive : :success) %>
-            <div class="text-right">
-              <p class="text-2xl text-secondary privacy-sensitive font-amount font-semibold whitespace-nowrap"><%= format_money(plan.budget_total, precision: 0) %></p>
-              <p class="text-xs text-secondary"><%= t(".total_budget") %></p>
-            </div>
-          </div>
-          <%# Fulas Bank: spending so far against the budget spread evenly over the month. %>
-          <% if (pace = plan.budget_pace) %>
-            <% gap = plan.budget_pace_gap %>
-            <div class="h-32 w-full" role="img"
-                 aria-label="<%= t(".pace.chart_label", spent: format_money(plan.budget_spent), expected: format_money(plan.budget_pace_expected)) %>"
-                 data-controller="budget-pace-chart" data-budget-pace-chart-data-value="<%= pace.to_json %>"></div>
-            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-secondary">
-              <span class="flex items-center gap-3">
-                <span class="flex items-center gap-1.5"><span class="inline-block w-4 border-t-2 <%= gap.positive? ? "border-destructive" : "border-success" %>"></span><%= t(".pace.spent") %></span>
-                <span class="flex items-center gap-1.5"><span class="inline-block w-4 border-t-2 border-dashed border-secondary"></span><%= t(".pace.budget") %></span>
-              </span>
-              <% if plan.current_month? %>
-                <span class="privacy-sensitive <%= gap.positive? ? "text-destructive" : "text-success" %>">
-                  <%= t(gap.positive? ? ".pace.ahead" : ".pace.behind", amount: format_money(gap.abs, precision: 0), expected: format_money(plan.budget_pace_expected, precision: 0)) %>
-                </span>
-              <% end %>
-            </div>
-          <% end %>
-        </div>
-
-        <% plan.budget_rows.each do |row| %>
-          <%= link_to month_plan_budget_group_path(row.group, month: plan.month.strftime("%Y-%m")),
-                class: "block px-4 py-3 border-t border-divider hover:bg-container-hover" do %>
-            <%= render "month_plans/budget_row", plan: plan, row: row, currency: currency %>
-          <% end %>
-        <% end %>
-      <% else %>
-        <p class="p-4 text-sm text-secondary"><%= t(".no_budget") %></p>
+  <%# Fulas Bank: the month at a glance: what comes in, what the bills come
+      to, what is left after them, and how many bills are paid. %>
+  <div class="@container">
+    <div class="grid grid-cols-1 @lg:grid-cols-3 gap-2">
+      <%= summary_card title: t(".income") do %>
+        <span class="whitespace-nowrap"><%= format_money(plan.income_total) %></span>
       <% end %>
-      <%= link_to edit_month_plan_budget_path(month: plan.month.strftime("%Y-%m")), data: { turbo_frame: :modal },
-            class: "flex items-center gap-3 px-4 py-3 border-t border-divider text-sm text-primary hover:bg-container-hover" do %>
-        <%= icon(plan.budget_rows.any? ? "pencil" : "plus", size: "sm") %>
-        <span><%= t(plan.budget_rows.any? ? ".edit_budget" : ".add_budget") %></span>
+      <%= summary_card title: t(".bills"), tone: :negative do %>
+        <span class="whitespace-nowrap"><%= format_money(plan.outgoing_total) %></span>
+        <span class="block text-xs text-secondary font-normal mt-1"><%= t(".bills_count", count: plan.outgoing.size) %></span>
       <% end %>
-      <%# Fulas Bank: the next five years' budgets from the forecast. %>
-      <%= button_to budgets_forecast_path, method: :post, form: { data: { turbo_confirm: t(".plan_budgets_confirm") } },
-            class: "w-full flex items-center gap-3 px-4 py-3 border-t border-divider text-sm text-primary hover:bg-container-hover cursor-pointer" do %>
-        <%= icon("calendar-range", size: "sm") %>
-        <span><%= t(".plan_budgets") %></span>
+      <%= summary_card title: t(".balance_after"), tone: :brand do %>
+        <span class="whitespace-nowrap"><%= format_money(plan.balance_after_recurring) %></span>
       <% end %>
     </div>
-  </section>
+  </div>
+
+  <% if plan.outgoing.any? %>
+    <%= render DS::Card.new(class: "gap-3") do %>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span class="font-medium text-primary"><%= t(".paid_count", paid: plan.paid_count, count: plan.outgoing.size) %></span>
+        <% if plan.pending_total.amount.positive? %>
+          <span class="text-warning privacy-sensitive"><%= t(".missing", amount: format_money(plan.pending_total)) %></span>
+        <% end %>
+      </div>
+      <div class="h-2 rounded-full overflow-hidden bg-surface-inset" role="img" aria-label="<%= t(".paid_count", paid: plan.paid_count, count: plan.outgoing.size) %>">
+        <div class="h-full rounded-full bg-success" style="width: <%= plan.paid_share %>%"></div>
+      </div>
+    <% end %>
+  <% end %>
 
   <%# ---- Recurring ---- %>
   <section class="space-y-2">
     <h2 class="text-lg font-medium text-primary"><%= t(".recurring") %></h2>
-    <div class="rounded-xl bg-container shadow-border-xs">
-      <div class="flex items-center justify-between gap-3 p-4">
-        <div>
-          <p class="text-sm text-primary privacy-sensitive font-amount font-semibold whitespace-nowrap"><%= format_money(plan.paid_total) %></p>
-          <p class="text-xs text-secondary"><%= t(".paid_so_far") %></p>
-        </div>
-        <div class="flex items-center gap-2">
-          <%= render DS::ProgressRing.new(percent: plan.paid_share, size: 40, stroke_width: 4, tone: :success) %>
-          <%= render DS::ProgressRing.new(percent: 100 - plan.paid_share, size: 40, stroke_width: 4, tone: :warning) %>
-        </div>
-        <div class="text-right">
-          <p class="text-sm text-primary privacy-sensitive font-amount font-semibold whitespace-nowrap"><%= format_money(plan.pending_total) %></p>
-          <p class="text-xs text-secondary"><%= t(".to_pay") %></p>
-        </div>
-      </div>
-      <div class="flex items-center justify-between gap-3 px-4 py-3 border-t border-divider text-sm">
-        <span class="flex items-center gap-2 text-primary"><%= icon "layers", size: "sm" %><%= t(".balance_after") %></span>
-        <span class="text-primary privacy-sensitive font-amount font-semibold whitespace-nowrap"><%= format_money(plan.balance_after_recurring) %></span>
-      </div>
-    </div>
-
     <%# Fulas Bank: calendar or FlowVista's timeline %>
     <% month_param = plan.month.strftime("%Y-%m") %>
     <%= render DS::SegmentedControl.new(aria_label: t(".view_aria")) do |control| %>
@@ -150,12 +100,18 @@
       </div>
     </div>
 
-    <%# Lists by kind %>
-    <% plan.groups.each do |group| %>
+    <%# Lists by kind. Fulas Bank: all of them, the paid or the pending ones. %>
+    <% filter = params[:estado].presence_in(%w[paid pending]) %>
+    <%= render DS::SegmentedControl.new(aria_label: t(".filter_aria")) do |control| %>
+      <% control.with_segment(t(".filters.all"), href: month_plan_path(month: month_param), active: filter.nil?) %>
+      <% control.with_segment(t(".filters.paid"), href: month_plan_path(month: month_param, estado: "paid"), active: filter == "paid") %>
+      <% control.with_segment(t(".filters.pending"), href: month_plan_path(month: month_param, estado: "pending"), active: filter == "pending") %>
+    <% end %>
+    <% plan.filtered_groups(filter).each do |group| %>
       <div class="space-y-1">
         <div class="flex items-center justify-between px-1 text-xs text-secondary">
           <span><%= t(".groups.#{group.key}") %></span>
-          <span class="privacy-sensitive font-amount font-semibold whitespace-nowrap"><%= number_with_delimiter(group.paid_total.round) %>/<%= format_money(Money.new(group.total, currency), precision: 0) %></span>
+          <span class="privacy-sensitive whitespace-nowrap"><%= t(".group_paid", paid: format_money(Money.new(group.paid_total, currency)), total: format_money(Money.new(group.total, currency))) %></span>
         </div>
         <div class="rounded-xl bg-container shadow-border-xs overflow-hidden">
           <% group.payments.each_with_index do |payment, index| %>
@@ -165,8 +121,8 @@
                 <p class="truncate text-sm text-primary"><%= payment.name %></p>
                 <p class="text-xs <%= payment.state == :overdue ? "text-destructive" : "text-secondary" %>"><%= month_plan_payment_date(payment) %></p>
               </div>
-              <span class="text-sm privacy-sensitive <%= payment.income? ? "text-success" : "text-primary" %>"><%= payment.income? ? "+" : "−" %><%= format_money(Money.new(payment.amount, currency)) %></span>
-              <span class="w-4 shrink-0 text-success"><%= icon("check", size: "sm", color: "current") if payment.paid %></span>
+              <span class="font-amount text-sm font-semibold whitespace-nowrap privacy-sensitive <%= payment.income? ? "text-success" : "text-primary" %>"><%= payment.income? ? "+" : "−" %><%= format_money(Money.new(payment.amount, currency)) %></span>
+              <%= render DS::Pill.new(label: t("month_plans.payment_line.states.#{payment.state}"), tone: { paid: :success, overdue: :error }.fetch(payment.state, :warning), marker: false, size: :sm) %>
             </div>
           <% end %>
         </div>
@@ -199,4 +155,69 @@
       </div>
     <% end %>
   </section>
+  <%# ---- Budgets ---- %>
+  <section class="space-y-2">
+    <h2 class="text-lg font-medium text-primary"><%= t(".budgets") %></h2>
+    <div class="rounded-xl bg-container shadow-border-xs">
+      <% if plan.budget_rows.any? %>
+        <div class="p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-2xl text-primary privacy-sensitive font-amount font-semibold whitespace-nowrap"><%= format_money(plan.budget_spent) %></p>
+              <p class="text-xs text-secondary"><%= t(".spent_so_far") %></p>
+            </div>
+            <%= render DS::ProgressRing.new(percent: plan.budget_share, size: 64, stroke_width: 6, tone: plan.budget_share > (plan.elapsed_share * 100) ? :destructive : :success) %>
+            <div class="text-right">
+              <p class="text-2xl text-secondary privacy-sensitive font-amount font-semibold whitespace-nowrap"><%= format_money(plan.budget_total, precision: 0) %></p>
+              <p class="text-xs text-secondary"><%= t(".total_budget") %></p>
+            </div>
+          </div>
+          <%# Fulas Bank: spending so far against the budget spread evenly over the month. %>
+          <% if (pace = plan.budget_pace) %>
+            <% gap = plan.budget_pace_gap %>
+            <div class="h-32 w-full" role="img"
+                 aria-label="<%= t(".pace.chart_label", spent: format_money(plan.budget_spent), expected: format_money(plan.budget_pace_expected)) %>"
+                 data-controller="budget-pace-chart" data-budget-pace-chart-data-value="<%= pace.to_json %>"></div>
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-secondary">
+              <span class="flex items-center gap-3">
+                <span class="flex items-center gap-1.5"><span class="inline-block w-4 border-t-2 <%= gap.positive? ? "border-destructive" : "border-success" %>"></span><%= t(".pace.spent") %></span>
+                <span class="flex items-center gap-1.5"><span class="inline-block w-4 border-t-2 border-dashed border-secondary"></span><%= t(".pace.budget") %></span>
+              </span>
+              <% if plan.current_month? %>
+                <span class="privacy-sensitive <%= gap.positive? ? "text-destructive" : "text-success" %>">
+                  <%= t(gap.positive? ? ".pace.ahead" : ".pace.behind", amount: format_money(gap.abs, precision: 0), expected: format_money(plan.budget_pace_expected, precision: 0)) %>
+                </span>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+
+        <%# Fulas Bank: one card per budget, side by side when there is room. %>
+        <div class="@container border-t border-divider p-4">
+          <div class="grid gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
+            <% plan.budget_rows.each do |row| %>
+              <%= link_to month_plan_budget_group_path(row.group, month: plan.month.strftime("%Y-%m")),
+                    class: "block rounded-lg bg-container-inset p-3 hover:bg-container-hover" do %>
+                <%= render "month_plans/budget_row", plan: plan, row: row, currency: currency %>
+              <% end %>
+            <% end %>
+          </div>
+        </div>
+      <% else %>
+        <p class="p-4 text-sm text-secondary"><%= t(".no_budget") %></p>
+      <% end %>
+      <%= link_to edit_month_plan_budget_path(month: plan.month.strftime("%Y-%m")), data: { turbo_frame: :modal },
+            class: "flex items-center gap-3 px-4 py-3 border-t border-divider text-sm text-primary hover:bg-container-hover" do %>
+        <%= icon(plan.budget_rows.any? ? "pencil" : "plus", size: "sm") %>
+        <span><%= t(plan.budget_rows.any? ? ".edit_budget" : ".add_budget") %></span>
+      <% end %>
+      <%# Fulas Bank: the next five years' budgets from the forecast. %>
+      <%= button_to budgets_forecast_path, method: :post, form: { data: { turbo_confirm: t(".plan_budgets_confirm") } },
+            class: "w-full flex items-center gap-3 px-4 py-3 border-t border-divider text-sm text-primary hover:bg-container-hover cursor-pointer" do %>
+        <%= icon("calendar-range", size: "sm") %>
+        <span><%= t(".plan_budgets") %></span>
+      <% end %>
+    </div>
+  </section>
+
 </div>
