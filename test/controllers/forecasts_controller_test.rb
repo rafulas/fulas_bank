@@ -260,6 +260,37 @@ class ForecastsControllerTest < ActionDispatch::IntegrationTest
     assert_equal BigDecimal("250"), group.limit_for(month.next_month), "only that month changes"
   end
 
+  test "«Ver cálculo» of this month shows what is left, and a line can be closed and reopened" do
+    checking = accounts(:depository)
+    category = categories(:food_and_drink)
+    month = Date.current.beginning_of_month
+    group = @user.family.budget_groups.create!(name: "Comida")
+    group.group_categories.create!(category: category)
+    group.set_limit_from!(month, 600)
+    checking.entries.create!(date: Date.current, amount: 45, currency: checking.currency,
+                             name: "Cervecería", entryable: Transaction.new(category: category))
+    key = "budget:#{group.id}"
+
+    get variable_forecast_url(month: month.iso8601), headers: { "Turbo-Frame" => "modal" }
+    assert_response :success
+    assert_select "a[href=?]", variable_forecast_path(month: month.iso8601, category: key)
+
+    get variable_forecast_url(month: month.iso8601, category: key), headers: { "Turbo-Frame" => "modal" }
+    assert_response :success
+    assert_select "form[action=?] input[name='amount']", month_remaining_forecast_path
+
+    patch month_remaining_forecast_url, params: { line: key, amount: "0" }
+    assert_redirected_to variable_forecast_url(month: month.iso8601)
+    plan = Forecast::VariablePlan.new(@user.family, user: @user.reload)
+    assert_equal 0, plan.remaining_for(month, key).amount
+
+    patch month_remaining_forecast_url, params: { line: key, op: "reset" }
+    assert_nil Forecast::VariablePlan.new(@user.family, user: @user.reload).remaining_for(month, key)
+
+    patch month_remaining_forecast_url, params: { line: "budget:unknown", amount: "0" }
+    assert_response :not_found
+  end
+
   test "edits the table: hides an account's column and changes where it adds up" do
     checking = accounts(:depository)
     brokerage = accounts(:investment)

@@ -13,8 +13,14 @@ class Forecast::VariablePlan
   EXCLUDED_PREFERENCE = "forecast_variable_excluded_categories".freeze
   PLANS_PREFERENCE = "forecast_variable_category_plans".freeze
 
+  REMAINING_PREFERENCE = "forecast_variable_remaining".freeze
+
   # A category's amount for one month.
   Plan = Data.define(:month, :category_id, :amount)
+
+  # What the user said is left of a line of the current month
+  # (Forecast::MonthRemaining), and what was spent in it then.
+  Remaining = Data.define(:month, :key, :amount, :spent)
 
   attr_reader :family, :user, :today
 
@@ -87,6 +93,24 @@ class Forecast::VariablePlan
     save!(PLANS_PREFERENCE => stored_plans.reject { |item| same?(item, month, category_id) })
   end
 
+  def remaining_for(month, key)
+    item = stored_remaining.find { |stored| same_line?(stored, month, key) }
+    return unless item
+
+    Remaining.new(month: month.beginning_of_month, key: key.to_s, amount: item["amount"].to_d, spent: item["spent"].to_d)
+  end
+
+  # Past months' figures are dropped on the way.
+  def set_remaining!(month, key, amount:, spent:)
+    others = current_remaining.reject { |item| same_line?(item, month, key) }
+    save!(REMAINING_PREFERENCE => others + [ { "month" => month.beginning_of_month.iso8601, "key" => key.to_s,
+                                               "amount" => amount.to_d.abs.to_s("F"), "spent" => spent.to_d.to_s("F") } ])
+  end
+
+  def clear_remaining!(month, key)
+    save!(REMAINING_PREFERENCE => current_remaining.reject { |item| same_line?(item, month, key) })
+  end
+
   # A category with its subcategories, as ids.
   def with_children(ids)
     ids = Array(ids).map(&:to_s)
@@ -102,6 +126,18 @@ class Forecast::VariablePlan
 
     def stored_plans
       Array(preferences[PLANS_PREFERENCE])
+    end
+
+    def stored_remaining
+      Array(preferences[REMAINING_PREFERENCE])
+    end
+
+    def current_remaining
+      stored_remaining.select { |item| item["month"].to_s >= today.beginning_of_month.iso8601 }
+    end
+
+    def same_line?(item, month, key)
+      item["month"].to_s == month.beginning_of_month.iso8601 && item["key"].to_s == key.to_s
     end
 
     def same?(item, month, category_id)

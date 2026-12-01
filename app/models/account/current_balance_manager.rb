@@ -74,11 +74,10 @@ class Account::CurrentBalanceManager
     #
     # For more documentation on these auto-update strategies, see the test cases.
     def set_current_balance_for_manual_account(balance)
-      # Fulas Bank: a current account or a card with movements gets an
-      # «Ajuste de saldo» movement for the difference, as in Bilance, so
-      # whatever is entered afterwards keeps moving the balance (see
-      # Account::BalanceAdjuster). One with no movements yet just has its
-      # opening balance changed, as below.
+      # Fulas Bank: a current account or a card with movements has its
+      # starting balance moved by the difference, with no movement written
+      # (see Account::BalanceAdjuster). One with no movements yet just has
+      # its opening balance changed, as below.
       if Account::BalanceAdjuster.applies_to?(account) && account.entries.where.not(entryable_type: "Valuation").exists?
         result = Account::BalanceAdjuster.new(account).adjust_to(balance: balance, date: Date.current)
         return Result.new(success?: result.success?, changes_made?: true, error: result.error_message)

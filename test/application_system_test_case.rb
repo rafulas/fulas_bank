@@ -2,20 +2,24 @@ require "test_helper"
 require "socket"
 require "capybara/selenium/driver"
 
-# Chrome 158 rejects the "*" origin Capybara 3.40 sends to clear the browser
-# between tests, which fails every system test on teardown. Clear the cookies,
-# then the storage of the app's own origin.
-module ClearAppOriginOnReset
+# Fulas Bank: Chrome 158 rejects the "*" origin Capybara 3.40.0 passes when it
+# clears storage between tests (teamcapybara/capybara#2865). Clear every cookie
+# and the app server's own storage instead. Remove once a Capybara release
+# fixes it.
+module ChromeClearStorageWithoutWildcard
   private
+
     def execute_cdp(cmd, params = {})
-      return super unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+      super
+    rescue Selenium::WebDriver::Error::InvalidArgumentError
+      raise unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
 
       super("Network.clearBrowserCookies")
-      server = Capybara.current_session.server
-      super(cmd, params.merge(origin: "http://#{server.host}:#{server.port}")) if server
+      origin = Capybara.app_host || Capybara.current_session.server&.base_url
+      super(cmd, params.merge(origin: origin)) if origin
     end
 end
-Capybara::Selenium::Driver::ChromeDriver.prepend(ClearAppOriginOnReset)
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeClearStorageWithoutWildcard)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Fulas Bank: 1400 + the ~110px the labelled menu column added, so pages keep
