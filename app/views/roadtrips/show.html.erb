@@ -13,15 +13,17 @@
       <% @vehicles.each do |account| %>
         <% vehicle = account.vehicle %>
         <% logbook = vehicle.logbook %>
-        <%= link_to account_path(account), id: dom_id(account, :roadtrip), class: "block rounded-xl bg-container shadow-border-xs border-t-4 border-t-brand p-5 space-y-4 hover:bg-container-hover" do %>
+        <%# Fulas Bank: the card, with the next maintenance and the two things
+            done most often: opening the logbook and adding a refuel. %>
+        <div id="<%= dom_id(account, :roadtrip) %>" class="rounded-xl bg-container shadow-border-xs border-t-4 border-t-brand p-5 space-y-4">
           <div class="flex items-start justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
+            <%= link_to account_path(account), class: "flex items-center gap-3 min-w-0 hover:underline" do %>
               <%= render DS::FilledIcon.new(icon: vehicle.fuel_type == "electric" ? "zap" : "car", hex_color: Vehicle.color, size: "md") %>
               <div class="min-w-0">
                 <p class="truncate font-display text-lg font-semibold text-primary"><%= account.name %></p>
                 <p class="truncate text-xs text-secondary"><%= [ [ vehicle.make, vehicle.model ].compact.join(" ").presence, vehicle.year, vehicle.license_plate ].compact.join(" · ") %></p>
               </div>
-            </div>
+            <% end %>
             <% if logbook.maintenance_alerts.any? %>
               <%= render DS::Pill.new(label: t(".alerts", count: logbook.maintenance_alerts.size), tone: :warning, icon: "wrench", marker: false, size: :sm) %>
             <% end %>
@@ -45,9 +47,58 @@
               <dd class="font-amount text-base font-semibold text-primary whitespace-nowrap"><%= (refuel = logbook.last_refuel) ? l(refuel.date, format: "%d/%m/%Y") : "—" %></dd>
             </div>
           </dl>
-        <% end %>
+
+          <% if (next_maintenance = logbook.next_maintenance) %>
+            <% item, status = next_maintenance %>
+            <div class="flex items-center justify-between gap-3 border-t border-primary pt-3 text-sm">
+              <div class="min-w-0">
+                <p class="truncate text-primary"><%= item.name %></p>
+                <p class="text-xs text-secondary"><%= maintenance_status_detail(status, vehicle) %></p>
+              </div>
+              <%= maintenance_status_pill(status) %>
+            </div>
+          <% end %>
+
+          <div class="flex flex-wrap gap-2">
+            <%= render DS::Link.new(text: t(".open_logbook"), icon: "book-open", variant: :outline, size: :sm, href: account_path(account)) %>
+            <%= render DS::Link.new(text: t(".add_refuel"), icon: "fuel", size: :sm, href: new_vehicle_log_path(account, kind: "fuel"), frame: :modal) %>
+          </div>
+        </div>
       <% end %>
     </div>
+
+    <%# Fulas Bank: what each vehicle cost this year, by kind of log. %>
+    <%= render DS::Card.new(id: "roadtrip_spending", class: "gap-4") do %>
+      <h3 class="text-sm font-medium text-primary"><%= t(".spending_title", year: Date.current.year) %></h3>
+      <% @vehicles.each do |account| %>
+        <% logbook = account.vehicle.logbook %>
+        <% totals = logbook.year_totals %>
+        <% total = logbook.year_total %>
+        <div class="space-y-2">
+          <div class="flex justify-between gap-3 text-sm">
+            <span class="truncate text-primary"><%= account.name %></span>
+            <span class="shrink-0 font-amount font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= format_money(total) %></span>
+          </div>
+          <% if total.amount.positive? %>
+            <div class="flex h-2 gap-0.5 rounded-full overflow-hidden bg-surface-inset" role="img" aria-label="<%= t(".spending_label", name: account.name) %>">
+              <% totals.each do |kind, money| %>
+                <% next unless money.amount.positive? %>
+                <div class="h-full <%= { "fuel" => "bg-brand", "service" => "bg-info", "expense" => "bg-warning" }[kind] %>" style="width: <%= (money.amount / total.amount * 100).round(1) %>%"></div>
+              <% end %>
+            </div>
+            <p class="text-xs text-secondary privacy-sensitive">
+              <%= totals.select { |_kind, money| money.amount.positive? }.map { |kind, money| "#{t("vehicles.logs.kinds_plural.#{kind}")} #{format_money(money)}" }.join(" · ") %>
+            </p>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%# Fulas Bank: bank charges the app matched with a vehicle, to confirm
+        here without opening each one. %>
+    <% @vehicles.each do |account| %>
+      <%= render "asset_links/suggestions", account: account %>
+    <% end %>
   <% end %>
 
   <%= render DS::Link.new(text: t(".add"), icon: "plus", variant: :outline, href: new_vehicle_path, frame: :modal) %>
