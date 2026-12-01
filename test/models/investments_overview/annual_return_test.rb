@@ -64,6 +64,20 @@ class InvestmentsOverview::AnnualReturnTest < ActiveSupport::TestCase
     assert_in_delta 0.5, annual_return([ shares.reload ]).rate_for(shares), 0.001
   end
 
+  test "an account without brokerage cash and no trades measures its transfers" do
+    plan = investment("Plan de pensiones", balance: 1_500)
+    plan.accountable.update_column(:brokerage_cash, false)
+    contribute(plan, 1_000, @today - 365)
+
+    plan.reload
+    assert_in_delta 0.5, annual_return([ plan ]).rate_for(plan), 0.001
+
+    overview = InvestmentsOverview.new(@family, user: users(:empty))
+    row = overview.rows.find { |each| each.account == plan }
+    assert_equal Money.new(1_000, "EUR"), row.contributed
+    assert_equal Money.new(500, "EUR"), row.gain
+  end
+
   private
     def annual_return(accounts)
       InvestmentsOverview::AnnualReturn.new(accounts, currency: "EUR", today: @today)
