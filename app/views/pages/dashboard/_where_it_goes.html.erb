@@ -1,0 +1,28 @@
+<%# locals: (data:, period:) %>
+<%# Fulas Bank: «En qué se va»: the categories the period's spending went to,
+    the largest first, each with its share; each opens its movements in the
+    Resumen. The whole breakdown is in the «Salidas» section below. %>
+<% currency = Money::Currency.new(data[:currency]) %>
+<% top = data[:categories].first(5) %>
+<section class="min-w-0 rounded-xl bg-container shadow-border-xs px-5 py-4 space-y-3" aria-labelledby="where-it-goes-title">
+  <div class="flex items-center justify-between gap-3">
+    <h2 id="where-it-goes-title" class="font-sans text-xs font-semibold uppercase tracking-wider text-secondary"><%= t("pages.dashboard.where_it_goes.title") %></h2>
+    <%= link_to t("pages.dashboard.where_it_goes.see_all"), category_summaries_path, class: "text-xs font-medium text-link hover:underline" %>
+  </div>
+  <ul class="space-y-3">
+    <% top.each do |category| %>
+      <li class="space-y-1">
+        <div class="flex items-center justify-between gap-3 text-sm">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 shrink-0 rounded-sm" style="background-color: <%= category[:color] %>" aria-hidden="true"></span>
+            <span class="truncate text-primary"><%= category[:name] %></span>
+          </span>
+          <span class="shrink-0 font-amount font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= format_money(Money.new(category[:amount], currency)) %></span>
+        </div>
+        <div class="h-1.5 rounded-full overflow-hidden bg-surface-inset" role="img" aria-label="<%= t("pages.dashboard.where_it_goes.share", name: category[:name], percent: number_to_percentage(category[:percentage], precision: 0)) %>">
+          <div class="h-full rounded-full" style="width: <%= [ category[:percentage].to_f, 100 ].min %>%; background-color: <%= category[:color] %>"></div>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+</section>

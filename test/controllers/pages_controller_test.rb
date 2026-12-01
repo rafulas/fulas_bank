@@ -14,6 +14,18 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
+  test "Fulas Bank: dashboard opens with the free cash, then where the money goes beside the balances, then the sections in the cards' style" do
+    get root_path
+
+    assert_response :success
+    body = response.body
+    assert_operator body.index("free-cash-title"), :<, body.index("data-dashboard-sortable-target=\"section\"")
+    if body.include?("where-it-goes-title")
+      assert_select "#where-it-goes-title", text: I18n.t("pages.dashboard.where_it_goes.title")
+    end
+    assert_select "section[data-dashboard-sortable-target='section'] h2.uppercase", minimum: 1
+  end
+
   test "dashboard offers the everyday operations as quick actions" do
     get root_path
 

@@ -121,6 +121,10 @@ en:
         share: "%{percent} of your income"
         detail: "%{saved} sent to savings and investments · %{withdrawn} taken out"
         no_accounts: Add an investment or savings account to see how much you set aside
+      where_it_goes:
+        title: Where it goes
+        see_all: See summary
+        share: "%{name}: %{percent} of spending"
       next_payments:
         title: Next payments
         see_all: See timeline
