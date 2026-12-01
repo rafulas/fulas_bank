@@ -35,6 +35,35 @@
     </div>
   <% end %>
 
+  <% if overview.installments.any? %>
+    <%= render DS::Card.new(class: "gap-3") do %>
+      <h3 class="text-sm font-medium text-primary"><%= t(".installments") %></h3>
+      <%= render DS::Table.new(rows: overview.installments, inset: true, label: t(".installments")) do |table| %>
+        <% table.with_column(t(".installment_date"), class: "whitespace-nowrap") { |item| l(item.payment.date, format: "%d/%m/%y") } %>
+        <% table.with_column(t(".installment_loan")) do |item| %>
+          <span class="text-primary"><%= item.row.account.name %></span>
+          <%= render DS::Pill.new(label: t(".statuses.#{item.status}"), tone: { paid: :success, payroll: :violet, unlinked: :warning, expected: :neutral }[item.status], marker: false, size: :sm) %>
+        <% end %>
+        <% table.with_column(t(".installment_principal"), numeric: true, class: "privacy-sensitive") { |item| format_money(item.payment.principal) } %>
+        <% table.with_column(t(".installment_interest"), numeric: true, class: "text-secondary privacy-sensitive") { |item| format_money(item.payment.interest) } %>
+        <% table.with_column(t(".installment_total"), numeric: true, class: "privacy-sensitive font-medium") { |item| format_money(item.payment.payment) } %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if overview.rows.any? %>
+    <%= render DS::Card.new(class: "gap-2") do %>
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-1">
+          <h3 class="text-sm font-medium text-primary"><%= t(".debt_plan") %></h3>
+          <p class="text-sm text-primary"><%= t("debt_plans.strategies.#{overview.debt_plan_strategy}.name") %></p>
+          <p class="text-xs text-secondary"><%= t("debt_plans.strategies.#{overview.debt_plan_strategy}.description") %></p>
+        </div>
+        <%= render DS::Link.new(text: t(".open_plan"), icon: "trending-down", variant: :outline, size: :sm, href: debt_plan_path) %>
+      </div>
+    <% end %>
+  <% end %>
+
   <%# Fulas Bank: paid-off loans, out of the way but still at hand. %>
   <% if overview.paid_off_rows.any? %>
     <%= render DS::Disclosure.new(title: t(".paid_off", count: overview.paid_off_rows.size), align: "left") do %>
@@ -47,7 +76,6 @@
   <% end %>
 
   <div class="flex flex-wrap gap-2">
-    <%= render DS::Link.new(text: t(".debt_plan"), icon: "trending-down", href: debt_plan_path) if overview.rows.any? %>
     <%= render DS::Link.new(text: t(".add"), icon: "plus", variant: :outline, href: new_loan_path, frame: :modal) %>
   </div>
 </div>

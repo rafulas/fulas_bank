@@ -21,7 +21,7 @@
     </div>
   <% end %>
 
-  <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary">
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-secondary">
     <% if row.borrowed %>
       <span class="privacy-sensitive"><%= t("loans_overviews.show.borrowed_on", amount: format_money(row.borrowed, precision: 0)) %></span>
     <% end %>
@@ -35,6 +35,9 @@
       <span><%= t("loans_overviews.show.ends_on", date: l(row.payoff_date, format: "%B %Y")) %></span>
     <% elsif row.remaining_months %>
       <span><%= t("loans_overviews.show.remaining_months", count: row.remaining_months) %></span>
+    <% end %>
+    <% if row.payroll_deducted? %>
+      <%= render DS::Pill.new(label: t("loans_overviews.show.payroll"), tone: :violet, marker: false, size: :sm) %>
     <% end %>
   </div>
 <% end %>

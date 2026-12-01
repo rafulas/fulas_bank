@@ -21,6 +21,19 @@ es:
       remaining_months:
         one: Queda 1 cuota
         other: "Quedan %{count} cuotas"
+      payroll: Se descuenta de la nómina
+      installments: Últimas y próximas cuotas
+      installment_date: Fecha
+      installment_loan: Préstamo
+      installment_principal: Capital
+      installment_interest: Intereses
+      installment_total: Total
+      open_plan: Abrir plan
+      statuses:
+        paid: Pagada
+        payroll: Nómina
+        unlinked: Sin vincular
+        expected: Prevista
       add: Añadir préstamo
       debt_plan: Plan de deuda
       paid_off:

@@ -21,6 +21,19 @@ en:
       remaining_months:
         one: 1 payment left
         other: "%{count} payments left"
+      payroll: Taken out of the pay
+      installments: Last and next payments
+      installment_date: Date
+      installment_loan: Loan
+      installment_principal: Principal
+      installment_interest: Interest
+      installment_total: Total
+      open_plan: Open plan
+      statuses:
+        paid: Paid
+        payroll: Payroll
+        unlinked: Not linked
+        expected: Expected
       add: Add loan
       debt_plan: Debt plan
       paid_off:

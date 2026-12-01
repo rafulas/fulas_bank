@@ -11,7 +11,16 @@ class LoansOverview
     def property
       loan.asset_account
     end
+
+    def payroll_deducted?
+      loan.payroll_deducted?
+    end
   end
+
+  # Fulas Bank: one instalment of a loan, the last one due or the next one.
+  # `status` is :paid (a bank movement is linked to it), :payroll (taken out
+  # of the pay), :unlinked (due, with no movement linked yet) or :expected.
+  Installment = Data.define(:row, :payment, :status)
 
   attr_reader :family, :user, :today
 
@@ -58,6 +67,25 @@ class LoansOverview
     end.sort_by { |row| -row.pending.amount }
   end
 
+  # Fulas Bank: for each loan still being paid, the last instalment due and
+  # the next one, most recent first within the loan, loans by date. Loans
+  # without a schedule have none.
+  def installments
+    @installments ||= rows.flat_map do |row|
+      schedule = row.loan.amortization_schedule
+      next [] if schedule.nil?
+
+      past = schedule.payments.select { |payment| payment.date <= today }.last
+      upcoming = schedule.payments.find { |payment| payment.date > today }
+      [ past, upcoming ].compact.map { |payment| Installment.new(row: row, payment: payment, status: installment_status(row, payment)) }
+    end.sort_by { |installment| installment.payment.date }
+  end
+
+  # The strategy of the family's debt plan, the first one when there is none.
+  def debt_plan_strategy
+    family.debt_plan&.strategy || DebtPlan::Schedule::STRATEGIES.first
+  end
+
   def total_pending
     sum(rows.map(&:pending))
   end
@@ -79,6 +107,15 @@ class LoansOverview
   end
 
   private
+    def installment_status(row, payment)
+      return :expected if payment.date > today
+
+      linked = row.loan.payment_links.includes(:entry).any? { |link| link.scheduled_payment&.number == payment.number }
+      return :paid if linked
+
+      row.payroll_deducted? ? :payroll : :unlinked
+    end
+
     def loan_accounts
       family.accounts.accessible_by(user).visible.where(accountable_type: "Loan").includes(:accountable).alphabetically.to_a
     end
