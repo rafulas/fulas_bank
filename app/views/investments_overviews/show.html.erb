@@ -66,29 +66,34 @@
 
     <%= render "investments_overviews/realized_gains", realized: @realized %>
 
-    <% if overview.suggested_trades.any? %>
-      <%= render "investments_overviews/suggested_trades", trades: overview.suggested_trades %>
-    <% end %>
-
-    <% if overview.by_kind.size > 1 %>
-      <% total = overview.total_value.amount %>
-      <div class="rounded-xl bg-container shadow-border-xs p-4 space-y-2">
-        <p class="text-xs text-secondary"><%= t(".by_kind") %></p>
-        <% overview.by_kind.each do |label, money| %>
-          <div class="space-y-1">
-            <div class="flex justify-between gap-3 text-sm">
-              <span class="truncate text-primary"><%= label %></span>
-              <span class="shrink-0 text-primary privacy-sensitive whitespace-nowrap font-amount font-semibold"><%= format_money(money, precision: 0) %></span>
-            </div>
-            <% if total.positive? %>
-              <div class="h-1.5 rounded-full overflow-hidden bg-surface-inset">
-                <div class="h-full rounded-full bg-info" style="width: <%= (money.amount / total * 100).round(1) %>%"></div>
+    <%# Fulas Bank: the split by kind and the trades proposed from the bank,
+        side by side when there is room for both. %>
+    <div class="@container">
+      <div class="<%= class_names("grid gap-4 items-start", "@2xl:grid-cols-2" => overview.by_kind.size > 1 && overview.suggested_trades.any?) %>">
+        <% if overview.by_kind.size > 1 %>
+          <% total = overview.total_value.amount %>
+          <div class="rounded-xl bg-container shadow-border-xs p-4 space-y-2">
+            <p class="text-xs text-secondary"><%= t(".by_kind") %></p>
+            <% overview.by_kind.each_with_index do |(label, money), index| %>
+              <div class="space-y-1">
+                <div class="flex justify-between gap-3 text-sm">
+                  <span class="truncate text-primary"><%= label %></span>
+                  <span class="shrink-0 text-primary privacy-sensitive whitespace-nowrap font-amount font-semibold"><%= format_money(money, precision: 0) %></span>
+                </div>
+                <% if total.positive? %>
+                  <div class="h-1.5 rounded-full overflow-hidden bg-surface-inset">
+                    <div class="h-full rounded-full <%= %w[bg-info bg-brand bg-warning bg-success][index % 4] %>" style="width: <%= (money.amount / total * 100).round(1) %>%"></div>
+                  </div>
+                <% end %>
               </div>
             <% end %>
           </div>
         <% end %>
+        <% if overview.suggested_trades.any? %>
+          <%= render "investments_overviews/suggested_trades", trades: overview.suggested_trades %>
+        <% end %>
       </div>
-    <% end %>
+    </div>
 
     <%= render DS::Table.new(rows: overview.rows, dense: true, label: t(".title")) do |table| %>
       <% table.with_column(t(".account")) do |row| %>
@@ -183,10 +188,18 @@
       <% holdings = row.holdings %>
       <% next if holdings.empty? %>
       <div class="rounded-xl bg-container shadow-border-xs p-4 space-y-2">
-        <p class="text-xs text-secondary"><%= t(".holdings", account: row.account.name) %></p>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs text-secondary"><%= t(".holdings", account: row.account.name) %></p>
+          <% if row.account.supports_trades? %>
+            <%= render DS::Link.new(text: t(".new_trade"), icon: "plus", variant: :outline, size: :sm, href: new_trade_path(account_id: row.account.id), frame: :modal) %>
+          <% end %>
+        </div>
         <% holdings.each do |holding| %>
           <div class="flex justify-between gap-3 text-sm">
-            <span class="truncate text-primary"><%= holding.name %></span>
+            <div class="min-w-0">
+              <p class="truncate text-primary"><%= holding.name %></p>
+              <p class="text-xs text-secondary privacy-sensitive"><%= t(".holding_detail", qty: number_with_precision(holding.qty, precision: 4, strip_insignificant_zeros: true), price: format_money(Money.new(holding.price, holding.currency))) %></p>
+            </div>
             <span class="shrink-0 text-primary privacy-sensitive whitespace-nowrap font-amount font-semibold"><%= format_money(holding.amount_money) %></span>
           </div>
         <% end %>

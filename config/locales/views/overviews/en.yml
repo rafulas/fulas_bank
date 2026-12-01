@@ -75,6 +75,8 @@ en:
       by_kind: By kind
       account: Account
       holdings: "Main positions of %{account}"
+      new_trade: New trade
+      holding_detail: "%{qty} × %{price}"
       add: Add investment
       funds_title: Funds by units
       funds_hint: "Each fund is worth its units times its latest price. Changing one updates its account's balance."

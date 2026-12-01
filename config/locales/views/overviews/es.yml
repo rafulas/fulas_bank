@@ -75,6 +75,8 @@ es:
       by_kind: Por tipo
       account: Cuenta
       holdings: "Posiciones principales de %{account}"
+      new_trade: Nueva operación
+      holding_detail: "%{qty} × %{price}"
       add: Añadir inversión
       funds_title: Fondos por participaciones
       funds_hint: "Cada fondo vale sus participaciones por el último valor liquidativo. Al cambiar uno, el saldo de su cuenta se actualiza solo."
