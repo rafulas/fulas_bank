@@ -18,7 +18,10 @@
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div class="space-y-1">
         <h3 class="text-sm font-medium text-primary"><%= t(".title") %></h3>
-        <p class="text-xs text-secondary"><%= t(".hint") %></p>
+        <%# Fulas Bank: how to read it, folded until wanted. %>
+        <%= render DS::Disclosure.new(title: t(".how_to_read"), align: "left", body_class: "mt-1") do %>
+          <p class="text-xs text-secondary"><%= t(".hint") %></p>
+        <% end %>
       </div>
       <div class="flex items-center gap-2">
         <%= render DS::Link.new(text: t(".edit_columns"), icon: "columns-3", variant: :outline, size: :sm, href: columns_forecast_path, frame: :modal) %>

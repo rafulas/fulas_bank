@@ -16,89 +16,94 @@
   <% if @accounts.empty? %>
     <%= render DS::EmptyState.new(icon: "trending-up", title: t(".no_accounts_title"), description: t(".no_accounts_description")) %>
   <% else %>
-    <div class="flex flex-wrap items-center gap-2">
-      <%# Fulas Bank: «what if» versions of the forecast. %>
-      <%= render DS::Link.new(text: t(".scenarios"), icon: "git-branch", variant: :secondary, size: :sm, href: forecast_scenarios_path, class: "order-last ml-auto") %>
-      <%# Fulas Bank: bonuses paid partly in shares. %>
-      <%= render DS::Link.new(text: t(".stock_plans"), icon: "trending-up", variant: :secondary, size: :sm, href: forecast_stock_plans_path, class: "order-last") %>
-      <% ForecastsController::PERIODS.each_key do |period| %>
-        <%= render DS::Link.new(
-          text: t(".periods.#{period}"),
-          variant: @period == period ? :primary : :outline,
-          size: :sm,
-          href: forecast_path(period: period, account_id: selected&.id, variable: (@include_variable ? nil : "0"))
-        ) %>
-      <% end %>
-    </div>
-
-    <%= form_with url: forecast_path, method: :get,
-          data: { controller: "auto-submit-form" },
-          class: "flex flex-wrap items-end gap-2" do |form| %>
-      <label class="text-sm text-secondary flex flex-col gap-1">
-        <%= t(".until") %>
-        <%= form.date_field :until, value: @through, min: Date.current + 1,
-              class: "form-field__input w-auto", "data-auto-submit-form-target": "auto", "data-autosubmit-trigger-event": "change" %>
-      </label>
-      <label class="text-sm text-secondary flex flex-col gap-1">
-        <%= t(".account") %>
-        <%= form.select :account_id,
-              options_for_select([ [ t(".all_accounts"), "" ] ] + @accounts.map { |account| [ account.name, account.id ] }, selected&.id),
-              {},
-              { class: "form-field__input w-auto", "data-auto-submit-form-target": "auto", "data-autosubmit-trigger-event": "change" } %>
-      </label>
-      <label class="text-sm text-secondary flex flex-col gap-1">
-        <%= t(".variable") %>
-        <%= form.select :variable,
-              options_for_select([ [ t(".variable_on"), "1" ], [ t(".variable_off"), "0" ] ], @include_variable ? "1" : "0"),
-              {},
-              { class: "form-field__input w-auto", "data-auto-submit-form-target": "auto", "data-autosubmit-trigger-event": "change" } %>
-      </label>
-      <label class="text-sm text-secondary flex flex-col gap-1">
-        <%= t(".main_account") %>
-        <%= form.select :main_account_id,
-              options_for_select(@accounts.map { |account| [ account.name, account.id ] }, @main_account&.id),
-              {},
-              { class: "form-field__input w-auto", "data-auto-submit-form-target": "auto", "data-autosubmit-trigger-event": "change" } %>
-      </label>
-      <%# Fulas Bank: the least the main account should have. %>
-      <label class="text-sm text-secondary flex flex-col gap-1">
-        <%= t(".cushion") %>
-        <%= form.number_field :cushion, value: @cushion&.to_i, min: 0, step: 1, placeholder: t(".cushion_placeholder"),
-              class: "form-field__input w-32", "data-auto-submit-form-target": "auto", "data-autosubmit-trigger-event": "change" %>
-      </label>
-    <% end %>
-
-    <% if @cushion && @main_account %>
-      <% cushion_money = Money.new(@cushion, @main_account.currency) %>
-      <% if below_date %>
-        <% low_date, low_value = forecast.lowest_balance(@main_account) %>
-        <%= render DS::Alert.new(
-          variant: :warning,
-          title: t(".cushion_breached_title", date: l(below_date, format: :long), cushion: format_money(cushion_money, precision: 0)),
-          message: t(".cushion_breached", account: @main_account.name, balance: format_money(below_value),
-                     lowest: format_money(low_value), lowest_on: l(low_date, format: "%-d/%m/%Y"))
-        ) %>
-      <% else %>
-        <%= render DS::Alert.new(variant: :success, message: t(".cushion_ok", account: @main_account.name, cushion: format_money(cushion_money, precision: 0), date: format_date(@through))) %>
-      <% end %>
-    <% end %>
-
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-      <%= summary_card title: t(".today") do %>
-        <%= format_money today_value %>
-      <% end %>
-      <%= summary_card title: t(".on_date", date: format_date(@through)), tone: :brand do %>
-        <%= format_money end_value %>
-      <% end %>
-      <%= summary_card title: t(".difference") do %>
-        <%= format_money(end_value - today_value) %>
-      <% end %>
-      <%= summary_card title: t(".lowest"), tone: :negative do %>
-        <% if lowest_value %>
-          <%= format_money lowest_value %>
-          <span class="block text-xs text-secondary font-normal mt-1"><%= t(".lowest_on", date: format_date(lowest_date)) %></span>
+    <%# Fulas Bank: the periods in one control, as in Planes; the scenarios
+        and the stock plan on the right. %>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <%= render DS::SegmentedControl.new(aria_label: t(".period_aria")) do |control| %>
+        <% ForecastsController::PERIODS.each_key do |period| %>
+          <% control.with_segment(t(".periods.#{period}"), active: @period == period,
+                href: forecast_path(period: period, account_id: selected&.id, variable: (@include_variable ? nil : "0"))) %>
         <% end %>
       <% end %>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= render DS::Link.new(text: t(".scenarios"), icon: "git-branch", variant: :outline, size: :sm, href: forecast_scenarios_path) %>
+        <%= render DS::Link.new(text: t(".stock_plans"), icon: "trending-up", variant: :outline, size: :sm, href: forecast_stock_plans_path) %>
+      </div>
+    </div>
+
+    <%# Fulas Bank: the filters in one compact row, each label beside its field. %>
+    <%= render DS::Card.new(class: "gap-3 p-4") do %>
+      <%= form_with url: forecast_path, method: :get,
+            data: { controller: "auto-submit-form" },
+            class: "flex flex-wrap items-center gap-x-4 gap-y-2" do |form| %>
+        <label class="text-sm text-secondary flex items-center gap-2">
+          <%= t(".until") %>
+          <%= form.date_field :until, value: @through, min: Date.current + 1,
+                class: "form-field__input w-auto", "data-auto-submit-form-target": "auto", "data-autosubmit-trigger-event": "change" %>
+        </label>
+        <label class="text-sm text-secondary flex items-center gap-2">
+          <%= t(".account") %>
+          <%= form.select :account_id,
+                options_for_select([ [ t(".all_accounts"), "" ] ] + @accounts.map { |account| [ account.name, account.id ] }, selected&.id),
+                {},
+                { class: "form-field__input w-auto", "data-auto-submit-form-target": "auto", "data-autosubmit-trigger-event": "change" } %>
+        </label>
+        <label class="text-sm text-secondary flex items-center gap-2">
+          <%= t(".variable") %>
+          <%= form.select :variable,
+                options_for_select([ [ t(".variable_on"), "1" ], [ t(".variable_off"), "0" ] ], @include_variable ? "1" : "0"),
+                {},
+                { class: "form-field__input w-auto", "data-auto-submit-form-target": "auto", "data-autosubmit-trigger-event": "change" } %>
+        </label>
+        <label class="text-sm text-secondary flex items-center gap-2">
+          <%= t(".main_account") %>
+          <%= form.select :main_account_id,
+                options_for_select(@accounts.map { |account| [ account.name, account.id ] }, @main_account&.id),
+                {},
+                { class: "form-field__input w-auto", "data-auto-submit-form-target": "auto", "data-autosubmit-trigger-event": "change" } %>
+        </label>
+        <%# Fulas Bank: the least the main account should have. %>
+        <label class="text-sm text-secondary flex items-center gap-2">
+          <%= t(".cushion") %>
+          <%= form.number_field :cushion, value: @cushion&.to_i, min: 0, step: 1, placeholder: t(".cushion_placeholder"),
+                class: "form-field__input w-32", "data-auto-submit-form-target": "auto", "data-autosubmit-trigger-event": "change" %>
+        </label>
+      <% end %>
+
+      <% if @cushion && @main_account %>
+        <% cushion_money = Money.new(@cushion, @main_account.currency) %>
+        <% if below_date %>
+          <% low_date, low_value = forecast.lowest_balance(@main_account) %>
+          <%= render DS::Alert.new(
+            variant: :warning,
+            title: t(".cushion_breached_title", date: l(below_date, format: :long), cushion: format_money(cushion_money, precision: 0)),
+            message: t(".cushion_breached", account: @main_account.name, balance: format_money(below_value),
+                       lowest: format_money(low_value), lowest_on: l(low_date, format: "%-d/%m/%Y"))
+          ) %>
+        <% else %>
+          <%= render DS::Alert.new(variant: :success, message: t(".cushion_ok", account: @main_account.name, cushion: format_money(cushion_money, precision: 0), date: format_date(@through))) %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <div class="@container">
+      <div class="grid grid-cols-2 @2xl:grid-cols-4 gap-2">
+        <%= summary_card title: t(".today") do %>
+          <%= format_money today_value %>
+        <% end %>
+        <%= summary_card title: t(".on_date", date: format_date(@through)), tone: :brand do %>
+          <%= format_money end_value %>
+        <% end %>
+        <%= summary_card title: t(".difference") do %>
+          <%= format_money(end_value - today_value) %>
+        <% end %>
+        <%= summary_card title: t(".lowest"), tone: :negative do %>
+          <% if lowest_value %>
+            <%= format_money lowest_value %>
+            <span class="block text-xs text-secondary font-normal mt-1"><%= t(".lowest_on", date: format_date(lowest_date)) %></span>
+          <% end %>
+        <% end %>
+      </div>
     </div>
     <% if selected.nil? %>
       <p class="text-xs text-secondary"><%= t(".total_hint") %></p>
@@ -109,15 +114,6 @@
       <div id="forecast-chart" class="h-64 w-full"
            data-controller="time-series-chart"
            data-time-series-chart-data-value="<%= forecast.series(account: selected).to_json %>"></div>
-    <% end %>
-
-    <% if selected.nil? %>
-      <%= render DS::Table.new(rows: @accounts, label: t(".accounts_title")) do |table| %>
-        <% end_balances = forecast.balances_on(@through) %>
-        <% table.with_column(t(".account")) { |account| link_to account.name, forecast_path(account_id: account.id, period: @period, until: (@through unless @period), variable: (@include_variable ? nil : "0")), class: "text-primary hover:underline" } %>
-        <% table.with_column(t(".today"), numeric: true, class: "privacy-sensitive") { |account| format_money(Money.new(account.balance, account.currency)) } %>
-        <% table.with_column(t(".on_date", date: format_date(@through)), numeric: true, class: "privacy-sensitive") { |account| format_money(end_balances[account]) } %>
-      <% end %>
     <% end %>
 
     <%# Fulas Bank: this month's "Gastos varios", in its own request too. %>
@@ -135,6 +131,19 @@
       <%= render DS::Card.new(class: "gap-3") do %>
         <h3 class="text-sm font-medium text-primary"><%= t("forecasts.table.title") %></h3>
         <p class="text-sm text-secondary animate-pulse"><%= t("forecasts.table.loading") %></p>
+      <% end %>
+    <% end %>
+
+    <%# Fulas Bank: each account's balance today and at the end, folded:
+        the chart and the table above already give the total. %>
+    <% if selected.nil? %>
+      <%= render DS::Disclosure.new(title: t(".accounts_fold", count: @accounts.size), variant: :default, align: "left") do %>
+        <%= render DS::Table.new(rows: @accounts, label: t(".accounts_title")) do |table| %>
+          <% end_balances = forecast.balances_on(@through) %>
+          <% table.with_column(t(".account")) { |account| link_to account.name, forecast_path(account_id: account.id, period: @period, until: (@through unless @period), variable: (@include_variable ? nil : "0")), class: "text-primary hover:underline" } %>
+          <% table.with_column(t(".today"), numeric: true, class: "privacy-sensitive") { |account| format_money(Money.new(account.balance, account.currency)) } %>
+          <% table.with_column(t(".on_date", date: format_date(@through)), numeric: true, class: "privacy-sensitive") { |account| format_money(end_balances[account]) } %>
+        <% end %>
       <% end %>
     <% end %>
   <% end %>
