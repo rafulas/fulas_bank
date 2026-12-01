@@ -38,6 +38,15 @@ class OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_select "p", text: /×/
   end
 
+  test "Fulas Bank: how the figures are worked out is folded, and the positions come before the accounts table" do
+    get investments_overview_url
+
+    assert_response :success
+    assert_select "details summary", text: /#{Regexp.escape(I18n.t("investments_overviews.show.how_calculated"))}/
+    body = response.body
+    assert_operator body.index(new_trade_path(account_id: accounts(:investment).id)), :<, body.index("<table")
+  end
+
   test "the investments page refreshes the prices of every share in one go" do
     InvestmentsOverview::PriceRefresh.any_instance.expects(:run)
       .returns(InvestmentsOverview::PriceRefresh::Result.new(updated: %w[AAPL], failed: []))
