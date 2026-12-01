@@ -109,6 +109,12 @@ es:
       uninsured_hint: Estos vehículos y viviendas no tienen ningún seguro en vigor vinculado.
       insure: Añadir seguro
       add: Añadir seguro
+      pending_title: Cobros pendientes
+      pending_hint: Los plazos de los próximos dos meses y los que aún no tienen su cargo en el banco. Pulsa un seguro para confirmar su cargo.
+      pending_policy: Seguro
+      pending_status: Estado
+      pending_amount: Importe
+      upcoming_title: Lo que viene en los próximos meses
       inactive:
         one: "%{count} seguro dado de baja"
         other: "%{count} seguros dados de baja"

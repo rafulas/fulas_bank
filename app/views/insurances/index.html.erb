@@ -44,6 +44,43 @@
         <%= render "insurances/insurance", insurance: insurance, today: overview.today %>
       <% end %>
     </div>
+
+    <%# Fulas Bank: the charges to come and those not yet found in the bank,
+        without opening each policy; each row opens its policy. %>
+    <% if (pending = overview.pending_instalments).any? %>
+      <%= render DS::Card.new(id: "pending_instalments", class: "gap-3") do %>
+        <div class="space-y-1">
+          <h3 class="text-sm font-medium text-primary"><%= t(".pending_title") %></h3>
+          <p class="text-xs text-secondary"><%= t(".pending_hint") %></p>
+        </div>
+        <%= render DS::Table.new(rows: pending, inset: true, label: t(".pending_title")) do |table| %>
+          <% table.with_column(t(".pending_policy")) do |(insurance, instalment)| %>
+            <%= link_to insurance.name, edit_insurance_path(insurance), data: { turbo_frame: :modal }, class: "text-primary hover:underline" %>
+            <span class="block text-xs text-secondary"><%= t("insurances.payments.instalment", number: instalment.number, count: instalment.count, date: l(instalment.date, format: "%d/%m/%Y")) %></span>
+          <% end %>
+          <% table.with_column(t(".pending_status"), align: :right) do |(_, instalment)| %>
+            <% status = instalment.status(overview.today) %>
+            <%= render DS::Pill.new(label: t("insurances.payments.statuses.#{status}"), tone: insurance_payment_tone(status), marker: false, size: :sm) %>
+          <% end %>
+          <% table.with_column(t(".pending_amount"), numeric: true, class: "privacy-sensitive") { |(_, instalment)| format_money(instalment.amount) } %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%# Fulas Bank: what the policies will charge month by month. %>
+    <%= render DS::Card.new(id: "upcoming_months", class: "gap-3") do %>
+      <h3 class="text-sm font-medium text-primary"><%= t(".upcoming_title") %></h3>
+      <div class="@container">
+        <div class="grid grid-cols-3 @lg:grid-cols-6 gap-2">
+          <% overview.upcoming_months.each do |month, amount| %>
+            <div class="rounded-lg bg-container-inset px-2 py-3 text-center space-y-1">
+              <p class="text-xs text-secondary first-letter:uppercase"><%= l(month, format: "%b") %></p>
+              <p class="font-amount text-sm font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= format_money(amount, precision: 0) %></p>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
   <% end %>
 
   <% if (uninsured = overview.uninsured_assets).any? %>

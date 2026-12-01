@@ -19,6 +19,20 @@ class InsurancesControllerTest < ActionDispatch::IntegrationTest
     assert_select "##{ActionView::RecordIdentifier.dom_id(@vehicle, :uninsured)}", count: 0
   end
 
+  test "Fulas Bank: lists the charges to come and the months ahead" do
+    travel_to Date.new(2026, 12, 1) do
+      @family.insurances.create!(name: "Seguro Cupra", kind: "car", premium: 100, payment_frequency: "monthly",
+                                 start_date: Date.new(2026, 1, 15), renewal_date: Date.new(2027, 1, 15), account: @vehicle)
+
+      get insurances_url
+
+      assert_response :success
+      assert_select "#pending_instalments", text: /Seguro Cupra/
+      assert_select "#pending_instalments tbody tr", minimum: 2
+      assert_select "#upcoming_months p.font-amount", count: 6
+    end
+  end
+
   test "adds a policy tied to a vehicle, edits and deletes it" do
     get new_insurance_url
     assert_response :success
