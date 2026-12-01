@@ -2,9 +2,6 @@
 en:
   category:
     dropdowns:
-      row:
-        delete: Delete category
-        edit: Edit category
       show:
         assign_error: Created the category but couldn't assign it. Choose Create again to retry.
         back: Back
@@ -13,6 +10,7 @@ en:
         create: Create "%{name}"
         create_as_subcategory: Add as a subcategory…
         create_error: Couldn't create that category. Please try again.
+        manage: Edit categories
         no_categories: No categories found
         suggested: Suggested
         recent: Recent

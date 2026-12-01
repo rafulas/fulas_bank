@@ -51,8 +51,10 @@
     <%= render "pages/dashboard/fresh_recaps", recaps: @fresh_recaps %>
   <% end %>
 
-  <% if accessible_accounts.any? && @overdraft_warning.any? %>
-    <%= render "pages/dashboard/overdraft_warning", warning: @overdraft_warning %>
+  <% if accessible_accounts.any? %>
+    <%# Fulas Bank: loaded on its own, so working out the forecast does not
+        hold Inicio back. %>
+    <%= turbo_frame_tag "overdraft_warning", src: dashboard_overdraft_warning_path %>
   <% end %>
 
   <% if @price_rises.any? %>

@@ -2,9 +2,6 @@
 it:
   category:
     dropdowns:
-      row:
-        delete: Elimina categoria
-        edit: Modifica categoria
       show:
         clear: Cancella categoria
         no_categories: Nessuna categoria trovata

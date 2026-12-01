@@ -138,6 +138,16 @@
           <% end %>
         <% end %>
 
+        <%# Fulas Bank: renaming and deleting live in Categorías; a menu on
+            every row made the list slow to open. %>
+        <%= link_to categories_path,
+                class: "flex text-sm font-medium items-center gap-2 text-secondary w-full rounded-lg p-2 hover:bg-container-inset-hover",
+                data: { turbo_frame: "_top" } do %>
+          <%= icon("pencil-line") %>
+
+          <p><%= t(".manage") %></p>
+        <% end %>
+
         <% unless @transaction.transfer? %>
           <%= link_to new_transaction_transfer_match_path(@transaction.entry),
                   class: "flex text-sm font-medium items-center gap-2 text-secondary w-full rounded-lg p-2 hover:bg-container-inset-hover",

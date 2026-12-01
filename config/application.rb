@@ -76,6 +76,16 @@ module Sure
     retention_days = ENV.fetch("DEBUG_LOG_RETENTION_DAYS", "90").to_i
     config.x.debug_log.retention_days = retention_days.positive? ? retention_days : 90
 
+    # Fulas Bank: pages travel compressed. A movement list or detail is several
+    # hundred KB of HTML and about a tenth of that gzipped, which is felt on a
+    # phone reaching the server over Tailscale. Only text: files that are
+    # already compressed, and live streams, are sent as they are.
+    config.middleware.insert_before 0, Rack::Deflater, if: ->(_env, _status, headers, _body) {
+      type = headers["content-type"].to_s
+      type.match?(%r{\A(text/|application/(javascript|json|manifest\+json|xml)|image/svg\+xml)}) &&
+        !type.start_with?("text/event-stream")
+    }
+
     # Fulas Bank: accounts are entered by hand (balance + imported
     # statements). The "link with Brex / Enable Banking / SimpleFIN…" options
     # stay hidden until bank linking is set up; ACCOUNT_PROVIDER_LINKS=true

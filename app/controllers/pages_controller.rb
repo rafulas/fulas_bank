@@ -85,8 +85,6 @@ class PagesController < ApplicationController
     @dashboard_sections = build_dashboard_sections
     # Fulas Bank: the week or month recaps that have just closed.
     @fresh_recaps = Recap.fresh(Current.family, user: Current.user)
-    # Fulas Bank: a current account about to run out of money.
-    @overdraft_warning = OverdraftWarning.new(Current.family, user: Current.user)
     # Fulas Bank: recurring payments whose price went up lately.
     @price_rises = PriceRises.new(Current.family, user: Current.user)
     # Fulas Bank: ITV, warranties, documents and insurance renewals coming up.
