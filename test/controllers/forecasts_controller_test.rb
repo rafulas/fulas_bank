@@ -29,6 +29,17 @@ class ForecastsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#forecast_month", count: 0
   end
 
+  test "Fulas Bank: periods in one control, how to read the table and each account's balance folded" do
+    get forecast_url
+
+    assert_response :success
+    assert_select "a[aria-current='true']", text: I18n.t("forecasts.show.periods.5y")
+    assert_select "details summary", text: /#{Regexp.escape(I18n.t("forecasts.show.accounts_fold", count: 1).sub(/\(.*/, ""))}/
+
+    get ledger_forecast_url, headers: { "Turbo-Frame" => "forecast_ledger" }
+    assert_select "details summary", text: /#{I18n.t("forecasts.table.how_to_read")}/
+  end
+
   test "keeps the cushion and warns when the main account would drop below it" do
     get forecast_url(cushion: "999999999")
 

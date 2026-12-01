@@ -112,6 +112,8 @@ es:
       left: "Queda %{amount}"
       breakdown: Ver cálculo
     show:
+      accounts_fold: "Saldo por cuenta (%{count})"
+      period_aria: Periodo
       scenarios: Escenarios
       stock_plans: Plan de acciones
       title: Forecast
@@ -147,6 +149,7 @@ es:
       chart_account: Saldo previsto de %{name}
       accounts_title: Por cuenta
     table:
+      how_to_read: Cómo leer la tabla
       loading: Cargando la tabla…
       breakdown: Ver cálculo
       expand: Ampliar
