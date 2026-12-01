@@ -15,6 +15,18 @@
         <%= t(".total", spent: format_money(Money.new(comparison.spent, currency), precision: 0),
                         normal: format_money(Money.new(comparison.normal, currency), precision: 0)) %>
       </p>
+      <%# Fulas Bank: what has been spent against what is normal: the bar is
+          the larger of the two, the mark is what is normal. %>
+      <% top = [ comparison.spent, comparison.normal ].max %>
+      <% if top.positive? %>
+        <% over = comparison.spent > comparison.normal %>
+        <div class="relative pt-1" role="img" aria-label="<%= t(".total", spent: format_money(Money.new(comparison.spent, currency), precision: 0), normal: format_money(Money.new(comparison.normal, currency), precision: 0)) %>">
+          <div class="h-2 rounded-full overflow-hidden bg-surface-inset">
+            <div class="h-full rounded-full <%= over ? "bg-warning" : "bg-success" %>" style="width: <%= (comparison.spent / top * 100).round(1) %>%"></div>
+          </div>
+          <span class="absolute top-0 -bottom-1 border-l-2 border-primary" style="left: <%= (comparison.normal / top * 100).round(1) %>%" aria-hidden="true"></span>
+        </div>
+      <% end %>
     </div>
 
     <% if comparison.any? %>

@@ -17,6 +17,9 @@ en:
       one: "%{amount} · 1 movement"
       other: "%{amount} · %{count} movements"
     index:
+      spent: Spent
+      income: Income
+      fixed_variable: Fixed and variable, last 12 months
       savings_rate: Savings rate
       total_month: Total for %{month}
       total_period: Total for the period

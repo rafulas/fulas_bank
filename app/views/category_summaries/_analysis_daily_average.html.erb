@@ -1,0 +1,34 @@
+<%# locals: (analysis:, period:) %>
+<%# Fulas Bank: one piece of the Resumen's analysis (see _analysis), on its
+    own so the Resumen can lay the pieces out in columns. %>
+<% currency = analysis.currency %>
+
+<% top, rest_count, rest_amount = analysis.daily_average_slices %>
+<section class="space-y-2">
+  <p class="px-1 text-xs text-secondary"><%= t("category_summaries.analysis.daily_average") %></p>
+  <div class="flex gap-3 rounded-xl bg-container shadow-border-xs p-3">
+    <div class="w-1.5 flex flex-col rounded-full overflow-hidden">
+      <% analysis.spending_slices.each do |slice| %>
+        <div style="flex: <%= slice.amount.to_f %>; background-color: <%= slice.color %>"></div>
+      <% end %>
+    </div>
+    <div class="flex-1 space-y-1">
+      <p class="flex justify-between text-sm font-medium text-primary">
+        <span><%= t("category_summaries.analysis.daily_average_period", count: analysis.days_elapsed) %></span>
+        <span class="privacy-sensitive"><%= format_money(-analysis.daily_average) %></span>
+      </p>
+      <% top.each do |slice| %>
+        <p class="flex justify-between text-xs text-secondary">
+          <span class="flex items-center gap-1.5"><span class="size-2 rounded-full" style="background-color: <%= slice.color %>"></span><%= slice.name %></span>
+          <span class="privacy-sensitive"><%= format_money(Money.new(-slice.amount, currency)) %></span>
+        </p>
+      <% end %>
+      <% if rest_count.positive? %>
+        <p class="flex justify-between text-xs text-secondary">
+          <span><%= t("category_summaries.analysis.others", count: rest_count) %></span>
+          <span class="privacy-sensitive"><%= format_money(-rest_amount) %></span>
+        </p>
+      <% end %>
+    </div>
+  </div>
+</section>

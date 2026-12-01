@@ -1,0 +1,27 @@
+<%# locals: (analysis:, period:, open: false) %>
+<%# Fulas Bank: one piece of the Resumen's analysis (see _analysis), on its
+    own so the Resumen can lay the pieces out in columns. %>
+<% currency = analysis.currency %>
+
+<section class="space-y-2">
+  <p class="px-1 text-xs text-secondary"><%= t("category_summaries.analysis.merchants") %></p>
+  <%= render DS::Disclosure.new(variant: :card, open: open) do |disclosure| %>
+    <% disclosure.with_summary_content do %>
+      <div class="flex items-center justify-between gap-2 px-4 py-3 text-sm text-primary">
+        <span><%= t("category_summaries.analysis.merchants_count", count: analysis.merchant_totals.size) %></span>
+        <%= icon "chevron-down", size: "sm", class: "group-open:rotate-180 motion-safe:transition-transform" %>
+      </div>
+    <% end %>
+    <div class="pb-1">
+      <% analysis.top_merchants.each do |name, amount| %>
+        <%= link_to merchant_activity_link(name, analysis.period),
+              class: "flex items-center justify-between gap-3 px-4 py-2 text-sm border-t border-divider hover:bg-container-hover" do %>
+          <span class="truncate text-primary"><%= name %></span>
+          <span class="shrink-0 text-primary privacy-sensitive"><%= format_money(Money.new(-amount, currency)) %></span>
+        <% end %>
+      <% end %>
+      <%= link_to t("category_summaries.analysis.all_merchants"), merchant_activities_path(merchant_activity_period_params(analysis.period)),
+            class: "block px-4 py-2 text-sm text-secondary hover:text-primary border-t border-divider" %>
+    </div>
+  <% end %>
+</section>

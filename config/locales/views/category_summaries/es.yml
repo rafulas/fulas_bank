@@ -17,6 +17,9 @@ es:
       one: "%{amount} · 1 movimiento"
       other: "%{amount} · %{count} movimientos"
     index:
+      spent: Gastado
+      income: Ingresado
+      fixed_variable: Fijos y variables, últimos 12 meses
       savings_rate: Tasa de ahorro
       total_month: Total de %{month}
       total_period: Total del periodo
