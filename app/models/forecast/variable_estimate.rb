@@ -158,17 +158,6 @@ class Forecast::VariableEstimate
     TrimmedMonthlyAverage.mean(values)
   end
 
-  # What has already been spent in `month`, counted the way the estimate
-  # is: a planned category counts up to its planned amount.
-  def combined_spent(month)
-    month = month.beginning_of_month
-    planned = planned_ids(month)
-    return combined_total(month) if planned.empty?
-
-    in_planned = combined_total(month) - combined_total(month, without: planned)
-    combined_total(month, without: planned) + [ in_planned, planned_total(month) ].min
-  end
-
   # The months that go into the combined estimate for `month`, newest first:
   # the sample months from the first one any account has history in.
   #
@@ -203,6 +192,27 @@ class Forecast::VariableEstimate
     @combined_totals[[ month.beginning_of_month, without.map(&:to_s).sort ]] ||= [ monthly_totals.sum do |account_id, months|
       in_family_currency(sum_categories(months[month.beginning_of_month], without), accounts_by_id[account_id])
     end.to_d, 0.to_d ].max
+  end
+
+  # Fulas Bank: what was spent in `month` on a set of categories (`ids`, as
+  # strings; nil for the movements with no category), never below zero.
+  def spent_in(month, ids)
+    ids = ids.map(&:to_s).to_set
+
+    [ monthly_totals.sum(0.to_d) do |account_id, months|
+      by_category = months[month.beginning_of_month] || {}
+      in_family_currency(by_category.sum(0.to_d) { |id, amount| ids.include?(id.to_s) ? amount : 0 }, accounts_by_id[account_id])
+    end, 0.to_d ].max
+  end
+
+  # The categories (ids as strings, nil for none) with movements in any of
+  # `months`.
+  def category_ids_with_spending(months)
+    months = months.map(&:beginning_of_month)
+
+    monthly_totals.values.flat_map do |by_month|
+      months.flat_map { |month| (by_month[month] || {}).keys }
+    end.map { |id| id&.to_s }.uniq
   end
 
   def planned_ids(month)

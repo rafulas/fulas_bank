@@ -29,7 +29,25 @@ es:
       months_hint: "El mismo mes de los tres últimos años y los seis últimos meses. Se quitan el mayor y el menor y se hace la media del resto."
       months_all_planned: "En %{month} todas las categorías con gasto tienen presupuesto o un plan, así que no hay media: la previsión es la suma de lo que ves abajo."
       months_partly_planned: "Las categorías con presupuesto o plan no entran en estas cifras: cuentan aparte, abajo."
-      budget_pill: "Con presupuesto"
+      left_subtitle: "Lo que queda por gastar este mes."
+      left_result: "Queda por gastar en %{month}"
+      left_hint: "Lo que queda este mes en cada presupuesto o categoría; la suma es la previsión. Con presupuesto: presupuesto − gastado − recibos pendientes. Sin presupuesto: su media (sin el mes mayor ni el menor) − gastado. Pulsa una para cambiar lo que queda y ver sus movimientos."
+      left: "Queda"
+      spent: "Gastado"
+      left_pill: "Este mes quedan: %{amount}"
+      over_pill: "Presupuesto: %{amount} · pasado %{excess}"
+      pending_bills: "Recibos pendientes: %{amount}"
+      line_subtitle: "Lo que queda por gastar en %{month} y sus movimientos."
+      left_title: "Queda en %{month}"
+      left_budget: "Presupuesto %{budget} − gastado %{spent} − recibos pendientes %{pending} = %{left}"
+      left_plan: "Previsto este mes %{plan} − gastado %{spent} = %{left}"
+      left_usual: "Media %{usual} − gastado %{spent} = %{left}"
+      left_override: "Has cambiado lo que queda a %{amount}. Lo que gastes después se descuenta de esa cifra."
+      left_amount: "Aún gastaré"
+      left_save: "Guardar"
+      close_line: "No gastaré más"
+      reset_line: "Volver al cálculo"
+      budget_pill: "Presupuesto: %{amount}"
       not_averaged: "No entra en la media: este mes manda su presupuesto o su plan."
       outlier: "Muy por encima de lo habitual en esta categoría. Si es un pago puntual, márcalo como puntual."
       outlier_hint: "En naranja, los meses en que una categoría gastó el triple o más de lo habitual. Si es un pago puntual (una cuota final, una amortización), abre el movimiento y márcalo como puntual: deja de contar en la previsión."
@@ -71,6 +89,8 @@ es:
         other: "Presupuestos creados para %{count} meses desde la previsión. A partir de ahora el Forecast los sigue."
     update_variable_accounts:
       success: Cuentas de los gastos varios actualizadas.
+    update_month_remaining:
+      success: "Lo que queda este mes, actualizado."
     update_variable_category:
       success: Previsión de gastos varios actualizada.
     variable_line: Gastos varios %{month}
@@ -129,7 +149,7 @@ es:
       cash: Saldo efectivo
       investment: Ahorro / inversión
       title: Tabla de previsión
-      hint: "La fila de cada mes muestra su resultado y el saldo con el que empieza; debajo, cada línea con el saldo que quedará después. Recurrente: viene de tus recibos, nóminas y suscripciones (los fijos y recurrentes). Gastos varios: lo que sueles gastar en lo variable ese mes (media de los tres últimos meses iguales y los seis últimos meses, sin el mayor ni el menor). Con «Editar» cambias la fecha, el importe o el nombre de una línea, o la quitas. Desde el segundo año cada mes sale plegado, solo con su fila: tócalo para ver sus líneas."
+      hint: "La fila de cada mes muestra su resultado y el saldo con el que empieza; debajo, cada línea con el saldo que quedará después. Recurrente: viene de tus recibos, nóminas y suscripciones (los fijos y recurrentes). Gastos varios: lo que sueles gastar en lo variable ese mes (media de los tres últimos meses iguales y los seis últimos meses, sin el mayor ni el menor); en el mes en curso, lo que queda por gastar según tus presupuestos y esas medias. Con «Editar» cambias la fecha, el importe o el nombre de una línea, o la quitas. Desde el segundo año cada mes sale plegado, solo con su fila: tócalo para ver sus líneas."
       add: Añadir línea
       empty: No hay movimientos previstos en este periodo.
       lines:

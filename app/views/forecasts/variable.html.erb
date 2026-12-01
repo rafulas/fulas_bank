@@ -5,7 +5,12 @@
 <% currency = Current.family.currency %>
 <% month_name = l(@month, format: "%B %Y") %>
 <%= render DS::Dialog.new(width: "lg") do |dialog| %>
-  <% if @category_row %>
+  <% if @line %>
+    <% dialog.with_header(title: @line.name || t(".no_category"), subtitle: t(".line_subtitle", month: month_name)) %>
+    <% dialog.with_body do %>
+      <%= render "forecasts/variable_line", line: @line, breakdown: @breakdown, month: @month %>
+    <% end %>
+  <% elsif @category_row %>
     <% dialog.with_header(title: @category_row.category&.name || t(".no_category"), subtitle: t(".category_subtitle", month: month_name)) %>
     <% dialog.with_body do %>
       <div class="space-y-4">
@@ -61,60 +66,28 @@
             <% end %>
           </section>
 
-          <section class="rounded-xl bg-container shadow-border-xs p-4 space-y-2">
-            <h3 class="text-sm font-medium text-primary"><%= t(".exclude_title") %></h3>
-            <p class="text-xs text-secondary"><%= t(".exclude_hint") %></p>
-            <div class="flex flex-wrap gap-2">
-              <%= render DS::Button.new(text: t(".exclude", name: category.name), variant: :outline, size: :sm,
-                    href: variable_category_forecast_path(category_id: category.id, op: "exclude", month: @month.iso8601),
-                    method: :patch, frame: :modal) %>
-              <% if category.parent %>
-                <%= render DS::Button.new(text: t(".exclude", name: category.parent.name), variant: :outline, size: :sm,
-                      href: variable_category_forecast_path(category_id: category.parent_id, op: "exclude", month: @month.iso8601),
-                      method: :patch, frame: :modal) %>
-              <% end %>
-            </div>
-          </section>
+          <%= render "forecasts/variable_exclude", category: category, month: @month %>
         <% end %>
 
         <% entries = @breakdown.entries_for(@category_row.key) %>
         <% @breakdown.sample_months.each do |sample| %>
-          <% list = entries[sample] || [] %>
-          <div class="rounded-xl bg-container shadow-border-xs overflow-hidden">
-            <div class="flex items-center justify-between px-4 py-2 bg-container-inset text-sm">
-              <span class="font-medium text-primary first-letter:uppercase"><%= l(sample, format: "%B %Y") %></span>
-              <span class="privacy-sensitive font-amount text-primary"><%= format_money(Money.new(@category_row.totals[sample] || 0, currency)) %></span>
-            </div>
-            <% if list.empty? %>
-              <p class="px-4 py-2 text-xs text-secondary"><%= t(".no_movements") %></p>
-            <% else %>
-              <div class="divide-y divide-divider">
-                <% list.each do |entry| %>
-                  <%= link_to entry_path(entry), class: "flex items-center gap-3 px-4 py-2 text-sm hover:bg-container-hover", data: { turbo_frame: :_top } do %>
-                    <span class="w-14 shrink-0 text-xs text-secondary"><%= l(entry.date, format: "%d/%m") %></span>
-                    <span class="min-w-0 grow">
-                      <span class="block truncate text-primary"><%= entry.name %></span>
-                      <span class="block truncate text-xs text-secondary"><%= entry.account.name %></span>
-                    </span>
-                    <span class="shrink-0 privacy-sensitive font-amount text-primary"><%= format_money(-entry.amount_money) %></span>
-                  <% end %>
-                <% end %>
-              </div>
-            <% end %>
-          </div>
+          <%= render "forecasts/variable_movements", month: sample, total: @category_row.totals[sample] || 0, entries: entries[sample] || [] %>
         <% end %>
         <p class="text-xs text-secondary"><%= t(".fixed_hint") %></p>
       </div>
     <% end %>
   <% else %>
-    <% dialog.with_header(title: t(".title", month: month_name), subtitle: t(".subtitle")) %>
+    <% dialog.with_header(title: t(".title", month: month_name), subtitle: t(@remaining ? ".left_subtitle" : ".subtitle")) %>
     <% dialog.with_body do %>
       <div class="space-y-5">
         <div class="rounded-xl bg-container-inset p-4">
-          <p class="text-xs text-secondary"><%= t(".result") %></p>
-          <p class="text-2xl font-semibold text-primary privacy-sensitive font-amount"><%= format_money(Money.new(@breakdown.monthly, currency)) %></p>
+          <p class="text-xs text-secondary first-letter:uppercase"><%= @remaining ? t(".left_result", month: l(@month, format: "%B")) : t(".result") %></p>
+          <p class="text-2xl font-semibold text-primary privacy-sensitive font-amount"><%= format_money(Money.new(@remaining ? @remaining.total : @breakdown.monthly, currency)) %></p>
         </div>
 
+        <% if @remaining %>
+          <%= render "forecasts/variable_remaining", remaining: @remaining, breakdown: @breakdown, month: @month %>
+        <% else %>
         <section class="space-y-2">
           <h3 class="text-sm font-medium text-primary"><%= t(".months") %></h3>
           <% if @breakdown.all_planned? %>
@@ -195,7 +168,7 @@
                 <% if (planned = @breakdown.plan_covering(row.category)) %>
                   <%= render DS::Pill.new(label: t(".planned_pill", amount: format_money(Money.new(planned.amount, currency), precision: 0)), tone: :info, marker: false, size: :sm) %>
                 <% elsif @breakdown.budgeted?(row) %>
-                  <%= render DS::Pill.new(label: t(".budget_pill"), tone: :neutral, marker: false, size: :sm) %>
+                  <%= render DS::Pill.new(label: t(".budget_pill", amount: format_money(Money.new(@breakdown.budget_row_for(row.category)[1], currency), precision: 0)), tone: :neutral, marker: false, size: :sm) %>
                 <% end %>
               <% end %>
               <% table.with_column(t(".average"), numeric: true, class: "privacy-sensitive font-medium bg-info/5") do |row| %>
@@ -218,6 +191,8 @@
               <p class="text-xs text-secondary"><%= t(".outlier_hint") %></p>
             <% end %>
           </section>
+        <% end %>
+
         <% end %>
 
         <% excluded = @breakdown.excluded_categories %>

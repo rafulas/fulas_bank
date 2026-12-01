@@ -173,6 +173,36 @@ class Forecast::VariableBreakdown
     end
   end
 
+  # Fulas Bank: a line of this month (Forecast::MonthRemaining) in a sample
+  # month: what its categories spent.
+  def line_total(line, sample)
+    ids = line.ids.map { |id| id&.to_s }
+    values = categories.filter_map { |row| row.totals[sample] if ids.include?(row.category&.id&.to_s) }
+    values.sum unless values.empty?
+  end
+
+  # A line's usual month, as the forecast works out a category's.
+  def line_usual(line)
+    estimate.categories_monthly(month, line.ids.map(&:to_s))
+  end
+
+  # A line's movements, newest first, by month: this month's (for a budget,
+  # all that counts in it, bills included) and the sample months' variable
+  # ones.
+  def line_entries(line)
+    this_month = line.budget? ? MonthBudget.new(family, user: estimate.budget_source.user, month: month).entries_for(line.group).to_a : []
+    this_month = scope_for(line, month, month.end_of_month).to_a unless line.budget?
+
+    earlier = []
+    if sample_months.any?
+      earlier = scope_for(line, sample_months.min, sample_months.max.end_of_month)
+                  .where("date_trunc('month', entries.date) IN (?)", sample_months).to_a
+    end
+
+    ([ month ] + sample_months).uniq.index_with { |_| [] }
+      .merge((this_month + earlier).group_by { |entry| entry.date.beginning_of_month })
+  end
+
   # A category's row, by its id or NONE.
   def category_row(key)
     categories.find { |row| row.key.to_s == key.to_s }
@@ -188,6 +218,13 @@ class Forecast::VariableBreakdown
   end
 
   private
+    def scope_for(line, from, to)
+      scope = Forecast::VariableEstimate.spending_entries(family, accounts: accounts, from: from, to: to,
+                                                          excluded_category_ids: plan&.excluded_with_children || [])
+
+      scope.where(transactions: { category_id: line.ids }).preload(:account, entryable: :category).order(date: :desc)
+    end
+
     # Whole sample months only: the movements dated in one of them.
     def sample_scope
       return Entry.none if sample_months.empty?

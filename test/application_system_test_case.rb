@@ -1,23 +1,25 @@
 require "test_helper"
 require "socket"
 require "capybara/selenium/driver"
-require "capybara/selenium/driver_specializations/chrome_driver"
 
-# Fulas Bank: between tests Capybara asks Chrome to clear the storage of every
-# origin ("*"), which Chrome 158 rejects ("* is not a valid URL"). Clear the
-# cookies and the test server's own storage instead.
-module ClearTestServerStorage
+# Fulas Bank: Chrome 158 rejects the "*" origin Capybara 3.40.0 passes when it
+# clears storage between tests (teamcapybara/capybara#2865). Clear every cookie
+# and the app server's own storage instead. Remove once a Capybara release
+# fixes it.
+module ChromeClearStorageWithoutWildcard
   private
+
     def execute_cdp(cmd, params = {})
-      return super unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+      super
+    rescue Selenium::WebDriver::Error::InvalidArgumentError
+      raise unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
 
       super("Network.clearBrowserCookies")
-      server = Capybara.current_session.server
-      origin = Capybara.app_host.presence || "http://#{server.host}:#{server.port}"
-      super(cmd, params.merge(origin: origin))
+      origin = Capybara.app_host || Capybara.current_session.server&.base_url
+      super(cmd, params.merge(origin: origin)) if origin
     end
 end
-Capybara::Selenium::Driver::ChromeDriver.prepend(ClearTestServerStorage)
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeClearStorageWithoutWildcard)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Fulas Bank: 1400 + the ~110px the labelled menu column added, so pages keep
