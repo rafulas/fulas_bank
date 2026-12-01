@@ -120,6 +120,15 @@
       <% end %>
     <% end %>
 
+    <%# Fulas Bank: this month's "Gastos varios", in its own request too. %>
+    <% if @include_variable %>
+      <%= turbo_frame_tag "forecast_month", src: month_forecast_path(request.query_parameters.slice("account_id", "variable")) do %>
+        <%= render DS::Card.new(class: "gap-3") do %>
+          <p class="text-sm text-secondary animate-pulse"><%= t("forecasts.table.loading") %></p>
+        <% end %>
+      <% end %>
+    <% end %>
+
     <%# Fulas Bank: the table comes in its own request once the rest is shown:
         drawing it is most of the page's work. %>
     <%= turbo_frame_tag "forecast_ledger", src: ledger_forecast_path(request.query_parameters.slice("period", "until", "account_id", "variable")) do %>
