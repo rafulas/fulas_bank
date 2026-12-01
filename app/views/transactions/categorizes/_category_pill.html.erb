@@ -1,9 +1,11 @@
-<%# locals: (category:, general: false) %>
-<% label = general ? t("categories.tree.general", name: category.display_name) : category.display_name %>
+<%# locals: (category:, label: nil) %>
+<% label ||= category.display_name %>
 <button type="submit"
         name="category_id"
         value="<%= category.id %>"
-        class="filterable-item inline-flex items-center rounded-full border border-secondary bg-container px-2.5 py-1 cursor-pointer hover:bg-container-inset-hover focus:outline-none focus:ring-2 focus:ring-offset-1"
+        class="filterable-item flex w-full min-h-11 items-center rounded-lg border border-secondary bg-container px-2.5 py-1.5 text-left cursor-pointer hover:bg-container-inset-hover focus:outline-none focus:ring-2 focus:ring-offset-1"
         data-filter-name="<%= category.parent_id.present? ? category.display_name_with_parent : label %>">
-  <%= render DS::ColorLabel.new(label: label, color: category.color, icon: category.lucide_icon, size: :sm, truncate: false) %>
+  <span class="min-w-0 break-words [&>span]:shrink">
+    <%= render DS::ColorLabel.new(label: label, color: category.color, icon: category.lucide_icon, size: :sm, truncate: false) %>
+  </span>
 </button>

@@ -339,11 +339,14 @@ es:
         rule_description_prefix: Las futuras transacciones de %{type} cuyo nombre contenga
         rule_description_suffix: también recibirán esta categoría.
         no_categories: No hay categorías coincidentes
+        only_category: "Solo %{name}"
+        pick_main: Toca una categoría para ver sus subcategorías.
         all_done: Todas las transacciones están categorizadas
       create:
         categorized:
           one: 1 transacción categorizada
           other: "%{count} transacciones categorizadas"
+        saved_in: "Guardado en %{name}"
         rule_creation_failed: Transacciones categorizadas, pero no se pudo crear la regla (puede que ya exista).
       entry_row:
         include_checkbox: Incluir %{name}

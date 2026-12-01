@@ -52,26 +52,47 @@ class Transactions::CategorizesControllerTest < ActionDispatch::IntegrationTest
     assert_equal parent_index + 1, child_index
   end
 
-  test "show folds subcategories under their parent in the category pills" do
+  test "show lists main categories and keeps each one's subcategories in its own panel" do
     create_transaction(account: @account, name: "Starbucks")
     get transactions_categorize_url
 
     assert_response :success
 
-    doc = Nokogiri::HTML::Document.parse(response.body)
-    pill_values = doc.css("button[name='category_id']").map { |node| node["value"] }
+    parent = categories(:food_and_drink)
+    child = categories(:subcategory)
 
-    parent_index = pill_values.index(categories(:food_and_drink).id)
-    child_index = pill_values.index(categories(:subcategory).id)
+    assert_select "button[type='button'][data-category-columns-target='main'][data-category-id='#{parent.id}']"
+    assert_select "[data-category-columns-target='panel'][data-category-id='#{parent.id}'][hidden]" do
+      assert_select "button[name='category_id'][value='#{parent.id}']", text: /Only #{parent.display_name}/
+      assert_select "button[name='category_id'][value='#{child.id}'][data-filter-name=?]", child.display_name_with_parent
+    end
+  end
 
-    assert_not_nil parent_index
-    assert_not_nil child_index
-    assert_equal parent_index + 1, child_index
+  test "show saves a category without subcategories straight from the main column" do
+    lonely = @family.categories.create!(name: "Lonely", color: "#737373", lucide_icon: "shapes")
+    create_transaction(account: @account, name: "Starbucks")
+    get transactions_categorize_url
 
-    child_pill = doc.css("button[name='category_id'][value='#{categories(:subcategory).id}']").first
-    assert_includes child_pill.text, categories(:subcategory).display_name
-    assert_equal categories(:subcategory).display_name_with_parent, child_pill["data-filter-name"], "searching the parent's name finds its subcategories"
-    assert child_pill.ancestors("[data-category-tree-target='children']").first.key?("hidden"), "subcategories start folded"
+    assert_select "button[type='submit'][name='category_id'][value='#{lonely.id}']"
+    assert_select "[data-category-columns-target='panel'][data-category-id='#{lonely.id}']", count: 0
+  end
+
+  test "show opens the panel of the suggested subcategory" do
+    child = categories(:subcategory)
+    create_transaction(account: @account, name: "Starbucks", category: child, date: Date.current - 3)
+    create_transaction(account: @account, name: "Starbucks")
+    get transactions_categorize_url
+
+    assert_select "[data-category-columns-target='panel'][data-category-id='#{child.parent_id}']:not([hidden])"
+  end
+
+  test "show does not offer categories that are switched off" do
+    child = categories(:subcategory)
+    child.update!(active: false)
+    create_transaction(account: @account, name: "Starbucks")
+    get transactions_categorize_url
+
+    assert_select "button[name='category_id'][value='#{child.id}']", count: 0
   end
 
   test "show renders full dates so multi-year lists are unambiguous" do
@@ -233,6 +254,7 @@ class Transactions::CategorizesControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_equal @category, entry.transaction.reload.category
       assert_includes response.body, "action=\"redirect\""
+      assert_equal "Saved in #{@category.display_name}", flash[:notice]
     end
 
     test "create removes assigned rows and replaces remaining when partial assignment" do

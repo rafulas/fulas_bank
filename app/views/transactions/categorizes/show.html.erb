@@ -39,9 +39,12 @@
     <%= form.hidden_field :position, value: @position %>
     <%= form.hidden_field :transaction_type, value: @group.transaction_type %>
 
-    <div class="grid grid-cols-[3fr_2fr] gap-4 items-start w-full">
-      <%# Left column (60%): rule creation + transaction list %>
-      <div class="space-y-4">
+    <%# Container queries: the side panels leave this page much narrower than
+        the window. %>
+    <div class="@container w-full">
+    <div class="grid grid-cols-1 @2xl:grid-cols-2 gap-4 items-start w-full">
+      <%# Left column: rule creation + transaction list %>
+      <div class="min-w-0 space-y-4">
         <%# Rule creation %>
         <div class="bg-container shadow-border-xs rounded-xl p-4 space-y-3">
           <label class="flex items-center gap-2.5 cursor-pointer">
@@ -94,8 +97,8 @@
         </div>
       </div>
 
-      <%# Right column (40%): category picker %>
-      <div>
+      <%# Right column: category picker; first when there is room for one column %>
+      <div class="order-first min-w-0 @2xl:order-none">
         <div class="bg-container shadow-border-xs rounded-xl p-4 space-y-3">
           <p class="text-sm font-medium text-secondary"><%= t(".assign_category") %></p>
 
@@ -103,61 +106,15 @@
           <% if @suggestion %>
             <div class="rounded-lg bg-container-inset p-3 space-y-2" data-testid="categorize-suggestion">
               <p class="text-xs text-secondary"><%= t(".suggestion", count: @suggestion.count) %></p>
-              <%= render "transactions/categorizes/category_pill", category: @suggestion.category %>
+              <%= render "transactions/categorizes/category_pill", category: @suggestion.category, label: @suggestion.category.display_name_with_parent %>
             </div>
           <% end %>
 
-          <div data-controller="list-filter category-tree" class="space-y-3">
-            <%# Search field %>
-            <div class="relative flex items-center bg-container border border-primary rounded-lg">
-              <%= icon("search", class: "absolute left-3 text-secondary") %>
-              <input type="text"
-                     placeholder="<%= t(".filter_placeholder") %>"
-                     autocomplete="off"
-                     autofocus
-                     class="w-full pl-9 pr-3 py-2 text-sm bg-transparent border-none rounded-lg focus:outline-none focus:ring-0 placeholder:text-secondary"
-                     data-list-filter-target="input"
-                     data-categorize-target="filter"
-                     data-action="input->list-filter#filter input->category-tree#search">
-            </div>
-
-            <%# Category pills — submit the form directly. Fulas Bank: only the
-                main categories; one with subcategories opens them below. %>
-            <div data-list-filter-target="list" data-categorize-target="list"
-                 data-action="click->categorize#clearFilter"
-                 class="flex flex-wrap gap-2">
-              <p class="hidden text-sm text-secondary w-full py-2" data-list-filter-target="emptyMessage">
-                <%= t(".no_categories") %>
-              </p>
-              <% Category::Group.for(@categories).each do |group| %>
-                <% if group.subcategories.empty? %>
-                  <%= render "transactions/categorizes/category_pill", category: group.category %>
-                <% else %>
-                  <div class="contents" data-category-tree-target="group" data-expanded="false">
-                    <button type="button"
-                            class="group/tree inline-flex items-center gap-2 rounded-full border border-secondary bg-container px-2.5 py-1 hover:bg-container-inset-hover"
-                            aria-expanded="false"
-                            title="<%= t("categories.tree.expand", name: group.category.display_name) %>"
-                            data-category-tree-target="header"
-                            data-action="category-tree#toggle">
-                      <%= render DS::ColorLabel.new(label: group.category.display_name, color: group.category.color, icon: group.category.lucide_icon, size: :sm, truncate: false) %>
-                      <%= icon("chevron-right", size: "sm", class: "transition-transform group-aria-expanded/tree:rotate-90") %>
-                    </button>
-                    <div class="w-full flex flex-wrap gap-2 rounded-lg bg-container-inset p-2"
-                         data-category-tree-target="children" hidden>
-                      <%= render "transactions/categorizes/category_pill", category: group.category, general: true %>
-                      <% group.subcategories.each do |subcategory| %>
-                        <%= render "transactions/categorizes/category_pill", category: subcategory %>
-                      <% end %>
-                    </div>
-                  </div>
-                <% end %>
-              <% end %>
-            </div>
-          </div>
+          <%= render "transactions/categorizes/category_picker", categories: @categories, suggestion: @suggestion %>
         </div>
       </div>
     </div>
 
+    </div>
   <% end %>
 </div>

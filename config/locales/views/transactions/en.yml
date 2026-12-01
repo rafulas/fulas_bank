@@ -342,11 +342,14 @@ en:
         rule_description_prefix: "Future %{type} transactions with name containing"
         rule_description_suffix: "should also get this category."
         no_categories: "No matching categories"
+        only_category: "Only %{name}"
+        pick_main: Tap a category to see its subcategories.
         all_done: "All transactions are categorized"
       create:
         categorized:
           one: "1 transaction categorized"
           other: "%{count} transactions categorized"
+        saved_in: "Saved in %{name}"
         rule_creation_failed: "Transactions categorized, but the rule could not be created (it may already exist)."
       entry_row:
         include_checkbox: "Include %{name}"

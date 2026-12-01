@@ -50,9 +50,14 @@ class Transactions::CategorizesController < ApplicationController
         remaining_entries = uncategorized_entries_for(remaining_ids)
         remaining_ids     = remaining_entries.map { |e| e.id.to_s }
 
+        # Fulas Bank: say where it went; on a redirect the notice shows on
+        # the next group.
+        saved = t(".saved_in", name: category.display_name_with_parent)
         if remaining_ids.empty?
+          flash[:notice] = saved
           render turbo_stream: turbo_stream.action(:redirect, transactions_categorize_path(position: @position))
         else
+          flash.now[:notice] = saved
           @categories = Current.family.categories.includes(:parent).alphabetically
           streams = entry_ids.map { |id| turbo_stream.remove("categorize_entry_#{id}") }
           remaining_entries.each do |entry|
