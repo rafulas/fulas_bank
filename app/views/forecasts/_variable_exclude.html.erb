@@ -1,0 +1,17 @@
+<%# locals: (category:, month:) %>
+<%# Fulas Bank: «No prever»: a category (or its main one) left out of every
+    month of "Gastos varios". %>
+<section class="rounded-xl bg-container shadow-border-xs p-4 space-y-2">
+  <h3 class="text-sm font-medium text-primary"><%= t("forecasts.variable.exclude_title") %></h3>
+  <p class="text-xs text-secondary"><%= t("forecasts.variable.exclude_hint") %></p>
+  <div class="flex flex-wrap gap-2">
+    <%= render DS::Button.new(text: t("forecasts.variable.exclude", name: category.name), variant: :outline, size: :sm,
+          href: variable_category_forecast_path(category_id: category.id, op: "exclude", month: month.iso8601),
+          method: :patch, frame: :modal) %>
+    <% if category.parent %>
+      <%= render DS::Button.new(text: t("forecasts.variable.exclude", name: category.parent.name), variant: :outline, size: :sm,
+            href: variable_category_forecast_path(category_id: category.parent_id, op: "exclude", month: month.iso8601),
+            method: :patch, frame: :modal) %>
+    <% end %>
+  </div>
+</section>

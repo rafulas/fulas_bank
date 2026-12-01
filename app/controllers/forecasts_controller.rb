@@ -60,7 +60,12 @@ class ForecastsController < ApplicationController
     @month = variable_month
     @breakdown = Forecast::VariableBreakdown.new(Current.family, accounts: @forecast.variable_accounts, month: @month,
                                                  plan: variable_plan)
-    @category_row = @breakdown.category_row(params[:category]) if params[:category].present?
+    # Fulas Bank: this month shows what is left, line by line.
+    @remaining = @forecast.month_remaining if @month == Date.current.beginning_of_month
+    if params[:category].present?
+      @line = @remaining&.line(params[:category])
+      @category_row = @breakdown.category_row(params[:category]) unless @line
+    end
     @variable_candidates = @forecast.counted_accounts + @forecast.card_accounts
   end
 
@@ -92,6 +97,27 @@ class ForecastsController < ApplicationController
 
     redirect_to variable_forecast_path(month: month.iso8601, category: params[:return_category].presence),
                 notice: t(".success")
+  end
+
+  # Fulas Bank: what is left of a line of this month: "No gastaré más" (zero),
+  # another figure, or back to the calculation. What was spent so far is taken
+  # from the app, not from the form.
+  def update_month_remaining
+    month = Date.current.beginning_of_month
+    line = @forecast.month_remaining.line(params[:line])
+    return head :not_found unless line
+
+    plan = variable_plan
+
+    if params[:op] == "reset"
+      plan.clear_remaining!(month, line.key)
+      # A category planned for the month goes back to its usual figure too.
+      plan.unplan!(month, line.category.id) if line.plan
+    else
+      plan.set_remaining!(month, line.key, amount: planned_amount, spent: line.spent)
+    end
+
+    redirect_to variable_forecast_path(month: month.iso8601), notice: t(".success")
   end
 
   # Fulas Bank: the budgets of the next five years, each month with its own
