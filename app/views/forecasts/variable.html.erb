@@ -77,7 +77,7 @@
       </div>
     <% end %>
   <% else %>
-    <% dialog.with_header(title: t(".title", month: month_name), subtitle: t(".subtitle")) %>
+    <% dialog.with_header(title: t(".title", month: month_name), subtitle: t(@remaining ? ".left_subtitle" : ".subtitle")) %>
     <% dialog.with_body do %>
       <div class="space-y-5">
         <div class="rounded-xl bg-container-inset p-4">

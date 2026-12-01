@@ -62,7 +62,7 @@ class Forecast::VariableBreakdownTest < ActiveSupport::TestCase
 
   test "with every category planned, nothing is averaged" do
     spend(100, Date.new(2026, 8, 5), category: @food)
-    plan = Forecast::VariablePlan.new(@family, user: users(:family_admin))
+    plan = Forecast::VariablePlan.new(@family, user: users(:family_admin), today: @today)
     plan.plan!(Date.new(2026, 11, 1), @food.id, 80)
     planned = Forecast::VariableBreakdown.new(@family, accounts: [ @account ], month: Date.new(2026, 11, 1), today: @today, plan: plan)
 

@@ -29,7 +29,7 @@
 
     <%= styled_form_with url: month_remaining_forecast_path, method: :patch, class: "space-y-3", data: { turbo_frame: :modal } do |form| %>
       <%= hidden_field_tag :line, line.key %>
-      <%= form.number_field :amount, label: t("forecasts.variable.left_amount"), min: 0, step: 0.01, value: line.left.to_d.to_s("F"), name: "amount" %>
+      <%= form.number_field :amount, label: t("forecasts.variable.left_amount"), min: 0, step: 0.01, value: format("%.2f", line.left), name: "amount" %>
       <%= form.submit t("forecasts.variable.left_save") %>
     <% end %>
     <div class="flex flex-wrap gap-2">

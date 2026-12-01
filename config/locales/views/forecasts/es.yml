@@ -29,6 +29,7 @@ es:
       months_hint: "El mismo mes de los tres últimos años y los seis últimos meses. Se quitan el mayor y el menor y se hace la media del resto."
       months_all_planned: "En %{month} todas las categorías con gasto tienen presupuesto o un plan, así que no hay media: la previsión es la suma de lo que ves abajo."
       months_partly_planned: "Las categorías con presupuesto o plan no entran en estas cifras: cuentan aparte, abajo."
+      left_subtitle: "Lo que queda por gastar este mes."
       left_result: "Queda por gastar en %{month}"
       left_hint: "Lo que queda este mes en cada presupuesto o categoría; la suma es la previsión. Con presupuesto: presupuesto − gastado − recibos pendientes. Sin presupuesto: su media (sin el mes mayor ni el menor) − gastado. Pulsa una para cambiar lo que queda y ver sus movimientos."
       left: "Queda"
