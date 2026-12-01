@@ -1,5 +1,20 @@
 ---
 en:
+  net_worths:
+    show:
+      title: Net worth
+      subtitle: What you have and what you owe, and how it changed.
+      net_worth: Net worth
+      assets: Assets
+      debts: Debts
+      own: "Yours %{percent}"
+      owed: "Owed %{percent}"
+      by_kind: By kind of account
+      loans: Loans
+      investments: Investments
+      vehicles: RoadTrip
+      edit_balances: Edit balances
+      new_account: New account
   loans_overviews:
     show:
       title: Loans

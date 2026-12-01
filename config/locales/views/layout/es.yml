@@ -27,6 +27,7 @@ es:
         plan: Plan
         reports: Informes
         forecast: Forecast
+        net_worth: Patrimonio
         loans_overview: Préstamos
         investments_overview: Inversiones
         roadtrip: RoadTrip
