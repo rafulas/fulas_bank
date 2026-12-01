@@ -93,27 +93,4 @@
   <% else %>
     <%= render DS::EmptyState.new(icon: "line-chart", title: t(".empty_title"), description: t(".empty_description")) %>
   <% end %>
-
-  <%= render DS::Card.new(class: "gap-2") do %>
-    <div class="flex items-center justify-between gap-2">
-      <h3 class="text-sm font-medium text-primary uppercase"><%= t(".recent") %></h3>
-      <%= link_to t(".all_movements"), account_path(account, tab: "activity"), class: "text-sm text-secondary hover:text-primary", data: { turbo_frame: "_top" } %>
-    </div>
-    <% movements = performance.recent_movements %>
-    <% if movements.any? %>
-      <ul class="divide-y divide-divider">
-        <% movements.each do |entry| %>
-          <li class="flex items-center justify-between gap-3 py-2 text-sm">
-            <span class="min-w-0">
-              <span class="block text-xs text-secondary"><%= l(entry.date, format: "%d/%m/%Y") %></span>
-              <%= link_to entry.name, entry_path(entry), class: "block truncate text-primary hover:underline", data: { turbo_frame: "drawer" } %>
-            </span>
-            <span class="shrink-0 privacy-sensitive whitespace-nowrap <%= entry.amount.negative? ? "text-success" : "text-primary" %>"><%= format_money(-entry.amount_money) %></span>
-          </li>
-        <% end %>
-      </ul>
-    <% else %>
-      <p class="text-sm text-secondary"><%= t(".no_movements") %></p>
-    <% end %>
-  <% end %>
 </div>

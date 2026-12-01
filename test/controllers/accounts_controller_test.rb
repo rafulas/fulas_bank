@@ -494,6 +494,18 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_select "select[name='per_page'] option[value='10'][selected]"
   end
 
+  test "loans, investments, vehicles and properties show activity inside the overview" do
+    %i[loan investment vehicle property].each do |name|
+      account = accounts(name)
+
+      get account_url(account, tab: "activity")
+
+      assert_response :success
+      assert_select "button[role='tab'][data-id='activity']", count: 0
+      assert_select "[role='tabpanel'][data-id='overview']:not(.hidden) ##{dom_id(account, "entries")}"
+    end
+  end
+
   test "activity pagination keeps activity tab when loaded from holdings tab" do
     investment = accounts(:investment)
 

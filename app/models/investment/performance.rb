@@ -81,12 +81,6 @@ class Investment::Performance
     summary(today.beginning_of_year..today)
   end
 
-  # The last money movements of the account, newest first.
-  def recent_movements(limit: 5)
-    account.entries.where(entryable_type: "Transaction", excluded: false)
-           .excluding_split_parents.order(date: :desc, created_at: :desc).limit(limit)
-  end
-
   private
     def money(amount)
       Money.new(amount, currency)
