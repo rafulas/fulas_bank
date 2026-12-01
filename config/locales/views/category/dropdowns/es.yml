@@ -2,9 +2,6 @@
 es:
   category:
     dropdowns:
-      row:
-        delete: Eliminar categoría
-        edit: Editar categoría
       show:
         assign_error: Se ha creado la categoría pero no se ha podido poner. Pulsa «Crear» otra vez para reintentarlo.
         back: Volver
@@ -13,6 +10,7 @@ es:
         create: Crear «%{name}»
         create_as_subcategory: Crear como subcategoría…
         create_error: No se ha podido crear esa categoría. Inténtalo otra vez.
+        manage: Editar categorías
         no_categories: No se encontraron categorías
         suggested: Sugeridas
         recent: Recientes

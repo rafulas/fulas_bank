@@ -2,9 +2,6 @@
 vi:
   category:
     dropdowns:
-      row:
-        delete: Xóa danh mục
-        edit: Chỉnh sửa danh mục
       show:
         clear: Xóa danh mục
         no_categories: Không tìm thấy danh mục nào

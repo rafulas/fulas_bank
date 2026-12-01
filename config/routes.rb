@@ -336,6 +336,7 @@ Rails.application.routes.draw do
   get "feedback", to: "pages#feedback"
   get "dashboard/cash_flow", to: "cash_flows#show", as: :dashboard_cash_flow
   patch "dashboard/preferences", to: "pages#update_preferences"
+  get "dashboard/overdraft_warning", to: "overdraft_warnings#show"
 
   resource :current_session, only: %i[update]
 
