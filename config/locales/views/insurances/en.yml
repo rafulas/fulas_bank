@@ -109,6 +109,12 @@ en:
       uninsured_hint: These vehicles and homes have no policy in force linked to them.
       insure: Add insurance
       add: Add insurance
+      pending_title: Pending charges
+      pending_hint: The instalments of the next two months and those with no bank charge found yet. Tap a policy to confirm its charge.
+      pending_policy: Policy
+      pending_status: Status
+      pending_amount: Amount
+      upcoming_title: Coming up in the next months
       inactive:
         one: "%{count} cancelled policy"
         other: "%{count} cancelled policies"

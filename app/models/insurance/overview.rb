@@ -51,6 +51,31 @@ class Insurance::Overview
     @assets.reject { |account| insured.include?(account.id) }
   end
 
+  # Fulas Bank: the charges still to come or not yet paid, policy by policy:
+  # those of the last UPCOMING_DAYS with no charge found and the ones due in
+  # the next UPCOMING_DAYS, soonest first. Each is [insurance, Insurance::Instalment].
+  UPCOMING_DAYS = 60
+
+  def pending_instalments
+    @pending_instalments ||= active.flat_map do |insurance|
+      insurance.recent_instalments(today)
+               .reject { |instalment| instalment.status(today) == :paid }
+               .select { |instalment| (today - UPCOMING_DAYS..today + UPCOMING_DAYS).cover?(instalment.date) }
+               .map { |instalment| [ insurance, instalment ] }
+    end.sort_by { |_, instalment| instalment.date }
+  end
+
+  # Fulas Bank: what the policies in force will charge in each of the next
+  # `count` months, from this one, as [first day of the month, Money].
+  def upcoming_months(count = 6)
+    start = today.beginning_of_month
+    (0...count).map do |offset|
+      month = start.advance(months: offset)
+      range = month..month.end_of_month
+      [ month, sum(active.flat_map { |insurance| insurance.charges_between(range).map(&:second) }) ]
+    end
+  end
+
   private
     def sum(amounts)
       return Money.new(0, @family.currency) if amounts.empty?
