@@ -74,6 +74,7 @@ es:
       return: Rentabilidad
       by_kind: Por tipo
       account: Cuenta
+      how_calculated: "¿Cómo se calcula?"
       holdings: "Posiciones principales de %{account}"
       new_trade: Nueva operación
       holding_detail: "%{qty} × %{price}"

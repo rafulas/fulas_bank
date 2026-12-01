@@ -74,6 +74,7 @@ en:
       return: Return
       by_kind: By kind
       account: Account
+      how_calculated: "How is it worked out?"
       holdings: "Main positions of %{account}"
       new_trade: New trade
       holding_detail: "%{qty} × %{price}"
