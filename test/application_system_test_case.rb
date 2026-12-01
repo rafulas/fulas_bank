@@ -1,5 +1,23 @@
 require "test_helper"
 require "socket"
+require "capybara/selenium/driver"
+require "capybara/selenium/driver_specializations/chrome_driver"
+
+# Fulas Bank: between tests Capybara asks Chrome to clear the storage of every
+# origin ("*"), which Chrome 158 rejects ("* is not a valid URL"). Clear the
+# cookies and the test server's own storage instead.
+module ClearTestServerStorage
+  private
+    def execute_cdp(cmd, params = {})
+      return super unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+      super("Network.clearBrowserCookies")
+      server = Capybara.current_session.server
+      origin = Capybara.app_host.presence || "http://#{server.host}:#{server.port}"
+      super(cmd, params.merge(origin: origin))
+    end
+end
+Capybara::Selenium::Driver::ChromeDriver.prepend(ClearTestServerStorage)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Fulas Bank: 1400 + the ~110px the labelled menu column added, so pages keep
