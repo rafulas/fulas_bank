@@ -30,6 +30,14 @@ class OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", account_path(accounts(:investment))
   end
 
+  test "Fulas Bank: each account's positions show quantity and price and offer a new trade" do
+    get investments_overview_url
+
+    assert_response :success
+    assert_select "a[href=?]", new_trade_path(account_id: accounts(:investment).id)
+    assert_select "p", text: /×/
+  end
+
   test "the investments page refreshes the prices of every share in one go" do
     InvestmentsOverview::PriceRefresh.any_instance.expects(:run)
       .returns(InvestmentsOverview::PriceRefresh::Result.new(updated: %w[AAPL], failed: []))
