@@ -1,0 +1,74 @@
+<%# locals: (categories:, suggestion: nil) %>
+<%# Fulas Bank: main categories on the left; the subcategories of the tapped
+    one on the right. A category without subcategories (the special ones
+    among them) is saved straight away. %>
+<% groups = Category::Group.for(categories).select { |group| group.category.active? } %>
+<% suggested_main = suggestion && (suggestion.category.parent_id || suggestion.category.id) %>
+<% selected = groups.find { |group| group.category.id == suggested_main && group.subcategories.any?(&:active?) }&.category&.id %>
+
+<div data-controller="list-filter category-columns"
+     data-category-columns-selected-value="<%= selected %>"
+     class="@container space-y-3">
+  <div class="relative flex items-center bg-container border border-primary rounded-lg">
+    <%= icon("search", class: "absolute left-3 text-secondary") %>
+    <input type="text"
+           placeholder="<%= t("transactions.categorizes.show.filter_placeholder") %>"
+           autocomplete="off"
+           autofocus
+           class="w-full pl-9 pr-3 py-2 text-base sm:text-sm bg-transparent border-none rounded-lg focus:outline-none focus:ring-0 placeholder:text-secondary"
+           data-list-filter-target="input"
+           data-categorize-target="filter"
+           data-action="input->list-filter#filter input->category-columns#search">
+  </div>
+
+  <div data-list-filter-target="list" data-categorize-target="list" data-category-columns-target="list"
+       data-action="click->categorize#clearFilter"
+       class="grid grid-cols-2 @md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] data-[searching=true]:grid-cols-1 gap-2 items-start">
+    <div class="flex flex-col gap-1.5">
+      <% groups.each do |group| %>
+        <% if group.subcategories.none?(&:active?) %>
+          <%= render "transactions/categorizes/category_pill", category: group.category %>
+        <% else %>
+          <button type="button"
+                  class="flex w-full min-h-11 items-center justify-between gap-2 rounded-lg border border-secondary bg-container px-2.5 py-1.5 text-left cursor-pointer hover:bg-container-inset-hover aria-pressed:bg-container-inset aria-pressed:border-primary"
+                  aria-pressed="<%= group.category.id == selected %>"
+                  title="<%= t("categories.tree.expand", name: group.category.display_name) %>"
+                  data-category-id="<%= group.category.id %>"
+                  data-category-columns-target="main"
+                  data-action="category-columns#select">
+            <span class="min-w-0 break-words [&>span]:shrink">
+              <%= render DS::ColorLabel.new(label: group.category.display_name, color: group.category.color, icon: group.category.lucide_icon, size: :sm, truncate: false) %>
+            </span>
+            <span class="flex shrink-0 items-center gap-1 text-xs text-secondary">
+              <span class="hidden @sm:inline"><%= group.subcategories.count(&:active?) %></span>
+              <%= icon("chevron-right", size: "sm", color: "current") %>
+            </span>
+          </button>
+        <% end %>
+      <% end %>
+    </div>
+
+    <div>
+      <p class="text-sm text-secondary px-1 py-2" data-category-columns-target="hint" <%= "hidden" if selected %>>
+        <%= t("transactions.categorizes.show.pick_main") %>
+      </p>
+      <% groups.each do |group| %>
+        <% subcategories = group.subcategories.select(&:active?) %>
+        <% next if subcategories.empty? %>
+        <div data-category-columns-target="panel" data-category-id="<%= group.category.id %>" <%= "hidden" unless group.category.id == selected %>>
+          <div class="grid grid-cols-1 @lg:grid-cols-2 gap-1.5">
+            <%= render "transactions/categorizes/category_pill", category: group.category,
+                       label: t("transactions.categorizes.show.only_category", name: group.category.display_name) %>
+            <% subcategories.each do |subcategory| %>
+              <%= render "transactions/categorizes/category_pill", category: subcategory %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <p class="hidden col-span-full text-sm text-secondary py-2" data-list-filter-target="emptyMessage">
+      <%= t("transactions.categorizes.show.no_categories") %>
+    </p>
+  </div>
+</div>
