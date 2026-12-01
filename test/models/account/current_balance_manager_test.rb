@@ -77,80 +77,32 @@ class Account::CurrentBalanceManagerTest < ActiveSupport::TestCase
     end
   end
 
-  # Fulas Bank: a manual current account or card with movements keeps a
-  # running balance, as in Bilance. Updating its balance writes an «Ajuste de
-  # saldo» movement for the difference today (Account::BalanceAdjuster)
-  # instead of moving the opening balance or fixing today's balance, so the
-  # history stays as it was and anything entered later keeps adding up.
-  test "Fulas Bank: updating a current account with movements writes a balance adjustment for the difference" do
-    account = @family.accounts.create!(
-      name: "Test",
-      balance: 900, # opening 1000 - expense 100
-      cash_balance: 900,
-      currency: "USD",
-      accountable: Depository.new
-    )
+  # Fulas Bank: a manual current account or card with movements has its
+  # starting balance moved by the difference (Account::BalanceAdjuster): no
+  # movement is written and anything entered later keeps adding up.
+  [ [ Depository, 900 ], [ CreditCard, 1100 ] ].each do |account_type, balance|
+    test "Fulas Bank: updating a #{account_type} with movements moves its starting balance" do
+      account = @family.accounts.create!(
+        name: "Test", balance: balance, cash_balance: balance, currency: "USD", accountable: account_type.new
+      )
+      account.entries.create!(
+        date: 1.year.ago.to_date, name: "Test opening valuation", amount: 1000, currency: "USD",
+        entryable: Valuation.new(kind: "opening_anchor")
+      )
+      account.entries.create!(
+        date: 10.days.ago.to_date, name: "Test expense transaction", amount: 100, currency: "USD",
+        entryable: Transaction.new
+      )
 
-    account.entries.create!(
-      date: 1.year.ago.to_date,
-      name: "Test opening valuation",
-      amount: 1000,
-      currency: "USD",
-      entryable: Valuation.new(kind: "opening_anchor")
-    )
+      assert_no_difference "account.entries.count" do
+        Account::CurrentBalanceManager.new(account).set_current_balance(1000)
+      end
 
-    account.entries.create!(
-      date: 10.days.ago.to_date,
-      name: "Test expense transaction",
-      amount: 100,
-      currency: "USD",
-      entryable: Transaction.new
-    )
-
-    assert_difference "account.entries.count", 1 do
-      Account::CurrentBalanceManager.new(account).set_current_balance(1000)
+      expected_opening = account_type == Depository ? 1100 : 900
+      assert_equal expected_opening, account.valuations.find_by(kind: "opening_anchor").entry.amount
+      assert_empty account.valuations.reconciliation, "no fixed balance today"
+      assert_equal 1000, account.balance
     end
-
-    adjustment = Account::BalanceAdjuster.adjustments_for(account).sole
-    assert_equal Date.current, adjustment.date
-    assert_equal(-100, adjustment.amount, "money in raises an asset's balance")
-    assert adjustment.excluded?, "an adjustment is neither income nor expense"
-    assert_equal 1000, account.valuations.find_by(kind: "opening_anchor").entry.amount, "the opening balance is left alone"
-    assert_empty account.valuations.reconciliation, "no fixed balance today"
-    assert_equal 1000, account.balance
-  end
-
-  test "Fulas Bank: updating a credit card with movements writes a balance adjustment for the difference" do
-    account = @family.accounts.create!(
-      name: "Test",
-      balance: 1100, # opening 1000 + expense 100 (expenses increase a card's balance)
-      cash_balance: 1100,
-      currency: "USD",
-      accountable: CreditCard.new
-    )
-
-    account.entries.create!(
-      date: 1.year.ago.to_date,
-      name: "Test opening valuation",
-      amount: 1000,
-      currency: "USD",
-      entryable: Valuation.new(kind: "opening_anchor")
-    )
-
-    account.entries.create!(
-      date: 10.days.ago.to_date,
-      name: "Test expense transaction",
-      amount: 100,
-      currency: "USD",
-      entryable: Transaction.new
-    )
-
-    Account::CurrentBalanceManager.new(account).set_current_balance(1000)
-
-    adjustment = Account::BalanceAdjuster.adjustments_for(account).sole
-    assert_equal(-100, adjustment.amount, "lowering a debt is money in")
-    assert_equal 1000, account.valuations.find_by(kind: "opening_anchor").entry.amount
-    assert_equal 1000, account.balance
   end
 
   test "Fulas Bank: a current account with no movements yet just changes its opening balance" do

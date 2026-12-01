@@ -15,7 +15,7 @@ class Transaction::SearchTest < ActiveSupport::TestCase
 
   test "Fulas Bank: balance adjustments are left out of the list of movements" do
     coffee = create_transaction(account: @checking_account, name: "Café", amount: 2)
-    Account::BalanceAdjuster.new(@checking_account).adjust_to(balance: 1234, date: Date.current)
+    Account::BalanceAdjuster.new(@checking_account).write_adjustment(1234, Date.current)
     adjustment = Account::BalanceAdjuster.adjustments_for(@checking_account).sole
 
     ids = Transaction::Search.new(@family).transactions_scope.pluck("entries.id")

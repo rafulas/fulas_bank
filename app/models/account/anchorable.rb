@@ -9,6 +9,18 @@ module Account::Anchorable
     monetize :opening_balance
   end
 
+  # Fulas Bank: the managers remember the opening balance they read; forget
+  # them once it has changed underneath (Account::BalanceAdjuster).
+  def reset_balance_managers
+    @opening_balance_manager = nil
+    @current_balance_manager = nil
+  end
+
+  def reload(...)
+    reset_balance_managers
+    super
+  end
+
   def set_opening_anchor_balance(**opts)
     result = opening_balance_manager.set_opening_balance(**opts)
     sync_later if result.success?

@@ -47,8 +47,8 @@
     </p>
   <% end %>
 
-  <%# Fulas Bank: a current account or a card gets an «Ajuste de saldo»
-      movement (Account::BalanceAdjuster), not a fixed balance. %>
+  <%# Fulas Bank: a current account or a card has its starting balance moved
+      (Account::BalanceAdjuster): no movement, no fixed balance. %>
   <% if reconciliation_dry_run.is_a?(Account::BalanceAdjuster::Result) %>
     <% if reconciliation_dry_run.adjustment_amount.to_d.zero? %>
       <p><%= t(".adjustment_none") %></p>

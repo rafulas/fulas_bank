@@ -34,8 +34,8 @@ es:
       balance: el saldo
       'on': el
       to: a
-      adjustment_none: "Ya tiene ese saldo: no hace falta ningún ajuste."
-      adjustment_notice: "Se apuntará un movimiento «Ajuste de saldo» de %{amount} ese día. Lo que apuntes después seguirá sumando y restando."
+      adjustment_none: "Ya tiene ese saldo: no hay nada que cambiar."
+      adjustment_notice: "Diferencia con el saldo actual de la app: %{amount}. No se crea ningún movimiento: los saldos anteriores se recalculan hacia atrás desde esta cifra. Si falta o está mal algún movimiento, corrígelo antes."
       recalculate_notice: Todas las transacciones y saldos futuros se recalcularán en función de este %{change_or_update}.
       change: cambio
       update: actualización
@@ -66,7 +66,7 @@ es:
       account: Cuenta
       account_prompt: Elige la cuenta o el préstamo
       amount: Saldo en la fecha
-      submit: Revisar ajuste
+      submit: Revisar saldo
     show:
       amount: Importe
       amount_label: Valor de la cuenta en la fecha

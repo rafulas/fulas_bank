@@ -34,8 +34,8 @@ en:
       balance: balance
       "on": "on"
       to: "to"
-      adjustment_none: "It already has that balance: no adjustment is needed."
-      adjustment_notice: "A «Balance adjustment» movement of %{amount} will be recorded that day. Whatever you enter afterwards keeps adding up."
+      adjustment_none: "It already has that balance: nothing to change."
+      adjustment_notice: "Difference with the balance the app has: %{amount}. No transaction is created: earlier balances are worked out backwards from this figure. If a transaction is missing or wrong, fix it first."
       recalculate_notice: "All future transactions and balances will be recalculated based on this %{change_or_update}."
       change: change
       update: update
