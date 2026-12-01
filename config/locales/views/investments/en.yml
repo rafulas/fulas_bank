@@ -39,9 +39,6 @@ en:
         tooltip_contributed: Put in so far
         empty_title: No performance yet
         empty_description: "It shows once the account has more than a day of history. Record contributions as transactions (or import the bank's file into this account) and update its value with \"Update balance\"."
-        recent: Latest movements
-        all_movements: See all
-        no_movements: No money movements yet.
     subtypes:
       stocks:
         short: Stocks

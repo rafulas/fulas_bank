@@ -37,13 +37,9 @@ class Investment::PerformanceTest < ActiveSupport::TestCase
     assert_in_delta 1_500.0 / (10_000 + 5_000 * 182 / 365.0), summary.return_ratio, 0.0001
   end
 
-  test "lists the latest money movements and shows nothing without history" do
+  test "shows nothing without history" do
     assert_not performance.any?
     assert_nil performance.year_to_date
-
-    contribute(179.27, Date.new(2026, 9, 22))
-
-    assert_equal [ "Aportación" ], performance.recent_movements.map(&:name)
   end
 
   private

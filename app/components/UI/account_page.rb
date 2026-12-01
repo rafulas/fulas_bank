@@ -56,13 +56,13 @@ class UI::AccountPage < ApplicationComponent
     when "Investment", "Crypto"
       # Fulas Bank: the performance overview (value, gain and return by
       # period) first, like the bank's own page.
-      [ :overview, :activity, :holdings ]
+      [ :overview, :holdings ]
     when "Loan"
-      account.loan.amortizable? ? [ :activity, :overview, :schedule, :payments ] : [ :activity, :overview, :payments ]
+      account.loan.amortizable? ? [ :overview, :schedule, :payments ] : [ :overview, :payments ]
     when "Property"
-      [ :activity, :overview, :expenses ]
+      [ :overview, :expenses ]
     when "Vehicle"
-      [ :overview, :activity, :refuels, :workshop, :running_costs ]
+      [ :overview, :refuels, :workshop, :running_costs ]
     when "CreditCard"
       # Fulas Bank: the monthly statement first, once the card has its days.
       account.credit_card.statement_cycle.configured? ? [ :card_statement, :activity ] : [ :activity ]
@@ -107,17 +107,10 @@ class UI::AccountPage < ApplicationComponent
     when :activity
       activity_feed
     when :overview
-      # Accountable is responsible for implementing the partial in the correct
-      # folder. The loan's tab shows date-sensitive figures and takes the
-      # page's one reference date, like its Schedule tab.
-      locals = { account: account }
-      locals[:as_of] = as_of if account.accountable_type == "Loan"
-      locals[:logbook] = vehicle_logbook if account.accountable_type == "Vehicle"
-      if account.accountable_type.in?(%w[Investment Crypto])
-        return render("investments/tabs/overview", account: account, performance: Investment::Performance.new(account, today: as_of))
-      end
-
-      render "#{account.accountable_type.downcase.pluralize}/tabs/#{tab}", **locals
+      # Fulas Bank: loans, investments, vehicles and properties have no
+      # Activity tab; their movements close the overview. An old
+      # `?tab=activity` link falls back to this first tab.
+      safe_join([ overview_content, content_tag(:div, activity_feed.to_s, class: "mt-4") ])
     when :refuels, :workshop, :running_costs
       render "vehicles/tabs/#{tab}", account: account, logbook: vehicle_logbook
     when :expenses
@@ -134,6 +127,20 @@ class UI::AccountPage < ApplicationComponent
     when :card_statement
       render "credit_cards/tabs/statement", account: account, cycle: CreditCard::Cycle.new(account, today: as_of)
     end
+  end
+
+  def overview_content
+    # Accountable is responsible for implementing the partial in the correct
+    # folder. The loan's tab shows date-sensitive figures and takes the
+    # page's one reference date, like its Schedule tab.
+    locals = { account: account }
+    locals[:as_of] = as_of if account.accountable_type == "Loan"
+    locals[:logbook] = vehicle_logbook if account.accountable_type == "Vehicle"
+    if account.accountable_type.in?(%w[Investment Crypto])
+      return render("investments/tabs/overview", account: account, performance: Investment::Performance.new(account, today: as_of))
+    end
+
+    render "#{account.accountable_type.downcase.pluralize}/tabs/overview", **locals
   end
 
   # Loaded when opened, like the statements tab: finding candidate payments
