@@ -93,6 +93,10 @@ end %>
       <% end %>
 
       <div class="flex items-center gap-1">
+        <%= link_to search_path, class: "inline-flex items-center justify-center w-9 h-9 pointer-coarse:w-11 pointer-coarse:h-11 rounded-lg text-secondary hover:text-primary hover:bg-container-inset-hover focus-ring",
+              data: { turbo_frame: :modal }, title: t("layouts.application.search"), aria: { label: t("layouts.application.search") } do %>
+          <%= icon("search", size: "sm") %>
+        <% end %>
         <button type="button"
                 class="inline-flex items-center justify-center w-9 h-9 pointer-coarse:w-11 pointer-coarse:h-11 rounded-lg text-secondary hover:text-primary hover:bg-container-inset-hover transition-colors focus-ring"
                 data-action="click->privacy-mode#toggle"
@@ -160,6 +164,13 @@ end %>
           </div>
 
           <div class="flex items-center gap-2">
+            <%# Fulas Bank: «Buscar», also with ⌘K or Ctrl+K. %>
+            <%= link_to search_path, class: "inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-secondary text-sm text-secondary hover:text-primary hover:bg-container-inset-hover focus-ring",
+                  data: { turbo_frame: :modal, controller: "hotkey", hotkey: "Meta+k Control+k" },
+                  aria: { keyshortcuts: "Meta+K Control+K" } do %>
+              <%= icon("search", size: "sm") %>
+              <span><%= t("layouts.application.search") %></span>
+            <% end %>
             <%= render "layouts/shared/insights_button" %>
 
             <button type="button"

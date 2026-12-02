@@ -1,5 +1,21 @@
 ---
 es:
+  searches:
+    show:
+      title: Buscar
+      placeholder: Movimientos, cuentas, categorías o pantallas
+      none: "Nada con «%{query}». Prueba con otra palabra."
+      groups:
+        screens: Pantallas
+        actions: Acciones
+        entries: Movimientos
+        accounts: Cuentas
+        categories: Categorías
+      actions:
+        new_transaction: Nueva transacción
+        import: Importar extracto
+        categorize: Categorizar
+        new_account: Nueva cuenta
   loans_overviews:
     show:
       title: Préstamos

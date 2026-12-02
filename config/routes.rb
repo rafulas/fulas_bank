@@ -870,6 +870,8 @@ Rails.application.routes.draw do
       resources :limits, only: %i[create destroy], controller: "budget_group_limits", path: "limites"
     end
   end
+  # Fulas Bank: «Buscar», screens, actions, movements, accounts and categories.
+  resource :search, only: :show, path: "buscar"
   resource :loans_overview, only: :show, path: "prestamos"
   resource :debt_plan, only: %i[show update], path: "prestamos/plan" do
     get :schedule

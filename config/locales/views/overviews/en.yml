@@ -1,5 +1,21 @@
 ---
 en:
+  searches:
+    show:
+      title: Search
+      placeholder: Movements, accounts, categories or screens
+      none: "Nothing for “%{query}”. Try another word."
+      groups:
+        screens: Screens
+        actions: Actions
+        entries: Movements
+        accounts: Accounts
+        categories: Categories
+      actions:
+        new_transaction: New transaction
+        import: Import statement
+        categorize: Categorize
+        new_account: New account
   loans_overviews:
     show:
       title: Loans
