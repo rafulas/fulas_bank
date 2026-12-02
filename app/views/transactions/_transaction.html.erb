@@ -155,7 +155,7 @@
                       <% end %>
                     </span>
                   <% else %>
-                    <div class="hidden sm:flex min-w-0 max-w-56 shrink">
+                    <div class="hidden sm:flex min-w-0 max-w-56 shrink-0">
                       <% if entry.account.supports_trades? %>
                         <%# For investment/crypto accounts, the activity instead of the category %>
                         <%= render "investment_activity/quick_edit_badge", entry: entry, entryable: transaction %>
@@ -166,7 +166,7 @@
                     <span class="sm:hidden min-w-0 truncate flex">
                       <%= render "categories/category_name_mobile", transaction: transaction %>
                     </span>
-                    <span class="shrink-0 truncate">
+                    <span class="min-w-0 truncate">
                       <%= link_to entry.account.name,
                           account_path(entry.account, tab: "transactions"),
                           data: { turbo_frame: "_top" },
