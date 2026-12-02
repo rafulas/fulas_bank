@@ -12,7 +12,7 @@
         <p class="text-xs text-secondary"><%= t("insurances.payments.due_on", date: l(payment.due_on, format: "%d/%m/%Y")) %></p>
       </div>
     </div>
-    <%= render DS::Link.new(text: t("insurances.payments.view"), variant: :ghost, size: :sm, href: edit_insurance_path(insurance), frame: :modal) %>
+    <%= render DS::Link.new(text: t("insurances.payments.view"), variant: :ghost, size: :sm, href: insurance_path(insurance), frame: :modal) %>
   </div>
 
   <div class="flex flex-wrap items-center gap-2">

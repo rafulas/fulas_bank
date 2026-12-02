@@ -1,119 +1,149 @@
-<% content_for :page_header do %>
-  <div class="space-y-1 mb-6">
-    <h1 class="text-xl lg:text-3xl font-medium text-primary"><%= t(".title") %></h1>
-    <p class="text-sm lg:text-base text-secondary"><%= t(".subtitle") %></p>
-  </div>
-<% end %>
-
 <% overview = @overview %>
+<% showing_inactive = params[:status] == "inactive" %>
+<% today = overview.today %>
 
+<%# Fulas Bank: laid out as the Seguros mockup, in the style of Inicio and
+    Inversiones: the title with «Añadir seguro»; one card with what the
+    policies cost a year, a month, the next renewal and the next policy to
+    end; the instalments to confirm (with «Confirmar» in the line) and to
+    come; the policies as a list by group; the months ahead as bars. %>
 <div class="max-w-3xl space-y-4 pb-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-2xl lg:text-3xl font-semibold text-primary"><%= t(".title") %></h1>
+      <p class="text-sm text-secondary"><%= t(".subtitle") %></p>
+    </div>
+    <%= render DS::Link.new(text: t(".add"), icon: "plus", variant: :primary, href: new_insurance_path, frame: :modal) %>
+  </div>
+
   <% if overview.empty? %>
     <%= render DS::EmptyState.new(icon: "shield", title: t(".empty_title"), description: t(".empty_description")) %>
   <% else %>
-    <div class="@container">
-      <div class="grid grid-cols-2 @2xl:grid-cols-4 gap-2">
-        <%= summary_card title: t(".active_count") do %>
-          <%= overview.active.size %>
-        <% end %>
-        <%= summary_card title: t(".annual_total"), tone: :brand do %>
-          <span class="whitespace-nowrap privacy-sensitive font-amount font-semibold"><%= format_money(overview.annual_total, precision: 0) %></span>
-        <% end %>
-        <%= summary_card title: t(".monthly_total") do %>
-          <span class="whitespace-nowrap privacy-sensitive font-amount font-semibold"><%= format_money(overview.monthly_total) %></span>
-        <% end %>
-        <%= summary_card title: t(".next_renewal"), tone: :warning do %>
+    <% figure = "font-figure tabular-nums text-lg font-semibold leading-tight whitespace-nowrap" %>
+    <% figure_title = "text-xs font-bold uppercase tracking-wider text-secondary" %>
+    <section class="rounded-xl bg-container shadow-border-xs border-t-4 border-t-brand px-5 pt-5 pb-2" aria-labelledby="insurances-cost-title">
+      <h2 id="insurances-cost-title" class="<%= figure_title %>"><%= t(".annual_in_force", count: overview.active.size) %></h2>
+      <p class="font-figure tabular-nums text-4xl lg:text-5xl font-semibold leading-tight text-primary whitespace-nowrap privacy-sensitive mt-1.5"><%= format_money(overview.annual_total) %></p>
+      <dl class="mt-3 grid grid-cols-3 gap-x-5">
+        <div class="py-3 border-t border-divider">
+          <dt class="<%= figure_title %>"><%= t(".monthly_total") %></dt>
+          <dd class="<%= figure %> text-primary mt-1 privacy-sensitive"><%= format_money(overview.monthly_total) %></dd>
+          <dd class="text-xs text-secondary"><%= t(".monthly_note") %></dd>
+        </div>
+        <div class="py-3 border-t border-divider min-w-0">
+          <dt class="<%= figure_title %>"><%= t(".next_renewal") %></dt>
           <% if (next_one = overview.next_renewal) %>
-            <span class="whitespace-nowrap"><%= l(next_one.next_renewal(overview.today), format: "%d/%m/%Y") %></span>
+            <dd class="<%= figure %> text-primary mt-1"><%= l(next_one.next_renewal(today), format: "%-d %b %Y") %></dd>
+            <dd class="truncate text-xs text-secondary"><%= next_one.name %></dd>
           <% else %>
-            —
+            <dd class="<%= figure %> text-primary mt-1">—</dd>
           <% end %>
+        </div>
+        <% if (ending = overview.next_ending) %>
+          <div class="py-3 border-t border-divider min-w-0">
+            <dt class="<%= figure_title %>"><%= t(".next_ending") %></dt>
+            <dd class="<%= figure %> text-warning mt-1"><%= l(ending.ends_on, format: "%-d %b %Y") %></dd>
+            <dd class="truncate text-xs text-secondary"><%= t(".next_ending_note", name: ending.name) %></dd>
+          </div>
         <% end %>
-      </div>
-    </div>
+      </dl>
+    </section>
 
     <% if (soon = overview.renewing_soon).any? %>
-      <%= render DS::Alert.new(
-        variant: :warning,
-        message: t(".renewing_soon", names: soon.map(&:name).to_sentence, count: soon.size)
-      ) %>
+      <%= render DS::Alert.new(variant: :warning, message: t(".renewing_soon", names: soon.map(&:name).to_sentence, count: soon.size)) %>
     <% end %>
 
-    <div id="insurances" class="space-y-2">
-      <% overview.active.each do |insurance| %>
-        <%= render "insurances/insurance", insurance: insurance, today: overview.today %>
-      <% end %>
-    </div>
-
-    <%# Fulas Bank: the charges to come and those not yet found in the bank,
-        without opening each policy; each row opens its policy. %>
-    <% if (pending = overview.pending_instalments).any? %>
-      <%= render DS::Card.new(id: "pending_instalments", class: "gap-3") do %>
-        <div class="space-y-1">
-          <h3 class="text-sm font-medium text-primary"><%= t(".pending_title") %></h3>
-          <p class="text-xs text-secondary"><%= t(".pending_hint") %></p>
-        </div>
-        <%= render DS::Table.new(rows: pending, inset: true, label: t(".pending_title")) do |table| %>
-          <% table.with_column(t(".pending_policy")) do |(insurance, instalment)| %>
-            <%= link_to insurance.name, edit_insurance_path(insurance), data: { turbo_frame: :modal }, class: "text-primary hover:underline" %>
-            <span class="block text-xs text-secondary"><%= t("insurances.payments.instalment", number: instalment.number, count: instalment.count, date: l(instalment.date, format: "%d/%m/%Y")) %></span>
-          <% end %>
-          <% table.with_column(t(".pending_status"), align: :right) do |(_, instalment)| %>
-            <% status = instalment.status(overview.today) %>
-            <%= render DS::Pill.new(label: t("insurances.payments.statuses.#{status}"), tone: insurance_payment_tone(status), marker: false, size: :sm) %>
-          <% end %>
-          <% table.with_column(t(".pending_amount"), numeric: true, class: "privacy-sensitive") { |(_, instalment)| format_money(instalment.amount) } %>
-        <% end %>
-      <% end %>
-    <% end %>
-
-    <%# Fulas Bank: what the policies will charge month by month. %>
-    <%= render DS::Card.new(id: "upcoming_months", class: "gap-3") do %>
-      <h3 class="text-sm font-medium text-primary"><%= t(".upcoming_title") %></h3>
-      <div class="@container">
-        <div class="grid grid-cols-3 @lg:grid-cols-6 gap-2">
-          <% overview.upcoming_months.each do |month, amount| %>
-            <div class="rounded-lg bg-container-inset px-2 py-3 text-center space-y-1">
-              <p class="text-xs text-secondary first-letter:uppercase"><%= l(month, format: "%b") %></p>
-              <p class="font-amount text-sm font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= format_money(amount, precision: 0) %></p>
+    <%# The instalments: to confirm, when the app found their charge; and to
+        come, or not yet found. «Otro» opens the policy to pick another
+        charge or mark it paid. %>
+    <% if overview.pending_instalments.any? %>
+      <section id="pending_instalments" class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="pending-instalments-title">
+        <h2 id="pending-instalments-title" class="text-base font-semibold text-primary"><%= t(".pending_title") %></h2>
+        <% { to_confirm: overview.instalments_to_confirm, to_come: overview.instalments_to_come }.each do |group, rows| %>
+          <% next if rows.empty? %>
+          <h3 class="pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-secondary"><%= t(".pending_#{group}") %></h3>
+          <% rows.each do |insurance, instalment| %>
+            <% status = instalment.status(today) %>
+            <% due = instalment.date.iso8601 %>
+            <% charge = instalment.payment&.entry %>
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3 border-t border-divider">
+              <div class="min-w-0">
+                <%= link_to insurance.name, insurance_path(insurance), data: { turbo_frame: :modal }, class: "block truncate text-sm font-semibold text-primary hover:underline" %>
+                <p class="text-xs text-secondary">
+                  <%= t("insurances.payments.instalment", number: instalment.number, count: instalment.count, date: l(instalment.date, format: "%-d %b")) %>
+                  <% if status == :suggested && charge %>
+                    · <%= t(".charge_found", date: l(charge.date, format: "%-d %b"), account: charge.account.name) %>
+                  <% end %>
+                </p>
+              </div>
+              <div class="flex shrink-0 items-center gap-2">
+                <span class="font-figure tabular-nums text-sm font-semibold text-primary whitespace-nowrap privacy-sensitive"><%= format_money(instalment.amount) %></span>
+                <% if status == :suggested %>
+                  <%= render DS::Button.new(text: t("insurances.payments.confirm"), icon: "check", variant: :primary, size: :sm, href: confirm_insurance_payment_path(insurance, due), method: :patch) %>
+                  <%= render DS::Link.new(text: t(".other"), variant: :outline, size: :sm, href: insurance_path(insurance), frame: :modal) %>
+                <% else %>
+                  <%= render DS::Pill.new(label: t("insurances.payments.statuses.#{status}"), tone: insurance_payment_tone(status), marker: false, size: :sm) %>
+                <% end %>
+              </div>
             </div>
           <% end %>
-        </div>
-      </div>
+        <% end %>
+        <p class="mt-2 text-xs text-secondary"><%= t(".pending_hint") %></p>
+      </section>
     <% end %>
+
+    <%# The policies by group; those given up behind «Dadas de baja». %>
+    <% list = showing_inactive ? overview.inactive : overview.active %>
+    <section id="insurances" class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="insurances-list-title">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="insurances-list-title" class="text-base font-semibold text-primary"><%= t(".policies") %></h2>
+        <% if overview.inactive.any? %>
+          <%= render DS::SegmentedControl.new(aria_label: t(".policies")) do |control| %>
+            <% control.with_segment(t(".in_force"), href: insurances_path, active: !showing_inactive) %>
+            <% control.with_segment(t(".inactive", count: overview.inactive.size), href: insurances_path(status: "inactive"), active: showing_inactive) %>
+          <% end %>
+        <% end %>
+      </div>
+      <% overview.grouped(list).each do |group, insurances| %>
+        <h3 class="pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-secondary"><%= t(".groups.#{group}") %></h3>
+        <% insurances.each do |insurance| %>
+          <%= render "insurances/insurance", insurance: insurance, today: today %>
+        <% end %>
+      <% end %>
+      <% if list.empty? %>
+        <p class="py-3 text-sm text-secondary"><%= t(".none_in_force") %></p>
+      <% end %>
+    </section>
+
+    <%# What the policies will charge month by month, as bars; this month in
+        orange. %>
+    <% months = overview.upcoming_months %>
+    <% top = months.map { |_, amount| amount.amount }.max.to_d %>
+    <section id="upcoming_months" class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="upcoming-months-title">
+      <h2 id="upcoming-months-title" class="text-base font-semibold text-primary mb-3"><%= t(".upcoming_title") %></h2>
+      <div class="flex h-36 items-end gap-3">
+        <% months.each_with_index do |(month, amount), index| %>
+          <div class="flex flex-1 flex-col items-center gap-1.5">
+            <span class="font-figure tabular-nums text-xs font-semibold text-primary whitespace-nowrap privacy-sensitive"><%= format_money(amount, precision: 0) %></span>
+            <div class="<%= class_names("w-full max-w-14 rounded-t-md rounded-b-sm", index.zero? ? "bg-warning" : "bg-brand/60") %>"
+                 style="height: <%= top.positive? ? [ (amount.amount / top * 88).round, 4 ].max : 4 %>px"></div>
+            <span class="text-xs text-secondary"><%= l(month, format: "%b") %></span>
+          </div>
+        <% end %>
+      </div>
+    </section>
   <% end %>
 
   <% if (uninsured = overview.uninsured_assets).any? %>
-    <%= render DS::Card.new(class: "gap-2") do %>
-      <h3 class="text-sm font-medium text-primary"><%= t(".uninsured_title") %></h3>
+    <section class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="uninsured-title">
+      <h2 id="uninsured-title" class="text-base font-semibold text-primary"><%= t(".uninsured_title") %></h2>
       <p class="text-xs text-secondary"><%= t(".uninsured_hint") %></p>
-      <ul class="divide-y divide-subdued">
-        <% uninsured.each do |account| %>
-          <li id="<%= dom_id(account, :uninsured) %>" class="flex items-center justify-between gap-3 py-2 text-sm">
-            <span class="truncate text-primary"><%= account.name %></span>
-            <%= render DS::Link.new(
-              text: t(".insure"),
-              icon: "plus",
-              variant: :ghost,
-              size: :sm,
-              href: new_insurance_path(account_id: account.id),
-              frame: :modal
-            ) %>
-          </li>
-        <% end %>
-      </ul>
-    <% end %>
-  <% end %>
-
-  <%= render DS::Link.new(text: t(".add"), icon: "plus", variant: :outline, href: new_insurance_path, frame: :modal) %>
-
-  <% if overview.inactive.any? %>
-    <%= render DS::Disclosure.new(title: t(".inactive", count: overview.inactive.size), align: "left") do %>
-      <div class="space-y-2 pt-2">
-        <% overview.inactive.each do |insurance| %>
-          <%= render "insurances/insurance", insurance: insurance, today: overview.today %>
-        <% end %>
-      </div>
-    <% end %>
+      <% uninsured.each do |account| %>
+        <div id="<%= dom_id(account, :uninsured) %>" class="flex items-center justify-between gap-3 py-2.5 border-t border-divider mt-2 text-sm">
+          <span class="truncate text-primary"><%= account.name %></span>
+          <%= render DS::Link.new(text: t(".insure"), icon: "plus", variant: :ghost, size: :sm, href: new_insurance_path(account_id: account.id), frame: :modal) %>
+        </div>
+      <% end %>
+    </section>
   <% end %>
 </div>

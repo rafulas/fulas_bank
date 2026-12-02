@@ -891,7 +891,7 @@ Rails.application.routes.draw do
       patch :reopen
     end
   end
-  resources :insurances, except: :show, path: "seguros" do
+  resources :insurances, path: "seguros" do
     resources :documents, only: %i[show destroy], controller: "insurances/documents"
     # Fulas Bank: how each instalment was paid, by its due day (YYYY-MM-DD).
     resources :payments, only: [], controller: "insurances/payments", param: :due_on, constraints: { due_on: /\d{4}-\d{2}-\d{2}/ } do

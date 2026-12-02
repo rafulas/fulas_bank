@@ -14,7 +14,8 @@ class Insurances::PaymentsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "links an instalment to its charge, shows it on both sides and undoes it" do
-    get edit_insurance_path(@insurance)
+    # Fulas Bank: the instalments are on the policy's own view.
+    get insurance_path(@insurance)
     assert_select "form[action=?]", link_insurance_payment_path(@insurance, @due.iso8601, entry_id: @charge.id, from: "policy")
 
     post link_insurance_payment_path(@insurance, @due.iso8601, entry_id: @charge.id)
@@ -23,7 +24,7 @@ class Insurances::PaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_equal @charge, payment.entry
 
     get transaction_path(@charge)
-    assert_select "a[href=?]", edit_insurance_path(@insurance)
+    assert_select "a[href=?]", insurance_path(@insurance)
 
     delete clear_insurance_payment_path(@insurance, @due.iso8601)
     assert_not payment.reload.paid?

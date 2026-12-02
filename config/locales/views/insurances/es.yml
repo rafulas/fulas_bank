@@ -1,6 +1,8 @@
 ---
 es:
   insurances:
+    per_year_short: /año
+    next_installment_short: "próx. %{date}: %{amount}"
     default_name: Seguro
     per_year: al año
     inactive: Dado de baja
@@ -16,6 +18,7 @@ es:
       other: "%{count} plazos"
     next_installment: "próximo el %{date}: %{amount}"
     payments:
+      no_charge: Aún sin cargo
       options_hint: "Este cargo podría ser el pago de uno de tus seguros. Vincúlalo para que el seguro lo dé por pagado."
       link_insurance: "Vincular a %{name} · plazo del %{date} (%{amount})"
       title: Cobros de los plazos
@@ -45,6 +48,7 @@ es:
         mark_paid: Plazo marcado como pagado.
         clear: El plazo vuelve a estar sin pagar.
     installments:
+      total: Total al año
       title: Plazos
       hint: "Cada cobro con su fecha e importe. Para rellenarlos de golpe: cuántos plazos, cada cuántos días y de cuánto; empiezan en la fecha de alta."
       count: Plazos
@@ -93,7 +97,37 @@ es:
       none: Sin seguro vinculado. Añádelo aquí o vincula uno que ya tengas desde Seguros.
       assistance: "Asistencia:"
       per_year: "%{amount} al año"
+    show:
+      edit: Editar
+      delete: Eliminar seguro
+      annual_cost: Coste al año
+      charged_in: "se cobran en %{account}"
+      ends: Termina
+      ends_note: No se renueva
+      renews: Renueva
+      renews_note: Avisa 30 días antes
+      next_charge: Próximo cobro
+      paid_this_year: "Pagado en %{year}"
+      paid_count: "%{paid} de %{count} plazos"
+      details: Póliza
     index:
+      annual_in_force:
+        one: "Coste al año · 1 en vigor"
+        other: "Coste al año · %{count} en vigor"
+      monthly_note: de media
+      next_ending: Termina
+      next_ending_note: "%{name} · no se renueva"
+      pending_to_confirm: Para confirmar · la app encontró su cargo
+      pending_to_come: Próximos
+      charge_found: "cargo del %{date} en %{account}"
+      other: Otro
+      policies: Pólizas
+      in_force: En vigor
+      none_in_force: No hay pólizas aquí.
+      groups:
+        assets: Vehículos y casa
+        people: Vida y salud
+        other: Otros
       title: Seguros
       subtitle: Todas tus pólizas, lo que cuestan y cuándo renuevan.
       empty_title: Sin seguros
@@ -110,7 +144,7 @@ es:
       insure: Añadir seguro
       add: Añadir seguro
       pending_title: Cobros pendientes
-      pending_hint: Los plazos de los próximos dos meses y los que aún no tienen su cargo en el banco. Pulsa un seguro para confirmar su cargo.
+      pending_hint: "«Otro» abre la póliza para elegir otro cargo o marcarlo como pagado."
       pending_policy: Seguro
       pending_status: Estado
       pending_amount: Importe

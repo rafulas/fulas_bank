@@ -9,13 +9,15 @@ module InsurancesHelper
 
   # Fulas Bank: "3 plazos · próximo 01/12/2026: 150,00 €", for a policy paid
   # in custom instalments.
-  def insurance_installments_label(insurance, today: Date.current)
+  # With `short`, "3 plazos · próx. 1 dic: 150,00 €", for the list.
+  def insurance_installments_label(insurance, today: Date.current, short: false)
     count = insurance.installment_schedule.size
     label = t("insurances.installments_count", count: count)
     next_date, next_amount = insurance.next_installment(today)
     return label unless next_date
 
-    "#{label} · #{t("insurances.next_installment", date: l(next_date, format: "%d/%m/%Y"), amount: format_money(next_amount))}"
+    key = short ? "insurances.next_installment_short" : "insurances.next_installment"
+    "#{label} · #{t(key, date: l(next_date, format: short ? "%-d %b" : "%d/%m/%Y"), amount: format_money(next_amount))}"
   end
 
   # "Cupra Ateca (vehículo)", "Casa (vivienda)".
@@ -49,6 +51,15 @@ module InsurancesHelper
     end
 
     render DS::Pill.new(label: label, tone: insurance.renews_soon?(today) ? :warning : :neutral, icon: "calendar", marker: false, size: :sm)
+  end
+
+  # Fulas Bank: the next anniversary of the start day, for a policy with no
+  # renewal date yet (it renews every year on that day).
+  def insurance_default_renewal(insurance, today: Date.current)
+    return if insurance.start_date.nil?
+
+    date = insurance.start_date.advance(years: [ today.year - insurance.start_date.year, 0 ].max)
+    date < today ? date.advance(years: 1) : date
   end
 
   # Fulas Bank: the colour of an instalment's status (see Insurance::Instalment).

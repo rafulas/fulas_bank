@@ -1,0 +1,84 @@
+<%# Fulas Bank: a policy, as its mockup: what it costs a year and where it is
+    charged, with its renewal, next charge and what was paid this year; its
+    instalments with their bank charges first (they answer in place); then
+    its details and files. «Editar» opens the form; deleting is in ⋯. %>
+<% insurance = @insurance %>
+<% today = Date.current %>
+<%= render DS::Dialog.new(width: "lg") do |dialog| %>
+  <% dialog.with_header(title: insurance.name, subtitle: [ t("insurances.kinds.#{insurance.kind}"), insurance.insurer ].compact.join(" · ")) do %>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <% if insurance.account %>
+          <%= render DS::Link.new(text: insurance.account.name, icon: "link", variant: :ghost, size: :sm, href: account_path(insurance.account), frame: :_top) %>
+        <% end %>
+        <% if insurance.active? %>
+          <%= insurance_renewal_pill(insurance, today: today) %>
+        <% else %>
+          <%= render DS::Pill.new(label: t("insurances.inactive"), tone: :neutral, marker: false, size: :sm) %>
+        <% end %>
+      </div>
+      <div class="flex items-center gap-2">
+        <%= render DS::Link.new(text: t(".edit"), icon: "pencil", variant: :outline, size: :sm, href: edit_insurance_path(insurance, return_to_account: params[:return_to_account].presence), frame: :modal) %>
+        <%= render DS::Menu.new(variant: :icon) do |menu| %>
+          <% menu.with_item(variant: :button, text: t(".delete"), icon: "trash-2", href: insurance_path(insurance), method: :delete, destructive: true,
+                confirm: CustomConfirm.for_resource_deletion(t("insurances.form.resource"))) %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% dialog.with_body do %>
+    <div class="space-y-4">
+      <% next_date, next_amount = insurance.next_installment(today) if insurance.custom_payments? %>
+      <% year_paid = insurance.recent_instalments(today).select { |instalment| instalment.paid? && instalment.date.year == today.year } %>
+      <section class="rounded-xl bg-container shadow-border-xs border-t-4 border-t-brand px-5 py-4">
+        <div class="flex flex-wrap items-center justify-between gap-5">
+          <div class="space-y-1.5 min-w-0">
+            <p class="text-xs font-bold uppercase tracking-wider text-secondary"><%= t(".annual_cost") %></p>
+            <p class="font-figure tabular-nums text-4xl font-semibold leading-tight text-primary whitespace-nowrap privacy-sensitive"><%= insurance.annual_cost ? format_money(insurance.annual_cost) : "—" %></p>
+            <p class="text-sm text-secondary">
+              <% if insurance.custom_payments? %>
+                <%= t("insurances.installments_count", count: insurance.installment_schedule.size) %>
+              <% else %>
+                <%= insurance_premium_label(insurance) %>
+              <% end %>
+              <% if insurance.payment_account %> · <%= t(".charged_in", account: insurance.payment_account.name) %><% end %>
+            </p>
+          </div>
+          <div class="flex-1 min-w-56 max-w-sm">
+            <% if insurance.ends_on %>
+              <%= render "pages/dashboard/line", title: t(".ends"), subtitle: t(".ends_note"), amount: l(insurance.ends_on, format: "%-d %b %Y"), tone: :warning %>
+            <% elsif (renewal = insurance.next_renewal(today) || insurance_default_renewal(insurance, today: today)) %>
+              <%= render "pages/dashboard/line", title: t(".renews"), subtitle: t(".renews_note"), amount: l(renewal, format: "%-d %b %Y") %>
+            <% end %>
+            <% if next_date %>
+              <%= render "pages/dashboard/line", title: t(".next_charge"), subtitle: l(next_date, format: "%-d %b %Y"), amount: format_money(next_amount) %>
+            <% end %>
+            <% if insurance.custom_payments? %>
+              <%= render "pages/dashboard/line", title: t(".paid_this_year", year: today.year),
+                    subtitle: t(".paid_count", paid: year_paid.size, count: insurance.installment_schedule.size),
+                    amount: format_money(year_paid.sum(Money.new(0, insurance.currency)) { |instalment| instalment.amount }), tone: :success %>
+            <% end %>
+          </div>
+        </div>
+      </section>
+
+      <%= render "insurances/payments", insurance: insurance, today: today %>
+
+      <section class="rounded-xl bg-container shadow-border-xs px-5 py-4">
+        <h3 class="text-base font-semibold text-primary mb-1"><%= t(".details") %></h3>
+        <% [ [ t("insurances.form.policy_number"), insurance.policy_number ],
+             [ t("insurances.form.assistance_phone"), insurance.assistance_phone ],
+             [ t("insurances.form.start_date"), (l(insurance.start_date, format: "%-d %b %Y") if insurance.start_date) ],
+             [ t("insurances.form.coverage"), insurance.coverage ],
+             [ t("insurances.form.notes"), insurance.notes ] ].each do |label, value| %>
+          <div class="flex items-start justify-between gap-4 py-2.5 border-t border-divider text-sm">
+            <span class="shrink-0 text-secondary"><%= label %></span>
+            <span class="text-right text-primary"><%= value.presence || "—" %></span>
+          </div>
+        <% end %>
+        <%= render "insurances/documents", insurance: insurance %>
+      </section>
+    </div>
+  <% end %>
+<% end %>
