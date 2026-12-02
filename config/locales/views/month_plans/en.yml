@@ -2,6 +2,13 @@
 en:
   month_plans:
     show:
+      income_goes:
+        title: Where the income goes
+        income: "Income: %{amount}"
+        share: "%{percent} of income"
+        rest: Other categories
+        free: Free
+        over: Overspent
       income: Expected income
       bills: Bills
       bills_count:
