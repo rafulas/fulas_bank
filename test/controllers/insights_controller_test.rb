@@ -44,8 +44,10 @@ class InsightsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     feed_position = response.body.index('data-section-key="insights_feed"')
-    sankey_position = response.body.index('data-section-key="cashflow_sankey"')
-    assert feed_position.present? && feed_position < sankey_position,
+    # Fulas Bank: the cash flow and the spending are pinned above every
+    # sortable section, so the feed leads the sortable ones.
+    donut_position = response.body.index('data-section-key="outflows_donut"')
+    assert feed_position.present? && feed_position < donut_position,
       "insights_feed should be prepended, not appended, for saved orders that predate it"
   end
 

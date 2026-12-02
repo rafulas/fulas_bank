@@ -14,16 +14,17 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
-  test "Fulas Bank: dashboard opens with the free cash, then where the money goes beside the balances, then the sections in the cards' style" do
+  test "Fulas Bank: Inicio shows the balances first, then the cash flow and the spending against last month, then the rest" do
     get root_path
 
     assert_response :success
     body = response.body
-    assert_operator body.index("free-cash-title"), :<, body.index("data-dashboard-sortable-target=\"section\"")
-    if body.include?("where-it-goes-title")
-      assert_select "#where-it-goes-title", text: I18n.t("pages.dashboard.where_it_goes.title")
-    end
-    assert_select "section[data-dashboard-sortable-target='section'] h2.uppercase", minimum: 1
+    pinned = body.index("id=\"pinned_sections\"")
+    assert pinned, "the cash flow and spending sections are pinned"
+    assert_operator body.index("data-section-key=\"cashflow_sankey\""), :<, body.index("data-section-key=\"spending_trend\"") if body.include?("data-section-key=\"spending_trend\"")
+    assert_operator pinned, :<, body.index("free-cash-title") if body.include?("free-cash-title")
+    assert_select "#pinned_sections section[draggable]", count: 0
+    assert_select "section[data-dashboard-sortable-target='section'][data-section-key='cashflow_sankey']", count: 0
   end
 
   test "dashboard offers the everyday operations as quick actions" do
