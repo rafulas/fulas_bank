@@ -870,6 +870,8 @@ Rails.application.routes.draw do
       resources :limits, only: %i[create destroy], controller: "budget_group_limits", path: "limites"
     end
   end
+  # Fulas Bank: «Patrimonio», what the family has and owes (NetWorthsController).
+  resource :net_worth, only: :show, path: "patrimonio"
   resource :loans_overview, only: :show, path: "prestamos"
   resource :debt_plan, only: %i[show update], path: "prestamos/plan" do
     get :schedule
