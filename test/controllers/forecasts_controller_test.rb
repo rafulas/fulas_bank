@@ -142,6 +142,9 @@ class ForecastsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#forecast_ledger #forecast-ledger-list"
     assert_match "Seguro vida", response.body
     assert_select "a[href*='#{edit_forecast_adjustment_path}'][href*='#{CGI.escape("recurring:#{series.id}")}']", minimum: 1
+    # Each line shows its date and a pencil to change it; lines are added from the table too.
+    assert_select "#forecast-ledger-list a[aria-label='#{I18n.t("forecasts.table.edit")}']", minimum: 1
+    assert_select "a[href='#{new_forecast_item_path}']"
   end
 
   test "folds the months after the first year until one is opened" do

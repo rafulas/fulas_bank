@@ -24,7 +24,7 @@
       <span class="w-32 text-right"><%= t("forecasts.table.amount") %></span>
       <span class="w-24 sm:w-28 text-right"><%= t("forecasts.table.cash_short") %></span>
       <span class="w-24 sm:w-28 text-right"><%= t("forecasts.table.investment_short") %></span>
-      <span class="w-8" aria-hidden="true"></span>
+      <span class="w-16" aria-hidden="true"></span>
     </div>
   <% end %>
   <% table_rows.each do |row| %>
@@ -73,14 +73,15 @@
               aria: { label: t("forecasts.table.edit_line", name: flow.name) } do %>
           <div class="min-w-0 flex-1">
             <p class="<%= class_names("truncate text-sm font-semibold text-primary", "line-through" => flow.skipped) %>" title="<%= flow.name %>"><%= flow.name %></p>
-            <div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-secondary">
+            <div class="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-secondary">
+              <span class="font-figure tabular-nums text-primary whitespace-nowrap"><%= l(flow.date, format: "%-d %b") %></span>
               <%= render DS::Pill.new(label: t("forecasts.table.sources.#{flow.source}"), tone: forecast_source_tone(flow.source), marker: false, size: :sm) %>
               <% if flow.skipped %>
                 <%= render DS::Pill.new(label: t("forecasts.table.skipped"), tone: :neutral, marker: false, size: :sm) %>
               <% elsif flow.adjusted %>
                 <%= render DS::Pill.new(label: t("forecasts.table.adjusted"), tone: :warning, marker: false, size: :sm) %>
               <% end %>
-              <span class="truncate">
+              <span class="min-w-0 truncate">
                 <% if other %>
                   <% from, to = [ other, row ].partition { |each| forecast.user_amount(each.flow).negative? }.map { |list| list.first&.flow&.account&.name } %>
                   <%= t("forecasts.table.transfer_accounts", from: from, to: to) %>
@@ -104,12 +105,16 @@
             <span class="<%= group_cell %> text-secondary"><%= format_money(row_groups["investment"]) %></span>
           <% end %>
         <% end %>
-        <% if flow.source == :variable %>
-          <%= render DS::Link.new(icon: "calculator", variant: :icon, size: :sm, href: variable_forecast_path(month: flow.date.beginning_of_month.iso8601),
-                frame: :modal, aria: { label: t("forecasts.table.breakdown") }, title: t("forecasts.table.breakdown"), class: "shrink-0 w-8") %>
-        <% else %>
-          <span class="shrink-0 w-8" aria-hidden="true"></span>
-        <% end %>
+        <%# Fulas Bank: the line's actions in sight: change it (date, amount,
+            name, or leave it out) and, for «Gastos varios», how it is worked out. %>
+        <div class="shrink-0 w-16 flex items-center justify-end">
+          <% if flow.source == :variable %>
+            <%= render DS::Link.new(icon: "calculator", variant: :icon, size: :sm, href: variable_forecast_path(month: flow.date.beginning_of_month.iso8601),
+                  frame: :modal, aria: { label: t("forecasts.table.breakdown") }, title: t("forecasts.table.breakdown")) %>
+          <% end %>
+          <%= render DS::Link.new(icon: "pencil", variant: :icon, size: :sm, href: forecast_line_edit_path(flow),
+                frame: (flow.source.in?(%i[debt_plan card]) ? :_top : :modal), aria: { label: t("forecasts.table.edit") }, title: t("forecasts.table.edit")) %>
+        </div>
       </div>
     <% end %>
   <% end %>
