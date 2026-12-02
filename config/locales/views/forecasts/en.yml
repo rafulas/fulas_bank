@@ -170,7 +170,7 @@ en:
     table:
       cash_short: Cash
       investment_short: Investments
-      list_hint: Tap a line to change it or leave it out · under the amount, the total balance after it
+      list_hint: Tap a line or its pencil to change its date, amount or name, or leave it out · under the amount, the total balance after it
       result: Result
       starts_with: starts at
       balance_after: "balance %{amount}"

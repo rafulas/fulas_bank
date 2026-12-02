@@ -170,7 +170,7 @@ es:
     table:
       cash_short: Efectivo
       investment_short: Inversión
-      list_hint: Pulsa una línea para cambiarla o quitarla · debajo del importe, el saldo total tras ella
+      list_hint: Pulsa una línea o su lápiz para cambiar la fecha, el importe o el nombre, o quitarla · debajo del importe, el saldo total tras ella
       result: Resultado
       starts_with: empieza con
       balance_after: "saldo %{amount}"

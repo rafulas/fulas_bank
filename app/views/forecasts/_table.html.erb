@@ -28,6 +28,7 @@
         <%= render DS::Link.new(text: t(".edit_columns"), icon: "columns-3", variant: :outline, size: :sm, href: columns_forecast_path, frame: :modal) %>
         <%= render DS::Link.new(text: t(".expand"), icon: "maximize-2", variant: :outline, size: :sm,
               href: table_forecast_path(request.query_parameters.slice("period", "until", "account_id", "variable")), frame: :modal) %>
+        <%= render DS::Link.new(text: t(".add"), icon: "plus", variant: :primary, size: :sm, href: new_forecast_item_path, frame: :modal) %>
       </div>
     </div>
   <% end %>
