@@ -26,7 +26,7 @@
   <%# Fulas Bank: the month at a glance: what comes in, what the bills come
       to, what is left after them, and how many bills are paid. %>
   <div class="@container">
-    <div class="grid grid-cols-1 @lg:grid-cols-3 gap-2">
+    <div class="grid grid-cols-2 @lg:grid-cols-3 gap-2">
       <%= summary_card title: t(".income") do %>
         <span class="whitespace-nowrap"><%= format_money(plan.income_total) %></span>
       <% end %>
@@ -34,9 +34,12 @@
         <span class="whitespace-nowrap"><%= format_money(plan.outgoing_total) %></span>
         <span class="block text-xs text-secondary font-normal mt-1"><%= t(".bills_count", count: plan.outgoing.size) %></span>
       <% end %>
-      <%= summary_card title: t(".balance_after"), tone: :brand do %>
-        <span class="whitespace-nowrap"><%= format_money(plan.balance_after_recurring) %></span>
-      <% end %>
+      <%# On the phone, the balance takes the whole second row. %>
+      <div class="col-span-2 @lg:col-span-1 grid">
+        <%= summary_card title: t(".balance_after"), tone: :brand do %>
+          <span class="whitespace-nowrap"><%= format_money(plan.balance_after_recurring) %></span>
+        <% end %>
+      </div>
     </div>
   </div>
 
