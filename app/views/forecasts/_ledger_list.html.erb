@@ -1,0 +1,116 @@
+<%# locals: (forecast:, account:, table_rows:, open_months:) %>
+<%# Fulas Bank: the table on the Forecast page as a list, as in its mockup:
+    each month with its result and the balance it starts with, then its
+    lines: the name, its kind and account, the amount and, under it in grey,
+    the balance after it. The two sides of a transfer are one line with ⇄.
+    A line opens its form to change it or leave it out. With every account,
+    two columns more, as in the spreadsheet: the cash and the savings and
+    investments after each line. «Ampliar» keeps the full table with a
+    column per account. %>
+<% figure = "font-figure tabular-nums font-semibold privacy-sensitive whitespace-nowrap" %>
+<% pair_key = ->(row) { [ row.flow.date, row.flow.key || row.flow.record&.to_global_id&.to_s || row.flow.origin ] } %>
+<% ledger_rows = table_rows.reject(&:month?) %>
+<% pairs = ledger_rows.group_by { |row| pair_key.call(row) }.select do |key, rows|
+     key.last.present? && rows.size == 2 && rows.all? { |row| row.flow.account } &&
+       (forecast.user_amount(rows.first.flow) + forecast.user_amount(rows.last.flow)).amount.abs < 0.01
+   end %>
+<% pending_pairs = {} %>
+<% groups = account.nil? %>
+<% group_cell = "w-24 sm:w-28 shrink-0 text-right font-figure tabular-nums text-xs privacy-sensitive whitespace-nowrap" %>
+
+<div id="forecast-ledger-list">
+  <% if groups %>
+    <div class="flex items-center justify-end gap-2 px-1 pb-1 text-xs font-semibold uppercase tracking-wider text-secondary">
+      <span class="w-32 text-right"><%= t("forecasts.table.amount") %></span>
+      <span class="w-24 sm:w-28 text-right"><%= t("forecasts.table.cash_short") %></span>
+      <span class="w-24 sm:w-28 text-right"><%= t("forecasts.table.investment_short") %></span>
+      <span class="w-8" aria-hidden="true"></span>
+    </div>
+  <% end %>
+  <% table_rows.each do |row| %>
+    <% if row.month? %>
+      <% opening = account ? Money.new(row.balances[account.id], account.currency) : row.total %>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 pt-4 pb-1.5 border-b border-divider" data-forecast-month="<%= row.month.strftime("%Y-%m") %>">
+        <% month_groups = forecast.group_totals(row.balances) if groups %>
+        <% label = capture do %>
+          <span class="text-xs font-semibold uppercase tracking-wider text-secondary"><%= l(row.month, format: "%B %Y") %></span>
+          <% if row.folded %><span class="text-xs text-secondary"> · <%= t("forecasts.table.lines", count: row.lines) %></span><% end %>
+        <% end %>
+        <% if open_months && forecast.foldable_month?(row.month) %>
+          <%= link_to forecast_month_toggle_path(row.month, open_months: open_months, expanded: false),
+                class: "inline-flex items-center gap-1 hover:underline",
+                data: { turbo_frame: "forecast_ledger", forecast_month: row.month.strftime("%Y-%m") },
+                aria: { expanded: !row.folded } do %>
+            <%= icon(row.folded ? "chevron-right" : "chevron-down", size: "sm") %><%= label %>
+          <% end %>
+        <% else %>
+          <span><%= label %></span>
+        <% end %>
+        <span class="text-xs text-secondary">
+          <%= t("forecasts.table.result") %>
+          <span class="<%= figure %> <%= row.net.negative? ? "text-destructive" : "text-success" %>"><%= forecast_signed_amount(row.net.amount, forecast.currency) %></span>
+          · <%= t("forecasts.table.starts_with") %> <span class="font-figure tabular-nums privacy-sensitive"><%= format_money(opening) %></span>
+          <% if groups %>
+            (<%= t("forecasts.table.cash_short").downcase %> <span class="font-figure tabular-nums privacy-sensitive"><%= format_money(month_groups["cash"]) %></span>
+            · <%= t("forecasts.table.investment_short").downcase %> <span class="font-figure tabular-nums privacy-sensitive"><%= format_money(month_groups["investment"]) %></span>)
+          <% end %>
+        </span>
+      </div>
+    <% else %>
+      <% flow = row.flow %>
+      <% key = pair_key.call(row) %>
+      <% if pairs.key?(key) && !pending_pairs.key?(key) %>
+        <% pending_pairs[key] = row %>
+        <% next %>
+      <% end %>
+      <% other = pending_pairs[key] %>
+      <% amount = forecast.user_amount(flow) %>
+      <% balance = account ? Money.new(row.balances[account.id], account.currency) : row.total %>
+      <div class="flex items-center gap-2 border-b border-divider last:border-b-0 <%= "opacity-60" if flow.skipped %>">
+        <%= link_to forecast_line_edit_path(flow),
+              class: "flex flex-1 min-w-0 items-center justify-between gap-3 px-1 py-2.5 hover:bg-container-hover rounded-lg",
+              data: { turbo_frame: (flow.source.in?(%i[debt_plan card]) ? :_top : :modal) },
+              aria: { label: t("forecasts.table.edit_line", name: flow.name) } do %>
+          <div class="min-w-0 flex-1">
+            <p class="<%= class_names("truncate text-sm font-semibold text-primary", "line-through" => flow.skipped) %>" title="<%= flow.name %>"><%= flow.name %></p>
+            <div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-secondary">
+              <%= render DS::Pill.new(label: t("forecasts.table.sources.#{flow.source}"), tone: forecast_source_tone(flow.source), marker: false, size: :sm) %>
+              <% if flow.skipped %>
+                <%= render DS::Pill.new(label: t("forecasts.table.skipped"), tone: :neutral, marker: false, size: :sm) %>
+              <% elsif flow.adjusted %>
+                <%= render DS::Pill.new(label: t("forecasts.table.adjusted"), tone: :warning, marker: false, size: :sm) %>
+              <% end %>
+              <span class="truncate">
+                <% if other %>
+                  <% from, to = [ other, row ].partition { |each| forecast.user_amount(each.flow).negative? }.map { |list| list.first&.flow&.account&.name } %>
+                  <%= t("forecasts.table.transfer_accounts", from: from, to: to) %>
+                <% else %>
+                  <%= flow.account&.name || t("forecasts.table.no_account") %>
+                <% end %>
+              </span>
+            </div>
+          </div>
+          <div class="shrink-0 text-right <%= "w-32" if groups %>">
+            <% if other %>
+              <p class="<%= figure %> text-sm text-secondary">⇄ <%= format_money(amount.abs) %></p>
+            <% else %>
+              <p class="<%= figure %> text-sm <%= amount.negative? ? "text-primary" : "text-success" %>"><%= forecast_signed_amount(amount.amount, forecast.currency) %></p>
+            <% end %>
+            <p class="font-figure tabular-nums text-xs text-secondary privacy-sensitive whitespace-nowrap"><%= t("forecasts.table.balance_after", amount: format_money(balance)) %></p>
+          </div>
+          <% if groups %>
+            <% row_groups = forecast.group_totals(row.balances) %>
+            <span class="<%= group_cell %> text-primary"><%= format_money(row_groups["cash"]) %></span>
+            <span class="<%= group_cell %> text-secondary"><%= format_money(row_groups["investment"]) %></span>
+          <% end %>
+        <% end %>
+        <% if flow.source == :variable %>
+          <%= render DS::Link.new(icon: "calculator", variant: :icon, size: :sm, href: variable_forecast_path(month: flow.date.beginning_of_month.iso8601),
+                frame: :modal, aria: { label: t("forecasts.table.breakdown") }, title: t("forecasts.table.breakdown"), class: "shrink-0 w-8") %>
+        <% else %>
+          <span class="shrink-0 w-8" aria-hidden="true"></span>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

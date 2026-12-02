@@ -110,11 +110,27 @@ en:
     card_payoff_line: "Early payoff: %{name}"
     debt_plan_extra_line: "Extra repayment: %{name}"
     month:
+      spent_of: "spent %{spent} of %{total}"
+      left_short: left
+      see_all:
+        one: See the category
+        other: "See all %{count} categories"
       title: "Variable spending in %{month}"
       hint: "What is left to spend this month in each budget or category. Tap one to change it."
       left: "%{amount} left"
       breakdown: See calculation
     show:
+      hero_scope: accounts and investments
+      hero_change: over the period
+      cushion_row: "Cushion of %{cushion}"
+      cushion_breached_short: "%{account} would be at %{balance}"
+      cushion_ok_short: "%{account} never drops below it"
+      never: Never
+      chart_title: Expected balance
+      chart_total_short: Total
+      chart_cash: Cash
+      chart_label: Expected balance day by day
+      chart_lowest: "lowest · %{date}"
       accounts_fold: "Balance by account (%{count})"
       period_aria: Period
       scenarios: Scenarios
@@ -152,6 +168,14 @@ en:
       chart_account: Expected balance of %{name}
       accounts_title: By account
     table:
+      cash_short: Cash
+      investment_short: Investments
+      list_hint: Tap a line to change it or leave it out · under the amount, the total balance after it
+      result: Result
+      starts_with: starts at
+      balance_after: "balance %{amount}"
+      edit_line: "Change «%{name}»"
+      transfer_accounts: "%{from} → %{to}"
       how_to_read: How to read the table
       loading: Loading the table…
       breakdown: See the calculation
