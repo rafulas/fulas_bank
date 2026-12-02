@@ -42,4 +42,28 @@ module ForecastsHelper
 
     edit_forecast_adjustment_path(key: flow.key, date: flow.date.iso8601, amount: flow.amount.abs.to_s, name: flow.name)
   end
+
+  # Fulas Bank: round values for the chart's axis, about `count` of them,
+  # covering `low`..`high`.
+  def forecast_chart_ticks(low, high, count: 4)
+    span = (high - low).abs
+    span = high.abs.positive? ? high.abs : 1 if span.zero?
+    raw = span / count
+    magnitude = 10**Math.log10(raw.to_f).floor
+    step = [ 1, 2, 5, 10 ].map { |factor| factor * magnitude }.find { |each| span / each <= count } || 10 * magnitude
+    first = (low / step).floor * step
+    last = (high / step).ceil * step
+    (first..last).step(step).map(&:to_d)
+  end
+
+  # «12 k€», «1,2 M€»: an axis label.
+  def forecast_chart_tick_label(value)
+    if value.abs >= 1_000_000
+      "#{number_with_precision(value / 1_000_000, precision: 1, strip_insignificant_zeros: true)} M€"
+    elsif value.abs >= 1_000
+      "#{number_with_precision(value / 1_000, precision: 0)} k€"
+    else
+      "#{value.to_i} €"
+    end
+  end
 end

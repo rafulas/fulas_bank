@@ -1,19 +1,45 @@
 <%# Fulas Bank: this month's "Gastos varios" on the Forecast page, loaded in
-    its frame after the rest of it. Each line opens «Ver cálculo» for it,
-    where «No gastaré más», «Aún gastaré» and «Volver al cálculo» are. %>
+    its frame after the rest of it, as in the mockup: what is left, then the
+    five categories with most still to spend, each with what is spent of it
+    and a bar. Each opens «Ver cálculo» for it, where «No gastaré más», «Aún
+    gastaré» and «Volver al cálculo» are; all of them are there too. %>
+<% currency = Current.family.currency %>
+<% lines = @remaining.lines.sort_by { |line| -line.left.to_d } %>
 <%= turbo_frame_tag "forecast_month" do %>
-  <%= render DS::Card.new(class: "gap-3") do %>
-    <div class="flex flex-wrap items-start justify-between gap-2">
-      <div class="space-y-1">
-        <h3 class="text-sm font-medium text-primary first-letter:uppercase"><%= t(".title", month: l(@month, format: "%B")) %></h3>
-        <p class="text-xs text-secondary"><%= t(".hint") %></p>
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="font-amount text-base font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= t(".left", amount: format_money(Money.new(@remaining.total, Current.family.currency), precision: 0)) %></span>
-        <%= render DS::Link.new(text: t(".breakdown"), icon: "calculator", variant: :outline, size: :sm,
-              href: variable_forecast_path(month: @month.iso8601), frame: :modal) %>
-      </div>
+  <section class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="forecast-month-title">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+      <h2 id="forecast-month-title" class="text-base font-semibold text-primary first-letter:uppercase"><%= t(".title", month: l(@month, format: "%B")) %></h2>
+      <span class="font-figure tabular-nums text-base font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= t(".left", amount: format_money(Money.new(@remaining.total, currency))) %></span>
     </div>
-    <%= render "forecasts/variable_remaining", remaining: @remaining, breakdown: @breakdown, month: @month, compact: true %>
-  <% end %>
+    <% if lines.empty? %>
+      <p class="text-sm text-secondary py-2"><%= t("forecasts.variable.no_history") %></p>
+    <% else %>
+      <% lines.first(5).each do |line| %>
+        <% planned = line.spent.to_d + [ line.left.to_d, 0 ].max %>
+        <%= link_to variable_forecast_path(month: @month.iso8601, category: line.key), data: { turbo_frame: :modal },
+              class: "block border-t border-divider py-2.5 hover:bg-container-hover rounded-lg px-1" do %>
+          <div class="flex items-center justify-between gap-3 text-sm">
+            <span class="font-semibold text-primary truncate"><%= line.name || t("forecasts.variable.no_category") %></span>
+            <span class="font-figure tabular-nums font-semibold privacy-sensitive whitespace-nowrap <%= line.excess.positive? && !line.override ? "text-destructive" : "text-primary" %>"><%= format_money(Money.new(line.left, currency)) %></span>
+          </div>
+          <div class="flex items-center justify-between gap-3 text-xs text-secondary mt-0.5 mb-1.5">
+            <span class="privacy-sensitive"><%= t(".spent_of", spent: format_money(Money.new(line.spent, currency)), total: format_money(Money.new(planned, currency))) %></span>
+            <span><%= t(".left_short") %></span>
+          </div>
+          <div class="h-1.5 rounded-full bg-surface-inset overflow-hidden" aria-hidden="true">
+            <div class="h-full rounded-full <%= line.excess.positive? ? "bg-destructive" : "bg-success" %>" style="width: <%= planned.positive? ? [ line.spent.to_d / planned * 100, 100 ].min.round(1) : 0 %>%"></div>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+    <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
+      <% if lines.size > 5 %>
+        <%= link_to t(".see_all", count: lines.size), variable_forecast_path(month: @month.iso8601), data: { turbo_frame: :modal }, class: "text-sm font-semibold text-link hover:underline" %>
+      <% else %>
+        <span></span>
+      <% end %>
+      <%= render DS::Link.new(text: t(".breakdown"), icon: "calculator", variant: :outline, size: :sm,
+            href: variable_forecast_path(month: @month.iso8601), frame: :modal) %>
+    </div>
+  </section>
 <% end %>

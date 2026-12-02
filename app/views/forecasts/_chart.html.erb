@@ -1,0 +1,31 @@
+<%# locals: (points:, lowest_date: nil) %>
+<%# Fulas Bank: the expected balance as a line, as in the Forecast mockup:
+    euros on the left, a few months below, the zero line when it is crossed
+    and the lowest point marked in orange. Drawn here, no script needed. %>
+<% values = points.map(&:last) %>
+<% ticks = forecast_chart_ticks(values.min, values.max) %>
+<% low, high = ticks.first, ticks.last %>
+<% high = low + 1 if high == low %>
+<% width, height, left, top, bottom = 700, 236, 64, 14, 206 %>
+<% x = ->(index) { left + index * (width - left - 16).to_f / [ points.size - 1, 1 ].max } %>
+<% y = ->(value) { top + (high - value).to_f / (high - low) * (bottom - top) } %>
+<% line = points.each_with_index.map { |(_, value), index| "#{x.call(index).round(1)},#{y.call(value).round(1)}" }.join(" ") %>
+<% lowest_index = points.index { |(date, _)| lowest_date && date >= lowest_date } || values.index(values.min) %>
+<% months = points.each_with_index.select { |(date, _), index| index.zero? || points[index - 1].first.month != date.month }.map { |(date, _), index| [ date, index ] } %>
+<% shown_months = months.each_slice([ (months.size / 5.0).ceil, 1 ].max).map(&:first) %>
+<svg viewBox="0 0 <%= width %> <%= height + 18 %>" class="w-full h-auto privacy-sensitive" role="img" aria-label="<%= t("forecasts.show.chart_label") %>">
+  <% ticks.each do |tick| %>
+    <line x1="<%= left %>" x2="<%= width - 16 %>" y1="<%= y.call(tick).round(1) %>" y2="<%= y.call(tick).round(1) %>" class="stroke-current text-secondary" stroke-opacity="<%= tick.zero? ? 0.5 : 0.15 %>" stroke-width="1" />
+    <text x="<%= left - 8 %>" y="<%= (y.call(tick) + 4).round(1) %>" text-anchor="end" class="fill-current text-secondary font-figure" font-size="11"><%= forecast_chart_tick_label(tick) %></text>
+  <% end %>
+  <polygon points="<%= x.call(0).round(1) %>,<%= bottom %> <%= line %> <%= x.call(points.size - 1).round(1) %>,<%= bottom %>" class="fill-current text-success" fill-opacity="0.08" />
+  <polyline points="<%= line %>" fill="none" class="stroke-current text-success" stroke-width="2.5" stroke-linejoin="round" />
+  <% if lowest_index %>
+    <% lx, ly = x.call(lowest_index), y.call(values[lowest_index]) %>
+    <circle cx="<%= lx.round(1) %>" cy="<%= ly.round(1) %>" r="5" class="fill-current text-warning" />
+    <text x="<%= (lx + (lx > width * 0.7 ? -8 : 8)).round(1) %>" y="<%= (ly + 18).round(1) %>" text-anchor="<%= lx > width * 0.7 ? "end" : "start" %>" class="fill-current text-warning" font-size="11" font-weight="700"><%= t("forecasts.show.chart_lowest", date: l(points[lowest_index].first, format: "%-d %b")) %></text>
+  <% end %>
+  <% shown_months.each do |date, index| %>
+    <text x="<%= x.call(index).round(1) %>" y="<%= bottom + 22 %>" text-anchor="<%= index.zero? ? "start" : "middle" %>" class="fill-current text-secondary" font-size="11"><%= l(date, format: points.last.first.year == points.first.first.year ? "%b" : "%b %y") %></text>
+  <% end %>
+</svg>

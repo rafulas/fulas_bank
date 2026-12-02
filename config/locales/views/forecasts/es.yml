@@ -110,17 +110,33 @@ es:
     card_payoff_line: "Cancelación anticipada: %{name}"
     debt_plan_extra_line: "Amortización extra: %{name}"
     month:
+      spent_of: "gastado %{spent} de %{total}"
+      left_short: queda
+      see_all:
+        one: Ver la categoría
+        other: "Ver las %{count} categorías"
       title: "Gastos varios de %{month}"
       hint: "Lo que queda por gastar este mes en cada presupuesto o categoría. Pulsa una para cambiarlo: «No gastaré más», «Aún gastaré» o «Volver al cálculo»."
       left: "Queda %{amount}"
       breakdown: Ver cálculo
     show:
+      hero_scope: cuentas e inversiones
+      hero_change: en el periodo
+      cushion_row: "Colchón de %{cushion}"
+      cushion_breached_short: "%{account} se quedaría en %{balance}"
+      cushion_ok_short: "%{account} nunca baja de él"
+      never: Nunca
+      chart_title: Saldo previsto
+      chart_total_short: Total
+      chart_cash: Efectivo
+      chart_label: Saldo previsto día a día
+      chart_lowest: "más bajo · %{date}"
       accounts_fold: "Saldo por cuenta (%{count})"
       period_aria: Periodo
       scenarios: Escenarios
       stock_plans: Plan de acciones
       title: Forecast
-      subtitle: Saldo previsto de tus cuentas a partir de hoy, con los movimientos recurrentes, los puntuales que esperas y los gastos varios de cada mes. Puedes cambiar cualquier línea de la tabla.
+      subtitle: Cuánto tendrás, con recibos, previstos y gastos varios
       no_accounts_title: Sin cuentas para prever
       no_accounts_description: El forecast usa tus cuentas corrientes y tarjetas de crédito. Añade alguna para ver su saldo previsto.
       periods:
@@ -130,20 +146,20 @@ es:
         1y: 1 año
         2y: 2 años
         5y: 5 años
-      until: Hasta el
-      account: Cuenta
-      all_accounts: Todas las cuentas
-      variable: Gasto variable
-      variable_on: Incluir los gastos varios
-      main_account: Cuenta principal
-      cushion: Colchón mínimo
+      until: Hasta
+      account: Cuentas
+      all_accounts: Todas
+      variable: Gastos varios
+      variable_on: Sí
+      main_account: Principal
+      cushion: Colchón
       cushion_placeholder: "Ej. 1000"
       cushion_breached_title: "El %{date} bajarías de tu colchón de %{cushion}"
       cushion_breached: "Ese día %{account} se quedaría en %{balance}. Lo más bajo: %{lowest} el %{lowest_on}. Mira la tabla para ver qué lo provoca y si puedes mover algún pago."
       cushion_ok: "%{account} no baja de %{cushion} hasta el %{date}."
-      variable_off: Solo recurrentes y puntuales
+      variable_off: "No"
       today: Saldo hoy
-      on_date: Previsto el %{date}
+      on_date: "Previsto el %{date}"
       difference: Diferencia
       lowest: Punto más bajo
       lowest_on: el %{date}
@@ -152,6 +168,14 @@ es:
       chart_account: Saldo previsto de %{name}
       accounts_title: Por cuenta
     table:
+      cash_short: Efectivo
+      investment_short: Inversión
+      list_hint: Pulsa una línea para cambiarla o quitarla · debajo del importe, el saldo total tras ella
+      result: Resultado
+      starts_with: empieza con
+      balance_after: "saldo %{amount}"
+      edit_line: "Cambiar «%{name}»"
+      transfer_accounts: "%{from} → %{to}"
       how_to_read: Cómo leer la tabla
       loading: Cargando la tabla…
       breakdown: Ver cálculo

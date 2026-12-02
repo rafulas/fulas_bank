@@ -394,6 +394,28 @@ class Forecast
     measure(:grafica) { build_series(account) }
   end
 
+  # Fulas Bank: [[date, amount]] for the Forecast page's chart: one point a
+  # day (a week for long horizons), of `account`, or of the accounts that
+  # add up, or only those of one `group` ("cash", without the investments).
+  def chart_points(account: nil, group: nil)
+    flows
+    measure(:grafica) { build_chart_points(account, group) }
+  end
+
+  def build_chart_points(account, group)
+    dates.map do |date|
+      amount = if account
+        balance_of(account, date)
+      elsif group
+        accounts.select { |each| group_for(each) == group }.sum { |each| net_worth_amount(each, balance_of(each, date)) }
+      else
+        total_on(date).amount
+      end
+      [ date, amount.to_d ]
+    end
+  end
+  private :build_chart_points
+
   def build_series(account)
     values = dates.map do |date|
       value = account ? Money.new(balance_of(account, date), account.currency) : total_on(date)

@@ -9,7 +9,8 @@ class ForecastsControllerTest < ActionDispatch::IntegrationTest
     get forecast_url
 
     assert_response :success
-    assert_select "#forecast-chart[data-controller='time-series-chart']"
+    # Fulas Bank: the chart is drawn on the page, with its axis.
+    assert_select "#forecast-chart svg polyline"
   end
 
   test "Fulas Bank: this month's variable spending is on the page, in its own frame" do
@@ -46,7 +47,7 @@ class ForecastsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "999999999.0", @user.reload.preferences[Forecast::CUSHION_PREFERENCE]
     assert_select "input[name='cushion'][value='999999999']"
-    warning = I18n.t("forecasts.show.cushion_breached_title", locale: @user.locale.presence || I18n.default_locale)
+    warning = I18n.t("forecasts.show.cushion_breached_short", locale: @user.locale.presence || I18n.default_locale)
     assert_match ERB::Util.html_escape(warning.split(/%\{\w+\}/).max_by(&:size)), response.body
 
     get forecast_url(cushion: "")
@@ -137,7 +138,8 @@ class ForecastsControllerTest < ActionDispatch::IntegrationTest
     get ledger_forecast_url(account_id: accounts(:depository).id, period: "6m")
 
     assert_response :success
-    assert_select "turbo-frame#forecast_ledger table thead th", minimum: 4
+    # Fulas Bank: on the page, a list that fits an iPad (the full table is in «Ampliar»).
+    assert_select "turbo-frame#forecast_ledger #forecast-ledger-list"
     assert_match "Seguro vida", response.body
     assert_select "a[href*='#{edit_forecast_adjustment_path}'][href*='#{CGI.escape("recurring:#{series.id}")}']", minimum: 1
   end
