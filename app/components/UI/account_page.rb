@@ -42,6 +42,8 @@ class UI::AccountPage < ApplicationComponent
   end
 
   def subtitle
+    # Fulas Bank: a vehicle's type, year, plate and fuel under its name.
+    return helpers.vehicle_subtitle(account, with_fuel: true).presence if vehicle?
     return nil unless account.property?
 
     account.property.address
@@ -71,8 +73,10 @@ class UI::AccountPage < ApplicationComponent
     end
 
     # Fulas Bank: an investment account's statements tab only ever said
-    # «Faltante»; its money is in its movements and positions.
-    return base_tabs if investment?
+    # «Faltante»; its money is in its movements and positions. Neither has
+    # a vehicle's: its money is in its logbook. Both reach «Extractos» from
+    # the account menu, which opens it as a tab of its own.
+    return base_tabs if (investment? || vehicle?) && @active_tab.to_s != "statements"
 
     base_tabs + [ :statements ]
   end
@@ -82,6 +86,12 @@ class UI::AccountPage < ApplicationComponent
   # with less detail.
   def investment?
     account.accountable_type.in?(%w[Investment Crypto])
+  end
+
+  # Fulas Bank: a vehicle opens with its value, costs and figures instead
+  # of the account chart, which only drew its estimated value.
+  def vehicle?
+    account.accountable_type == "Vehicle"
   end
 
   def fx_coverage_start_date
@@ -124,6 +134,10 @@ class UI::AccountPage < ApplicationComponent
       # Fulas Bank: an investment's figures and chart sit above the tabs; its
       # «Resumen» is the positions and the movements.
       return safe_join([ render("investments/positions_summary", account: account), content_tag(:div, activity_feed.to_s, class: "mt-4") ]) if investment?
+      # Fulas Bank: a vehicle's money is in its logbook; its account
+      # movements were only the opening value. Its value is updated from
+      # the account menu.
+      return overview_content if vehicle?
 
       safe_join([ overview_content, content_tag(:div, activity_feed.to_s, class: "mt-4") ])
     when :refuels, :workshop, :running_costs

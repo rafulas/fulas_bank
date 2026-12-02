@@ -13,6 +13,10 @@
 
   <div class="space-y-2">
     <%= form.fields_for :accountable do |vehicle_form| %>
+      <%# Fulas Bank: car or motorbike, for its icon, words and maintenance. %>
+      <%= vehicle_form.select :subtype,
+                            Vehicle::SUBTYPES.keys.map { |key| [ t("vehicles.form.subtypes.#{key}"), key ] },
+                            { label: t("vehicles.form.subtype"), include_blank: !Vehicle::SUBTYPES.key?(account.accountable&.subtype.to_s) && account.persisted? } %>
       <div class="flex items-center gap-2">
         <%= vehicle_form.text_field :make,
                                   label: t("vehicles.form.make"),

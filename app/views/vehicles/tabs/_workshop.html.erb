@@ -4,20 +4,43 @@
 <% services = logbook.logs.select(&:service?).reverse %>
 
 <div class="space-y-4">
-  <div class="flex items-center justify-between gap-2">
+  <div class="flex flex-wrap items-center justify-between gap-2">
     <p class="text-sm text-secondary"><%= t(".hint") %></p>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <%= render DS::Link.new(text: t(".add_item"), variant: "outline", icon: "plus", href: new_vehicle_maintenance_item_path(account), frame: :modal) %>
       <%= render DS::Link.new(text: t(".add_service"), icon: "wrench", href: new_vehicle_log_path(account, kind: "service"), frame: :modal) %>
     </div>
   </div>
 
+  <%# Fulas Bank: the maintenance items, one line each (tap to edit, «Apuntar»
+      to record it done); the usual ones to add folded under them, open only
+      while there are none; then the history, one line per service. %>
+  <% if logbook.maintenance_statuses.any? %>
+    <section class="rounded-xl bg-container shadow-border-xs px-4 py-1" aria-label="<%= t(".items_title") %>">
+      <% logbook.maintenance_statuses.each do |item, status| %>
+        <div class="flex items-center justify-between gap-3 px-1 py-3 border-t border-divider first:border-t-0">
+          <div class="min-w-0">
+            <%= link_to item.name, edit_vehicle_maintenance_item_path(account, item), data: { turbo_frame: :modal }, class: "block truncate text-sm font-semibold text-primary hover:underline" %>
+            <p class="text-xs text-secondary"><%= maintenance_status_detail(status, vehicle) %></p>
+          </div>
+          <div class="flex shrink-0 items-center gap-3">
+            <%= maintenance_status_pill(status) %>
+            <%= render DS::Link.new(text: t(".record"), variant: :ghost, size: :sm, href: new_vehicle_log_path(account, kind: "service", maintenance_item_id: item.id), frame: :modal) %>
+          </div>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+
   <% missing_presets = vehicle_missing_presets(vehicle) %>
   <% if missing_presets.any? %>
-    <%= render DS::Card.new(class: "gap-3") do %>
-      <h3 class="text-sm font-medium text-primary"><%= t(".presets_title") %></h3>
-      <p class="text-sm text-secondary"><%= t(".presets_description") %></p>
-      <div class="flex flex-wrap gap-2">
+    <details class="group rounded-xl bg-container shadow-border-xs px-5 py-3" <%= "open" if logbook.maintenance_statuses.empty? %>>
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-primary">
+        <%= t(".presets_title") %>
+        <%= icon "chevron-down", size: "sm", class: "group-open:rotate-180" %>
+      </summary>
+      <p class="mt-2 text-sm text-secondary"><%= t(".presets_description") %></p>
+      <div class="mt-3 flex flex-wrap gap-2">
         <% missing_presets.each do |preset| %>
           <%= render DS::Link.new(
             text: t("vehicles.maintenance_items.presets.#{preset[:key]}"),
@@ -29,29 +52,16 @@
           ) %>
         <% end %>
       </div>
-    <% end %>
-  <% end %>
-
-  <% if logbook.maintenance_statuses.any? %>
-    <%= render DS::Table.new(rows: logbook.maintenance_statuses, label: t(".items_title")) do |table| %>
-      <% table.with_column(t(".item")) { |(item, _status)| link_to item.name, edit_vehicle_maintenance_item_path(account, item), data: { turbo_frame: :modal }, class: "text-primary hover:underline" } %>
-      <% table.with_column(t(".status")) { |(_item, status)| maintenance_status_pill(status) } %>
-      <% table.with_column(t(".next")) { |(_item, status)| maintenance_status_detail(status, vehicle) } %>
-      <% table.with_column(t(".action"), align: :right) do |(item, _status)| %>
-        <%= link_to t(".record"), new_vehicle_log_path(account, kind: "service", maintenance_item_id: item.id), data: { turbo_frame: :modal }, class: "text-secondary hover:underline" %>
-      <% end %>
-    <% end %>
+    </details>
   <% end %>
 
   <% if services.any? %>
-    <h3 class="text-sm font-medium text-primary"><%= t(".history") %></h3>
-    <%= render DS::Table.new(rows: services, label: t(".history")) do |table| %>
-      <% table.with_column(t(".date")) { |log| link_to format_date(log.date), edit_vehicle_log_path(account, log), data: { turbo_frame: :modal }, class: "text-primary hover:underline" } %>
-      <% table.with_column(t(".service")) { |log| vehicle_log_title(log) } %>
-      <% table.with_column(t(".odometer"), numeric: true) { |log| vehicle_distance(log.odometer, vehicle).to_s } %>
-      <% table.with_column(t(".amount"), numeric: true, class: "privacy-sensitive") { |log| format_money(log.amount_money) } %>
-      <% table.with_column(t(".bank")) { |log| render "vehicles/logs/bank_link", account: account, log: log } %>
-      <% table.with_column(t("vehicles.logs.detail_link.column"), align: :right) { |log| render "vehicles/logs/detail_link", account: account, log: log } %>
-    <% end %>
+    <h3 class="text-base font-semibold text-primary"><%= t(".history") %></h3>
+    <div id="<%= dom_id(account, :services_list) %>" class="rounded-xl bg-container shadow-border-xs px-4 py-1" role="list" aria-label="<%= t(".history") %>">
+      <% services.each do |log| %>
+        <%= render "vehicles/logs/row", account: account, log: log,
+              title: vehicle_log_title(log), subtitle: [ l(log.date, format: "%-d %b %Y"), vehicle_distance(log.odometer, vehicle) ].compact.join(" · ") %>
+      <% end %>
+    </div>
   <% end %>
 </div>

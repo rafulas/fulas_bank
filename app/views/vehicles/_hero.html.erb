@@ -1,0 +1,65 @@
+<%# locals: (account:, logbook:) %>
+<%# Fulas Bank: the top of a vehicle, as its mockup and like an investment
+    account: the estimated value and what it was bought for; beside them
+    the total cost, the cost per km and this year's spending; under them
+    the kilometres, consumption and last refuel. Without a purchase price
+    the total cost would not mean anything, so it asks for one instead. %>
+<% vehicle = account.vehicle %>
+<% priced = vehicle.purchase_price_recorded? %>
+<% figure = "font-figure tabular-nums text-lg font-semibold leading-tight whitespace-nowrap" %>
+<% figure_title = "text-xs font-bold uppercase tracking-wider text-secondary" %>
+<section class="rounded-xl bg-container shadow-border-xs border-t-4 border-t-brand px-5 pt-5 pb-4" aria-labelledby="<%= dom_id(account, :value_title) %>">
+  <div class="flex flex-wrap items-center justify-between gap-6">
+    <div class="space-y-1.5 min-w-0">
+      <h2 id="<%= dom_id(account, :value_title) %>" class="<%= figure_title %>"><%= t(".value_today") %></h2>
+      <p class="font-figure tabular-nums text-4xl lg:text-5xl font-semibold leading-tight text-primary whitespace-nowrap privacy-sensitive"><%= format_money(account.balance_money) %></p>
+      <p class="text-sm text-secondary">
+        <% if priced %>
+          <%= t(".bought_for_html", amount: tag.span(format_money(vehicle.purchase_cost), class: "font-figure tabular-nums privacy-sensitive"), date: (vehicle.purchase_date ? l(vehicle.purchase_date, format: "%d/%m/%Y") : "—")) %>
+        <% else %>
+          <%= t(".no_purchase_price_short") %>
+        <% end %>
+      </p>
+    </div>
+    <div class="flex-1 min-w-64 max-w-md">
+      <% if priced %>
+        <%= render "pages/dashboard/line", title: t(".total_cost"),
+              subtitle: t(".total_cost_breakdown", depreciation: format_money(vehicle.depreciation, precision: 0), spent: format_money(logbook.total_spent, precision: 0)),
+              amount: format_money(logbook.total_cost) %>
+      <% end %>
+      <%= render "pages/dashboard/line", title: t(".cost_per_distance", unit: vehicle.mileage_unit), subtitle: t(".cost_per_distance_note"),
+            amount: (logbook.cost_per_km ? format_money(logbook.cost_per_km, precision: 3) : "—") %>
+      <%= render "pages/dashboard/line", title: t(".spent_this_year", year: logbook.as_of.year),
+            subtitle: t(".spent_total", amount: format_money(logbook.total_spent, precision: 0)), amount: format_money(logbook.year_total) %>
+    </div>
+  </div>
+
+  <dl class="mt-3 grid grid-cols-3 gap-x-5">
+    <div class="py-3 border-t border-divider">
+      <dt class="<%= figure_title %>"><%= t(".mileage") %></dt>
+      <dd class="<%= figure %> text-primary mt-1"><%= vehicle_distance(logbook.odometer, vehicle) || "—" %></dd>
+    </div>
+    <div class="py-3 border-t border-divider">
+      <dt class="<%= figure_title %>"><%= t(".consumption") %></dt>
+      <dd class="<%= figure %> text-success mt-1"><%= vehicle_consumption(logbook.average_consumption, vehicle) || "—" %></dd>
+    </div>
+    <div class="py-3 border-t border-divider">
+      <dt class="<%= figure_title %>"><%= t(".last_refuel") %></dt>
+      <% if (refuel = logbook.last_refuel) %>
+        <dd class="<%= figure %> text-primary mt-1"><%= l(refuel.date, format: "%-d %b") %></dd>
+        <dd class="font-figure tabular-nums text-xs text-secondary privacy-sensitive">
+          <%= [ (number_with_precision(refuel.quantity, precision: 1) + " " + vehicle.energy_unit if refuel.quantity), format_money(refuel.amount_money) ].compact.join(" · ") %>
+        </dd>
+      <% else %>
+        <dd class="<%= figure %> text-primary mt-1">—</dd>
+      <% end %>
+    </div>
+  </dl>
+
+  <% unless priced %>
+    <div class="mt-1 rounded-lg bg-warning/10 px-3 py-2.5 text-sm text-warning">
+      <%= t(".no_purchase_price") %>
+      <%= link_to t(".add_purchase_price"), edit_vehicle_path(account), data: { turbo_frame: :modal }, class: "font-semibold underline" %>
+    </div>
+  <% end %>
+</section>

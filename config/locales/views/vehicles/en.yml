@@ -1,9 +1,20 @@
 ---
 en:
   vehicles:
+    subtypes:
+      car:
+        short: Car
+        long: Car
+      motorcycle:
+        short: Motorbike
+        long: Motorbike
     edit:
       edit: Edit %{account}
     form:
+      subtype: Type
+      subtypes:
+        car: Car
+        motorcycle: Motorbike
       create: "Add vehicle"
       name_label: "Name"
       name_placeholder: "Family car, motorbike…"
@@ -38,6 +49,21 @@ en:
       trend: Trend
       unknown: Unknown
       year: Year
+    hero:
+      value_today: Estimated value today
+      bought_for_html: "bought for %{amount} on %{date}"
+      no_purchase_price_short: No purchase price
+      total_cost: Total cost
+      total_cost_breakdown: "%{depreciation} lost value + %{spent} spent"
+      cost_per_distance: "Cost per %{unit}"
+      cost_per_distance_note: Spending between the recorded readings
+      spent_this_year: "Spent in %{year}"
+      spent_total: "Total since purchase: %{amount}"
+      mileage: Mileage
+      consumption: Average consumption
+      last_refuel: Last refuel
+      no_purchase_price: Without a purchase price the total cost can't be worked out.
+      add_purchase_price: Add it in Edit details
     tabs:
       consumption_chart:
         distance: Distance
@@ -51,6 +77,10 @@ en:
         hint: One point per full tank. Hover or tap the chart to see the details.
       vehicle_sheet:
         title: Vehicle sheet
+        title_motorbike: Motorbike sheet
+        purchase_price: Purchase price
+        purchase_price_missing: Not set
+        purchase_paid: Paid for the purchase
         edit: Edit
         license_plate: Licence plate
         fuel_type: Fuel

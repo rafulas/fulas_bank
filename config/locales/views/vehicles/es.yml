@@ -1,9 +1,20 @@
 ---
 es:
   vehicles:
+    subtypes:
+      car:
+        short: Coche
+        long: Coche
+      motorcycle:
+        short: Moto
+        long: Moto
     edit:
       edit: Editar %{account}
     form:
+      subtype: Tipo
+      subtypes:
+        car: Coche
+        motorcycle: Moto
       create: "Añadir vehículo"
       name_label: "Nombre"
       name_placeholder: "Cupra Ateca, BMW R nineT…"
@@ -38,6 +49,21 @@ es:
       trend: Tendencia
       unknown: Desconocido
       year: Año
+    hero:
+      value_today: Valor estimado hoy
+      bought_for_html: "comprado por %{amount} el %{date}"
+      no_purchase_price_short: Sin precio de compra
+      total_cost: Coste total
+      total_cost_breakdown: "%{depreciation} de pérdida de valor + %{spent} de gastos"
+      cost_per_distance: "Coste por %{unit}"
+      cost_per_distance_note: Gastos entre los km apuntados
+      spent_this_year: "Gastado en %{year}"
+      spent_total: "Total desde la compra: %{amount}"
+      mileage: Kilómetros
+      consumption: Consumo medio
+      last_refuel: Último repostaje
+      no_purchase_price: Sin precio de compra no se calcula el coste total.
+      add_purchase_price: Ponlo en Editar ficha
     tabs:
       consumption_chart:
         distance: Recorrido
@@ -51,6 +77,10 @@ es:
         hint: Un punto por cada depósito lleno. Pasa el ratón o pulsa sobre el gráfico para ver el detalle.
       vehicle_sheet:
         title: Ficha del coche
+        title_motorbike: Ficha de la moto
+        purchase_price: Precio de compra
+        purchase_price_missing: Sin poner
+        purchase_paid: Pagado de la compra
         edit: Editar
         license_plate: Matrícula
         fuel_type: Combustible

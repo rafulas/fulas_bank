@@ -6,6 +6,14 @@ class Vehicle < ApplicationRecord
   MILE_COUNTRIES = %w[US GB LR MM].freeze
   FUEL_TYPES = %w[gasoline diesel hybrid electric lpg].freeze
 
+  # Fulas Bank: a car or a motorbike (the same words as Insurance::KINDS).
+  # It picks the icon, the words («Ficha de la moto») and the maintenance
+  # suggested.
+  SUBTYPES = {
+    "car" => { short: "Car", long: "Car" },
+    "motorcycle" => { short: "Motorbike", long: "Motorbike" }
+  }.freeze
+
   attribute :mileage_unit, :string, default: -> {
     country = RegionalDefaults.country
     country.present? && MILE_COUNTRIES.exclude?(country) ? "km" : "mi"
@@ -18,6 +26,15 @@ class Vehicle < ApplicationRecord
   validates :purchase_price, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
 
   normalizes :license_plate, with: ->(value) { value.strip.upcase.presence }
+
+  # Without a type chosen, a vehicle insured with a motorbike policy is one.
+  # (The API still takes any subtype, such as «sedan»; only these two are
+  # offered in the form.)
+  def motorbike?
+    return subtype == "motorcycle" if subtype.present?
+
+    account.present? && account.insurances.any? { |insurance| insurance.kind == "motorcycle" }
+  end
 
   def logbook(as_of: Date.current)
     Vehicle::Logbook.new(self, as_of: as_of)

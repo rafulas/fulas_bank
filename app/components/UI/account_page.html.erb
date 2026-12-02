@@ -6,6 +6,8 @@
 
     <% if investment? %>
       <%= overview_content %>
+    <% elsif vehicle? %>
+      <%= render "vehicles/hero", account: account, logbook: vehicle_logbook %>
     <% else %>
       <%= render UI::Account::Chart.new(account: account, period: chart_period, view: chart_view, loan_chart: loan_chart) %>
     <% end %>

@@ -135,6 +135,8 @@ en:
       header:
         complete_setup: Complete setup
       menu:
+        update_value: Update value
+        import_roadtrip: Import from RoadTrip
         confirm_accept: Delete "%{name}"
         confirm_body_html: "<p>By deleting this account, you will erase its value
           history, affecting various aspects of your overall account. This action

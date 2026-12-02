@@ -1,15 +1,18 @@
-<% content_for :page_header do %>
-  <div class="space-y-1 mb-6">
-    <h1 class="text-xl lg:text-3xl font-medium text-primary"><%= t(".title") %></h1>
-    <p class="text-sm lg:text-base text-secondary"><%= t(".subtitle") %></p>
-  </div>
-<% end %>
-
+<%# Fulas Bank: «Añadir vehículo» beside the title; each card opens its
+    vehicle, with its icon (car or motorbike) and its four figures in a row. %>
 <div class="max-w-3xl space-y-4 pb-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-2xl lg:text-3xl font-semibold text-primary"><%= t(".title") %></h1>
+      <p class="text-sm text-secondary"><%= t(".subtitle") %></p>
+    </div>
+    <%= render DS::Link.new(text: t(".add"), icon: "plus", variant: :outline, href: new_vehicle_path, frame: :modal) %>
+  </div>
+
   <% if @vehicles.empty? %>
     <%= render DS::EmptyState.new(icon: "car", title: t(".empty_title"), description: t(".empty_description")) %>
   <% else %>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <div class="grid grid-cols-1 gap-3">
       <% @vehicles.each do |account| %>
         <% vehicle = account.vehicle %>
         <% logbook = vehicle.logbook %>
@@ -18,10 +21,10 @@
         <div id="<%= dom_id(account, :roadtrip) %>" class="rounded-xl bg-container shadow-border-xs border-t-4 border-t-brand p-5 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <%= link_to account_path(account), class: "flex items-center gap-3 min-w-0 hover:underline" do %>
-              <%= render DS::FilledIcon.new(icon: vehicle.fuel_type == "electric" ? "zap" : "car", hex_color: Vehicle.color, size: "md") %>
+              <%= render DS::FilledIcon.new(icon: vehicle_icon(vehicle), hex_color: Vehicle.color, size: "md") %>
               <div class="min-w-0">
                 <p class="truncate font-display text-lg font-semibold text-primary"><%= account.name %></p>
-                <p class="truncate text-xs text-secondary"><%= [ [ vehicle.make, vehicle.model ].compact.join(" ").presence, vehicle.year, vehicle.license_plate ].compact.join(" · ") %></p>
+                <p class="truncate text-xs text-secondary"><%= vehicle_subtitle(account) %></p>
               </div>
             <% end %>
             <% if logbook.maintenance_alerts.any? %>
@@ -29,22 +32,22 @@
             <% end %>
           </div>
 
-          <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+          <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3 text-xs">
             <div>
               <dt class="font-semibold uppercase tracking-wider text-secondary"><%= t(".mileage") %></dt>
-              <dd class="font-amount text-base font-semibold text-primary whitespace-nowrap"><%= vehicle_distance(logbook.odometer, vehicle) || "—" %></dd>
+              <dd class="font-figure tabular-nums text-base font-semibold text-primary whitespace-nowrap"><%= vehicle_distance(logbook.odometer, vehicle) || "—" %></dd>
             </div>
             <div>
               <dt class="font-semibold uppercase tracking-wider text-secondary"><%= t(".consumption") %></dt>
-              <dd class="font-amount text-base font-semibold text-brand whitespace-nowrap"><%= vehicle_consumption(logbook.average_consumption, vehicle) || "—" %></dd>
+              <dd class="font-figure tabular-nums text-base font-semibold text-brand whitespace-nowrap"><%= vehicle_consumption(logbook.average_consumption, vehicle) || "—" %></dd>
             </div>
             <div>
               <dt class="font-semibold uppercase tracking-wider text-secondary"><%= t(".spent_this_year", year: logbook.as_of.year) %></dt>
-              <dd class="text-base text-primary whitespace-nowrap privacy-sensitive font-amount font-semibold"><%= format_money(logbook.year_total) %></dd>
+              <dd class="font-figure tabular-nums text-base font-semibold text-primary whitespace-nowrap privacy-sensitive"><%= format_money(logbook.year_total) %></dd>
             </div>
             <div>
               <dt class="font-semibold uppercase tracking-wider text-secondary"><%= t(".last_refuel") %></dt>
-              <dd class="font-amount text-base font-semibold text-primary whitespace-nowrap"><%= (refuel = logbook.last_refuel) ? l(refuel.date, format: "%d/%m/%Y") : "—" %></dd>
+              <dd class="font-figure tabular-nums text-base font-semibold text-primary whitespace-nowrap"><%= (refuel = logbook.last_refuel) ? l(refuel.date, format: "%-d %b") : "—" %></dd>
             </div>
           </dl>
 
@@ -69,7 +72,7 @@
 
     <%# Fulas Bank: what each vehicle cost this year, by kind of log. %>
     <%= render DS::Card.new(id: "roadtrip_spending", class: "gap-4") do %>
-      <h3 class="text-sm font-medium text-primary"><%= t(".spending_title", year: Date.current.year) %></h3>
+      <h2 class="text-base font-semibold text-primary"><%= t(".spending_title", year: Date.current.year) %></h2>
       <% @vehicles.each do |account| %>
         <% logbook = account.vehicle.logbook %>
         <% totals = logbook.year_totals %>
@@ -77,7 +80,7 @@
         <div class="space-y-2">
           <div class="flex justify-between gap-3 text-sm">
             <span class="truncate text-primary"><%= account.name %></span>
-            <span class="shrink-0 font-amount font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= format_money(total) %></span>
+            <span class="shrink-0 font-figure tabular-nums font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= format_money(total) %></span>
           </div>
           <% if total.amount.positive? %>
             <div class="flex h-2 gap-0.5 rounded-full overflow-hidden bg-surface-inset" role="img" aria-label="<%= t(".spending_label", name: account.name) %>">
@@ -101,5 +104,4 @@
     <% end %>
   <% end %>
 
-  <%= render DS::Link.new(text: t(".add"), icon: "plus", variant: :outline, href: new_vehicle_path, frame: :modal) %>
 </div>

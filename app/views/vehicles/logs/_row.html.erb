@@ -1,0 +1,36 @@
+<%# locals: (account:, log:, title:, subtitle: nil, detail: nil) %>
+<%# Fulas Bank: one logbook entry as a line, like the Forecast list: what and
+    when on the left; the amount and its detail on the right; whether it is
+    linked to its bank charge; tapping it opens it (to edit, link it or see
+    its attachments). %>
+<%= link_to edit_vehicle_log_path(account, log),
+      data: { turbo_frame: :modal },
+      class: "flex items-center justify-between gap-3 px-1 py-3 border-t border-divider first:border-t-0 hover:bg-container-hover rounded-lg" do %>
+  <div class="min-w-0">
+    <p class="truncate text-sm font-semibold text-primary"><%= title %></p>
+    <% if subtitle.present? %>
+      <p class="truncate font-figure tabular-nums text-xs text-secondary"><%= subtitle %></p>
+    <% end %>
+  </div>
+  <div class="flex shrink-0 items-center gap-3">
+    <div class="text-right">
+      <p class="font-figure tabular-nums text-sm font-semibold text-primary whitespace-nowrap privacy-sensitive"><%= format_money(log.amount_money) %></p>
+      <% if detail.present? %>
+        <p class="font-figure tabular-nums text-xs text-secondary whitespace-nowrap privacy-sensitive"><%= detail %></p>
+      <% end %>
+    </div>
+    <span class="inline-flex w-10 items-center justify-end gap-1">
+      <% if log.attachments.attached? %>
+        <span title="<%= t("vehicles.logs.detail_link.attachments", count: log.attachments.size) %>"><%= icon "paperclip", size: "xs" %></span>
+      <% end %>
+      <% if log.entry && log.suggested? %>
+        <span class="text-warning" title="<%= t("vehicles.logs.bank_link.suggested_hint", name: log.entry.name) %>"><%= icon "sparkles", size: "sm", color: "current" %></span>
+      <% elsif log.entry %>
+        <span class="text-success" title="<%= t("vehicles.logs.bank_link.linked") %> · <%= log.entry.account.name %>"><%= icon "link", size: "sm", color: "current" %></span>
+      <% else %>
+        <span class="text-warning" title="<%= t("vehicles.logs.bank_link.link") %>"><%= icon "triangle-alert", size: "sm", color: "current" %></span>
+      <% end %>
+    </span>
+    <%= icon "chevron-right", size: "sm" %>
+  </div>
+<% end %>

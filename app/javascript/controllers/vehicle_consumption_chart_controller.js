@@ -60,7 +60,8 @@ export default class extends Controller {
       const active =
         button.dataset.vehicleConsumptionChartMonthsParam === this.monthsValue;
       button.setAttribute("aria-pressed", active ? "true" : "false");
-      button.classList.toggle("bg-surface-inset", active);
+      button.classList.toggle("bg-container", active);
+      button.classList.toggle("shadow-border-xs", active);
     });
     this._draw();
   }
@@ -93,12 +94,12 @@ export default class extends Controller {
 
     const isDark =
       document.documentElement.getAttribute("data-theme") === "dark";
-    const lineColor = isDark ? "#ffffff" : "#171717";
+    const lineColor = isDark ? "#5eead4" : "#0d9488";
     const mutedColor = isDark ? "#a3a3a3" : "#737373";
     const gridColor = isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.08)";
     const averageColor = isDark ? "#60a5fa" : "#2563eb";
 
-    const margin = { top: 12, right: 12, bottom: 28, left: 40 };
+    const margin = { top: 12, right: 32, bottom: 28, left: 40 };
     const innerWidth = width - margin.left - margin.right;
     const innerHeight = height - margin.top - margin.bottom;
 
@@ -206,19 +207,21 @@ export default class extends Controller {
         .attr("stroke-dasharray", "4 4");
       svg
         .append("text")
-        .attr("x", margin.left + innerWidth)
-        .attr("y", y(average) - 6)
-        .attr("text-anchor", "end")
+        .attr("x", margin.left + innerWidth + 4)
+        .attr("y", y(average) + 4)
+        .attr("text-anchor", "start")
         .attr("font-size", 11)
         .attr("fill", averageColor)
-        .text(`${this.averageLabelValue} ${this.dataValue.average_label}`);
+        .text(this.dataValue.average_short);
     }
 
     const line = d3
       .line()
       .x((point) => x(point.date))
       .y((point) => y(point.value))
-      .curve(d3.curveMonotoneX);
+      // Fulas Bank: straight lines between full tanks. A curve made up
+      // a dip between two refuels months apart.
+      .curve(d3.curveLinear);
 
     svg
       .append("path")
