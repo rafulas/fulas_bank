@@ -60,6 +60,9 @@ class PagesController < ApplicationController
     @cashflow_sankey_data = build_cashflow_sankey_data(net_totals, income_totals, expense_totals, family_currency)
     # Fulas Bank: FlowVista's "free cash" card at the top of Inicio.
     @free_cash = build_free_cash(income_statement, income_totals, expense_totals, family_currency)
+    # Fulas Bank: «Libre en este periodo» always looks at this pay period
+    # (payday to payday), whatever period the picker shows.
+    @payday_free_cash = build_payday_free_cash(income_statement, family_currency)
     @cash_cushion = CashCushion.new(Current.family, user: Current.user)
     @savings_flow = SavingsFlow.new(Current.family, user: Current.user, period: @period, income: @free_cash.income)
     # Fulas Bank: a loan taken out of the pay books its instalment by itself.
@@ -163,6 +166,20 @@ class PagesController < ApplicationController
         expense: Money.new(expense_totals.total, currency),
         period: @period,
         previous_expense: previous_expense
+      )
+    end
+
+    def build_payday_free_cash(income_statement, currency)
+      period = Period.current_month_for(Current.family)
+      previous = Period.last_month_for(Current.family)
+      comparison = FreeCash.comparison_period(period)
+
+      FreeCash.new(
+        income: Money.new(income_statement.income_totals(period: period).total, currency),
+        expense: Money.new(income_statement.expense_totals(period: period).total, currency),
+        period: period,
+        previous_expense: comparison && Money.new(income_statement.expense_totals(period: comparison).total, currency),
+        previous_income: Money.new(income_statement.income_totals(period: previous).total, currency)
       )
     end
 
@@ -517,13 +534,15 @@ class PagesController < ApplicationController
     end
 
     def spending_trend_month_param
-      current_month = Date.current.beginning_of_month
-      month = Date.strptime(params[:spending_month], "%Y-%m-%d").beginning_of_month
+      custom = Current.family.uses_custom_month_start?
+      today = custom ? Date.current : Date.current.beginning_of_month
+      date = Date.strptime(params[:spending_month], "%Y-%m-%d")
+      date = date.beginning_of_month unless custom
       # Same clamp as money_flow: a future month's period would end before it
       # starts once capped at Date.current, which Period.custom rejects.
-      month > current_month ? current_month : month
+      date > today ? today : date
     rescue ArgumentError, TypeError
-      current_month
+      today
     end
 
     # Cumulative daily spending for the selected month (capped at today while
@@ -532,12 +551,14 @@ class PagesController < ApplicationController
     # same number of elapsed days; only the chart draws the previous month out
     # to its final day.
     def build_spending_trend_data(income_statement, selected_month)
-      month_start = selected_month.beginning_of_month
-      month_end = month_start.end_of_month
+      # Fulas Bank: a family paid on another day than the 1st compares pay
+      # periods (19 nov – 18 dic against 19 oct – 18 nov), as the rest of
+      # Inicio does.
+      month_start, month_end = spending_trend_bounds(selected_month)
       current_period = Period.custom(start_date: month_start, end_date: [ month_end, Date.current ].min)
 
-      previous_month_start = (month_start - 1.month).beginning_of_month
-      previous_period = Period.custom(start_date: previous_month_start, end_date: previous_month_start.end_of_month)
+      previous_month_start, previous_month_end = spending_trend_bounds(month_start - 1)
+      previous_period = Period.custom(start_date: previous_month_start, end_date: previous_month_end)
 
       current_daily = income_statement.daily_expense_series(period: current_period).index_by(&:date)
       previous_daily = income_statement.daily_expense_series(period: previous_period).index_by(&:date)
@@ -547,14 +568,14 @@ class PagesController < ApplicationController
       # still ends at the full-month total without the axis rolling into
       # previous-month dates (e.g. a September view ends at "Sep 30", not
       # "Aug 31").
-      axis_days = month_end.day
+      axis_days = (month_end - month_start).to_i + 1
 
       current_series = cumulative_spending_series(current_period, current_daily)
       previous_header_series = cumulative_spending_series(previous_period, previous_daily)
       previous_series = fold_extra_days(previous_header_series, axis_days)
 
       current_total = current_series.last&.fetch(:value) || 0
-      comparison_days = if month_start == Date.current.beginning_of_month
+      comparison_days = if (month_start..month_end).cover?(Date.current)
         [ current_series.size, previous_header_series.size ].min
       else
         previous_header_series.size
@@ -569,33 +590,44 @@ class PagesController < ApplicationController
         current_period: current_period,
         previous_period: previous_period,
         days: axis_days,
-        current_days: month_end.day,
+        current_days: axis_days,
         axis_labels: spending_trend_axis_labels(month_start, axis_days),
         current: current_series,
         previous: previous_series,
         current_total: Money.new(current_total, currency),
         previous_total: Money.new(previous_total, currency),
         delta: Money.new(current_total - previous_total, currency),
-        previous_label: I18n.l(previous_month_start, format: :month_year).capitalize,
-        previous_comparison_day: previous_comparison_day,
-        date_range_short: spending_trend_compact_date_range(current_period)
+        previous_label: spending_trend_label(previous_month_start, previous_month_end),
+        label: spending_trend_label(month_start, month_end),
+        choices: spending_trend_choices,
+        previous_comparison_day: previous_comparison_day
       }
     end
 
-    # Compact range for narrow viewports ("Sep 01 - 6, 2026"). The period
-    # never spans months, so the end date only needs its day.
-    def spending_trend_compact_date_range(period)
-      date_range = period.date_range
+    # [first day, last day] of the month (or pay period) `date` falls in.
+    def spending_trend_bounds(date)
+      family = Current.family
+      return [ date.beginning_of_month, date.end_of_month ] unless family.uses_custom_month_start?
 
-      if date_range.begin == date_range.end
-        t("pages.dashboard.spending_trend.date_range_short_single",
-          date: I18n.l(date_range.begin, format: :short),
-          year: date_range.end.year)
+      start_date = family.custom_month_start_for(date)
+      [ start_date, family.custom_month_end_for(start_date) ]
+    end
+
+    def spending_trend_label(start_date, end_date)
+      if Current.family.uses_custom_month_start?
+        "#{I18n.l(start_date, format: "%-d %b")} – #{I18n.l(end_date, format: "%-d %b")}"
       else
-        t("pages.dashboard.spending_trend.date_range_short",
-          start_date: I18n.l(date_range.begin, format: :short),
-          end_day: date_range.end.day,
-          year: date_range.end.year)
+        I18n.l(start_date, format: :month_year).capitalize
+      end
+    end
+
+    # The twelve months (or pay periods) the picker offers, the latest first,
+    # as [first day, label].
+    def spending_trend_choices
+      latest = spending_trend_bounds(Date.current).first
+      (0..11).map do |index|
+        start_date, end_date = spending_trend_bounds(latest << index)
+        [ start_date, spending_trend_label(start_date, end_date) ]
       end
     end
 

@@ -1,0 +1,35 @@
+<%# locals: (panel:) %>
+<%# Fulas Bank: «Gasto de los últimos 7 días», as in Inicio's mockup: one
+    bar a day, stacked by main category, and the categories under it. %>
+<% days = panel.last_days %>
+<% max = days.map(&:total).max.to_d %>
+<section class="min-w-0 rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="home-last-days-title">
+  <div class="flex items-center justify-between gap-3 mb-3">
+    <h2 id="home-last-days-title" class="text-base font-semibold text-primary"><%= t("pages.dashboard.home.last_days.title") %></h2>
+    <span class="font-figure tabular-nums text-base font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= format_money(Money.new(panel.last_days_total, panel.currency)) %></span>
+  </div>
+  <div class="grid grid-cols-7 gap-1 items-end h-36" role="img" aria-label="<%= t("pages.dashboard.home.last_days.title") %>">
+    <% days.each do |day| %>
+      <div class="flex flex-col items-center justify-end h-full gap-1 min-w-0">
+        <% if day.total.positive? %>
+          <div class="w-5 flex flex-col-reverse gap-0.5 privacy-sensitive" style="height: <%= (day.total / max * 100).round(1) %>%" title="<%= transactions_panel_day_title(day, panel.currency) %>">
+            <% day.segments.each do |segment| %>
+              <div class="rounded-sm" style="height: <%= (segment.amount / day.total * 100).round(2) %>%; background-color: <%= segment.color %>"></div>
+            <% end %>
+          </div>
+        <% end %>
+        <span class="<%= class_names("text-xs whitespace-nowrap", day.date == Date.current ? "text-primary font-semibold" : "text-secondary") %>">
+          <%= day.date == Date.current ? t("pages.dashboard.home.last_days.today") : l(day.date, format: "%a %-d") %>
+        </span>
+      </div>
+    <% end %>
+  </div>
+  <% legend = panel.last_days_legend.first(6) %>
+  <% if legend.any? %>
+    <ul class="flex flex-wrap gap-x-3 gap-y-1 mt-3 text-xs text-secondary">
+      <% legend.each do |segment| %>
+        <li class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm" style="background-color: <%= segment.color %>" aria-hidden="true"></span><%= segment.name %></li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

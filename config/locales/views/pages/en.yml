@@ -38,19 +38,59 @@ en:
       heading: Terms of Service
       placeholder: Terms of service content will be displayed here.
     dashboard:
+      home:
+        greeting:
+          morning: Good morning
+          afternoon: Good afternoon
+          evening: Good evening
+        date_format: "%A, %B %-d"
+        closes_in:
+          one: the period closes tomorrow
+          other: "the period closes in %{count} days"
+        closes_today: the period closes today
+        updated_today: Updated today
+        updated_on: "Last movement on %{date}"
+        total: Total
+        accounts:
+          one: 1 account
+          other: "%{count} accounts"
+        no_accounts: Choose the accounts to show here.
+        last_days:
+          title: Spending in the last 7 days
+          today: today
+        today: Today
+        overdue: "Overdue since %{date}"
+        in_days:
+          one: "Tomorrow · %{date}"
+          other: "In %{count} days · %{date}"
+        to_review:
+          title: To review
+          count:
+            one: 1 notice
+            other: "%{count} notices"
+          duplicate: "Possible double charge: %{name}"
+          duplicate_detail: "Two payments of %{amount} in %{account}, on %{first} and %{second}"
+          review: Review
+          price_rise: "Went up: %{name}"
+          seen: Seen
+        enlarge: Enlarge
       card_statements:
-        title: Next statements
-        pending: "%{month} statement: %{amount}, charged on %{date}"
-        current: "Open statement: %{amount} so far, closes on %{closes}, charged on %{date}"
-        current_after: "Then the open one: %{amount} so far (closes on %{closes}, charged on %{date})"
-        installments:
-          one: "Instalment: %{amount} on %{dates}"
-          other: "Instalments: %{amount} (%{count} charges, on %{dates})"
-        deferred:
-          one: "Still deferred: %{amount} from 1 purchase"
-          other: "Still deferred: %{amount} from %{count} purchases"
+        title: Upcoming statements
+        charged_on: "charged on %{date}"
+        statement_of: "%{month} statement"
+        closed_pending: Closed, waiting to be charged
+        installments_title: Instalments
+        installments_detail:
+          one: "1 charge, on %{dates}"
+          other: "%{count} charges, on %{dates}"
+        current_title: Open statement
+        current_detail: "Closes on %{closes} · charged on %{date}"
+        deferred_title: Still deferred
+        deferred_detail:
+          one: From 1 purchase, in the coming months
+          other: "From %{count} purchases, in the coming months"
+        note: The total adds what is charged next; the grey lines come later.
         and: " and "
-        not_configured: Set the card's closing and payment days to see its statement.
       month_close:
         title: "%{month} close"
         subtitle:
@@ -77,6 +117,8 @@ en:
         done: Done
         all: See all deadlines
       quick_actions:
+        add: Add
+        account: New account
         aria_label: Quick actions
         expense: Expense
         income: Income
@@ -87,6 +129,17 @@ en:
           one: Categorize 1
           other: "Categorize %{count}"
       free_cash:
+        days_left:
+          one: 1 day left
+          other: "%{count} days left"
+        income_same: Same as the period before
+        income_more: "%{amount} more than the period before"
+        income_less: "%{amount} less than the period before"
+        expense_before: "By now last period: %{amount}"
+        spent_vs_days: "%{percent} spent · %{elapsed} of %{total} days gone (%{days_percent})"
+        average: "Average %{amount}/day"
+        on_pace: on track
+        over_pace: ahead of pace
         title: Free cash this period
         of_income: "of your %{amount} income"
         income: Income

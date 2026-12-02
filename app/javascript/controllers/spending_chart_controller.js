@@ -8,7 +8,9 @@ import { CHART_TOOLTIP_CLASSES } from "utils/chart_tooltip";
 // day-of-month axis. Lifecycle mirrors bar_chart/time_series_chart
 // (install/teardown, ResizeObserver, turbo:load reinstall, page-relative
 // tooltip positioning).
-const CURRENT_COLOR = "var(--color-success)";
+// Fulas Bank: spending in orange, the period before dashed grey, as in
+// Inicio's mockup.
+const CURRENT_COLOR = "var(--color-warning)";
 const PREVIOUS_COLOR = "var(--color-gray-400)";
 
 export default class extends Controller {
@@ -101,6 +103,7 @@ export default class extends Controller {
         .attr("fill", "none")
         .attr("stroke", PREVIOUS_COLOR)
         .attr("stroke-width", 1.5)
+        .attr("stroke-dasharray", "5, 4")
         .attr("stroke-linejoin", "round")
         .attr("stroke-linecap", "round")
         .attr("d", line);

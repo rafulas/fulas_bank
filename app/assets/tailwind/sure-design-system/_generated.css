@@ -9,6 +9,7 @@
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-display: 'Outfit', 'Figtree', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-amount: 'Figtree', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-figure: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --color-white: #ffffff;

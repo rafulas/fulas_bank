@@ -1,0 +1,19 @@
+<%# locals: (title:, amount:, subtitle: nil, tone: :primary, href: nil, frame: :_top) %>
+<%# Fulas Bank: one line of an Inicio card, as in its mockup: the name and a
+    small note under it on the left, the amount in figures on the right.
+    `tone` colours the amount (:primary, :secondary for what comes later,
+    :success, :destructive). %>
+<% amount_class = { primary: "text-primary", secondary: "text-secondary", success: "text-success", destructive: "text-destructive" }.fetch(tone) %>
+<div class="flex items-center justify-between gap-3 py-2.5 border-t border-divider">
+  <div class="min-w-0">
+    <% if href %>
+      <%= link_to title, href, class: "block truncate text-sm font-semibold text-primary hover:underline", data: { turbo_frame: frame } %>
+    <% else %>
+      <p class="truncate text-sm font-semibold text-primary"><%= title %></p>
+    <% end %>
+    <% if subtitle.present? %>
+      <p class="text-xs text-secondary"><%= subtitle %></p>
+    <% end %>
+  </div>
+  <span class="<%= class_names("shrink-0 font-figure tabular-nums text-sm font-semibold privacy-sensitive whitespace-nowrap", amount_class) %>"><%= amount %></span>
+</div>

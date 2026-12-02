@@ -1,46 +1,53 @@
 <%# locals: (panel:) %>
-<%# Fulas Bank: «Próximos extractos»: what each chosen card will charge next
-    (see CreditCard::Upcoming). %>
-<div class="bg-container rounded-xl shadow-border-xs p-3 space-y-2">
-  <div class="flex items-center justify-between gap-2 text-xs">
-    <span class="text-secondary"><%= t("pages.dashboard.card_statements.title") %></span>
-    <span class="text-primary font-medium privacy-sensitive"><%= format_money(panel.upcoming_statements_total) %></span>
+<%# Fulas Bank: «Próximos extractos», as in Inicio's mockup: each chosen card
+    under its name, with what it will charge next (the closed statement or
+    the open one, and the instalments of what was deferred), then, in grey,
+    what comes after (see CreditCard::Upcoming). The total adds what is
+    charged next. %>
+<section class="min-w-0 rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="home-statements-title">
+  <div class="flex items-center justify-between gap-3 mb-1">
+    <h2 id="home-statements-title" class="text-base font-semibold text-primary"><%= t("pages.dashboard.card_statements.title") %></h2>
+    <span class="font-figure tabular-nums text-base font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= format_money(panel.upcoming_statements_total) %></span>
   </div>
-  <ul class="divide-y divide-subdued">
-    <% panel.upcoming_statements.each do |upcoming| %>
-      <li class="py-2 space-y-1">
-        <%= link_to account_path(upcoming.account), class: "flex items-center justify-between gap-3 hover:underline", data: { turbo_frame: :_top } do %>
-          <span class="flex items-center gap-2 min-w-0">
-            <%= icon "credit-card", size: "sm" %>
-            <span class="text-sm text-primary truncate"><%= upcoming.account.name %></span>
-          </span>
-          <% if upcoming.next_charge || upcoming.installments.any? %>
-            <span class="text-sm font-medium text-primary privacy-sensitive whitespace-nowrap"><%= format_money(upcoming.total_money) %></span>
-          <% end %>
-        <% end %>
-        <% if !upcoming.configured? %>
-          <p class="text-xs text-secondary"><%= t("pages.dashboard.card_statements.not_configured") %></p>
-        <% else %>
-          <% if (pending = upcoming.pending) %>
-            <p class="text-xs text-secondary privacy-sensitive"><%= t("pages.dashboard.card_statements.pending", month: l(pending.closes_on, format: "%B"), amount: format_money(pending.amount_money), date: l(pending.charged_on, format: "%-d/%m")) %></p>
-          <% end %>
-          <% if (current = upcoming.current) %>
-            <p class="text-xs text-secondary privacy-sensitive">
-              <% if upcoming.pending %>
-                <%= t("pages.dashboard.card_statements.current_after", amount: format_money(current.amount_money), closes: l(current.closes_on, format: "%-d/%m"), date: l(current.charged_on, format: "%-d/%m")) %>
-              <% else %>
-                <%= t("pages.dashboard.card_statements.current", amount: format_money(current.amount_money), closes: l(current.closes_on, format: "%-d/%m"), date: l(current.charged_on, format: "%-d/%m")) %>
-              <% end %>
-            </p>
-          <% end %>
-          <% if upcoming.installments.any? %>
-            <p class="text-xs text-secondary privacy-sensitive"><%= t("pages.dashboard.card_statements.installments", count: upcoming.installments.size, amount: format_money(Money.new(upcoming.installments_amount, upcoming.account.currency)), dates: upcoming.installment_dates.map { |date| l(date, format: "%-d/%m") }.to_sentence(words_connector: ", ", two_words_connector: t("pages.dashboard.card_statements.and"), last_word_connector: t("pages.dashboard.card_statements.and"))) %></p>
-          <% end %>
-          <% if upcoming.pending_financed.positive? %>
-            <p class="text-xs text-secondary privacy-sensitive"><%= t("pages.dashboard.card_statements.deferred", count: upcoming.financings_count, amount: format_money(Money.new(upcoming.pending_financed, upcoming.account.currency))) %></p>
-          <% end %>
-        <% end %>
-      </li>
+  <% panel.upcoming_statements.each do |upcoming| %>
+    <% currency = upcoming.account.currency %>
+    <div class="flex items-center justify-between gap-3 pt-4 pb-1.5 border-t border-divider">
+      <%= link_to upcoming.account.name, account_path(upcoming.account), class: "truncate text-xs font-semibold uppercase tracking-wider text-secondary hover:underline", data: { turbo_frame: :_top } %>
+      <% if (charge = upcoming.next_charge) %>
+        <span class="shrink-0 text-xs text-secondary"><%= t("pages.dashboard.card_statements.charged_on", date: l(charge.charged_on, format: "%-d %b")) %></span>
+      <% end %>
+    </div>
+    <% if !upcoming.configured? %>
+      <p class="text-xs text-secondary pb-2"><%= t("pages.dashboard.card_statements.not_configured") %></p>
+    <% else %>
+      <% if (pending = upcoming.pending) %>
+        <%= render "pages/dashboard/line",
+              title: t("pages.dashboard.card_statements.statement_of", month: l(pending.closes_on, format: "%B")),
+              subtitle: t("pages.dashboard.card_statements.closed_pending"),
+              amount: format_money(pending.amount_money) %>
+      <% end %>
+      <% if upcoming.installments.any? %>
+        <%= render "pages/dashboard/line",
+              title: t("pages.dashboard.card_statements.installments_title"),
+              subtitle: t("pages.dashboard.card_statements.installments_detail", count: upcoming.installments.size,
+                          dates: upcoming.installment_dates.map { |date| l(date, format: "%-d %b") }.to_sentence(two_words_connector: t("pages.dashboard.card_statements.and"), last_word_connector: t("pages.dashboard.card_statements.and"))),
+              amount: format_money(Money.new(upcoming.installments_amount, currency)) %>
+      <% end %>
+      <% if (current = upcoming.current) %>
+        <%= render "pages/dashboard/line",
+              title: t("pages.dashboard.card_statements.current_title"),
+              subtitle: t("pages.dashboard.card_statements.current_detail", closes: l(current.closes_on, format: "%-d %b"), date: l(current.charged_on, format: "%-d %b")),
+              amount: format_money(current.amount_money),
+              tone: upcoming.pending ? :secondary : :primary %>
+      <% end %>
+      <% if upcoming.pending_financed.positive? %>
+        <%= render "pages/dashboard/line",
+              title: t("pages.dashboard.card_statements.deferred_title"),
+              subtitle: t("pages.dashboard.card_statements.deferred_detail", count: upcoming.financings_count),
+              amount: format_money(Money.new(upcoming.pending_financed, currency)),
+              tone: :secondary %>
+      <% end %>
     <% end %>
-  </ul>
-</div>
+  <% end %>
+  <p class="text-xs text-secondary mt-2"><%= t("pages.dashboard.card_statements.note") %></p>
+</section>
