@@ -6,15 +6,16 @@ class FreeCash
   # Share of income worth keeping, the 50/30/20 rule's figure.
   SAVING_TARGET = 20
 
-  attr_reader :income, :expense, :period, :previous_expense, :today
+  attr_reader :income, :expense, :period, :previous_expense, :previous_income, :today
 
   # `previous_expense` is what had been spent by the same day of the period
   # before (nil when there is nothing to compare with).
-  def initialize(income:, expense:, period:, previous_expense: nil, today: Date.current)
+  def initialize(income:, expense:, period:, previous_expense: nil, previous_income: nil, today: Date.current)
     @income = income
     @expense = expense
     @period = period
     @previous_expense = previous_expense
+    @previous_income = previous_income
     @today = today
   end
 
@@ -101,5 +102,34 @@ class FreeCash
     return unless previous_expense&.amount&.positive?
 
     ((expense.amount - previous_expense.amount) / previous_expense.amount * 100).round
+  end
+
+  # Fulas Bank: for Inicio's card, as in its mockup.
+
+  # Days from today to the period's last day ("cierra en 16 días"); nil once
+  # it is over.
+  def days_to_close
+    (last_day - today).to_i if current?
+  end
+
+  def total_days
+    (last_day - period.start_date).to_i + 1
+  end
+
+  # Share of the period gone by, 0..1.
+  def elapsed_ratio
+    [ elapsed_days.to_d / total_days, 1 ].min
+  end
+
+  # Spending at or under the share of the period gone by.
+  def on_pace?
+    ratio.present? && ratio <= elapsed_ratio
+  end
+
+  # Income against the whole period before (nil without one).
+  def income_change
+    return unless previous_income
+
+    income - previous_income
   end
 end

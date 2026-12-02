@@ -38,19 +38,59 @@ es:
       heading: Condiciones del servicio
       placeholder: El contenido de las condiciones del servicio se mostrará aquí.
     dashboard:
+      home:
+        greeting:
+          morning: "Buenos días, %{name}"
+          afternoon: "Buenas tardes, %{name}"
+          evening: "Buenas noches, %{name}"
+        date_format: "%A, %-d de %B"
+        closes_in:
+          one: el periodo cierra mañana
+          other: "el periodo cierra en %{count} días"
+        closes_today: el periodo cierra hoy
+        updated_today: Actualizada hoy
+        updated_on: "Último movimiento el %{date}"
+        total: Total
+        accounts:
+          one: 1 cuenta
+          other: "%{count} cuentas"
+        no_accounts: Elige las cuentas que quieres ver aquí.
+        last_days:
+          title: Gasto de los últimos 7 días
+          today: hoy
+        today: Hoy
+        overdue: "Vencido el %{date}"
+        in_days:
+          one: "Mañana · %{date}"
+          other: "En %{count} días · %{date}"
+        to_review:
+          title: Para revisar
+          count:
+            one: 1 aviso
+            other: "%{count} avisos"
+          duplicate: "Posible cargo duplicado: %{name}"
+          duplicate_detail: "Dos pagos de %{amount} en %{account}, el %{first} y el %{second}"
+          review: Revisar
+          price_rise: "Ha subido: %{name}"
+          seen: Visto
+        enlarge: Ampliar
       card_statements:
         title: Próximos extractos
-        pending: "Extracto de %{month}: %{amount}, se cobra el %{date}"
-        current: "Extracto en curso: %{amount} hasta ahora, cierra el %{closes} y se cobra el %{date}"
-        current_after: "Después, el en curso: %{amount} hasta ahora (cierra el %{closes}, se cobra el %{date})"
-        installments:
-          one: "Cuota de lo aplazado: %{amount} el %{dates}"
-          other: "Cuotas de lo aplazado: %{amount} (%{count} cargos, el %{dates})"
-        deferred:
-          one: "Aplazado pendiente: %{amount} de 1 compra"
-          other: "Aplazado pendiente: %{amount} de %{count} compras"
+        charged_on: "te cobran el %{date}"
+        statement_of: "Extracto de %{month}"
+        closed_pending: Cerrado, pendiente de cobro
+        installments_title: Cuotas de lo aplazado
+        installments_detail:
+          one: "1 cargo, el %{dates}"
+          other: "%{count} cargos, el %{dates}"
+        current_title: En curso
+        current_detail: "Cierra el %{closes} · se cobra el %{date}"
+        deferred_title: Aplazado pendiente
+        deferred_detail:
+          one: De 1 compra, en próximos meses
+          other: "De %{count} compras, en próximos meses"
+        note: El total suma lo próximo que te cobran; lo gris va después.
         and: " y "
-        not_configured: Pon el día de cierre y de cobro de la tarjeta para ver su extracto.
       month_close:
         title: "Cierre de %{month}"
         subtitle:
@@ -77,6 +117,8 @@ es:
         done: Hecho
         all: Ver todos los vencimientos
       quick_actions:
+        add: Añadir
+        account: Nueva cuenta
         aria_label: Acciones rápidas
         expense: Gasto
         income: Ingreso
@@ -87,8 +129,19 @@ es:
           one: Categorizar 1
           other: "Categorizar %{count}"
       free_cash:
+        days_left:
+          one: queda 1 día
+          other: "quedan %{count} días"
+        income_same: Igual que el periodo anterior
+        income_more: "%{amount} más que el periodo anterior"
+        income_less: "%{amount} menos que el periodo anterior"
+        expense_before: "A estas alturas del anterior: %{amount}"
+        spent_vs_days: "Gastado el %{percent} · han pasado %{elapsed} de %{total} días (%{days_percent})"
+        average: "Media %{amount}/día"
+        on_pace: vas bien
+        over_pace: vas por encima
         title: Libre en este periodo
-        of_income: "de tus %{amount} de ingresos"
+        of_income: "de %{amount} ingresados"
         income: Ingresos
         expense: Gastos
         spent: "Gastado el %{percent} de lo ingresado"
@@ -126,8 +179,8 @@ es:
         see_all: Ver Resumen
         share: "%{name}: %{percent} del gasto"
       next_payments:
-        title: Próximos pagos
-        see_all: Ver línea de tiempo
+        title: Próximos recibos
+        see_all: Ver Planes
         none: No hay pagos recurrentes pendientes
       duplicates:
         title:
@@ -243,7 +296,7 @@ es:
         income: Ingresos
         expenses: Gastos
       spending_trend:
-        title: Gasto
+        title: Gasto frente al periodo anterior
         date_range: "%{start_date} a %{end_date}"
         date_range_short: "%{start_date} - %{end_day} de %{year}"
         date_range_short_single: "%{date} de %{year}"

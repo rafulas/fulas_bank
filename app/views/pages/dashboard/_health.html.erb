@@ -1,43 +1,93 @@
-<%# locals: (cash_cushion:, savings_flow:, next_payments:, duplicate_charges:) %>
-<%# Fulas Bank: the row under «Libre en este periodo», after FlowVista — the
-    cash cushion, what went to savings and investments, the next payments
-    and any charge that looks taken twice. %>
+<%# locals: (cash_cushion:, savings_flow:, next_payments:, duplicate_charges:, price_rises:) %>
+<%# Fulas Bank: as in Inicio's mockup, «Próximos recibos» beside «Para
+    revisar» (a charge that looks taken twice, a recurring payment that went
+    up); under them the cash cushion and what went to savings. %>
 <% currency = cash_cushion.currency %>
 
-<% if duplicate_charges.any? %>
-  <div class="mb-6" id="duplicate-charges">
-    <%= render DS::Alert.new(variant: :warning, title: t("pages.dashboard.duplicates.title", count: duplicate_charges.pairs.size)) do %>
-      <p class="text-secondary"><%= t("pages.dashboard.duplicates.hint") %></p>
-      <ul class="divide-y divide-divider">
-        <% duplicate_charges.pairs.first(5).each do |pair| %>
-          <li class="flex flex-wrap items-center justify-between gap-3 py-2">
-            <div class="min-w-0">
-              <p class="font-medium text-primary truncate"><%= pair.name %></p>
-              <p class="text-xs text-secondary">
-                <%= pair.account.name %> ·
-                <%= link_to l(pair.first.date, format: t("month_plans.show.long_date")), entry_path(pair.first), data: { turbo_frame: "drawer", turbo_prefetch: false }, class: "underline" %>
-                <%= t("pages.dashboard.duplicates.and") %>
-                <%= link_to l(pair.second.date, format: t("month_plans.show.long_date")), entry_path(pair.second), data: { turbo_frame: "drawer", turbo_prefetch: false }, class: "underline" %>
-              </p>
-            </div>
-            <div class="flex items-center gap-3">
-              <span class="font-amount font-semibold privacy-sensitive whitespace-nowrap"><%= t("pages.dashboard.duplicates.twice", amount: format_money(pair.amount)) %></span>
-              <%= render DS::Button.new(text: t("pages.dashboard.duplicates.dismiss"), variant: :outline, size: :sm,
-                    href: duplicate_charge_dismissals_path(key: pair.key)) %>
-            </div>
-          </li>
-        <% end %>
-      </ul>
+<% reviewing = duplicate_charges.any? || price_rises.any? %>
+<div class="@container mb-6">
+<div class="grid grid-cols-1 <%= "@xl:grid-cols-2" if reviewing %> gap-6 items-start">
+  <%# Next payments %>
+  <section class="min-w-0 rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="next-payments-title">
+    <div class="flex items-center justify-between gap-3 mb-2">
+      <h2 id="next-payments-title" class="text-base font-semibold text-primary"><%= t("pages.dashboard.next_payments.title") %></h2>
+      <%= link_to t("pages.dashboard.next_payments.see_all"), month_plan_path, class: "text-sm font-semibold text-link hover:underline" %>
+    </div>
+    <% if next_payments.any? %>
+      <% next_payments.each do |payment| %>
+        <% days = (payment.date - Date.current).to_i %>
+        <% when_text = days.negative? ? t("pages.dashboard.home.overdue", date: l(payment.date, format: "%-d %b")) : (days.zero? ? t("pages.dashboard.home.today") : t("pages.dashboard.home.in_days", count: days, date: l(payment.date, format: "%-d %b"))) %>
+        <%= render "pages/dashboard/line",
+              title: RecurringTransaction.readable_name(payment.name),
+              href: (recurring_occurrence_path(payment.occurrence) if payment.occurrence),
+              frame: :drawer,
+              subtitle: when_text,
+              amount: "#{payment.income? ? "+" : ""}#{format_money(Money.new(payment.amount, currency))}",
+              tone: payment.income? ? :success : (days.negative? ? :destructive : :primary) %>
+      <% end %>
+    <% else %>
+      <p class="text-sm text-secondary"><%= t("pages.dashboard.next_payments.none") %></p>
     <% end %>
-  </div>
-<% end %>
+  </section>
 
-<div class="mb-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+  <% if reviewing %>
+    <section class="min-w-0 rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="to-review-title">
+      <div class="flex items-center justify-between gap-3 mb-2">
+        <h2 id="to-review-title" class="text-base font-semibold text-primary"><%= t("pages.dashboard.home.to_review.title") %></h2>
+        <span class="text-xs text-secondary"><%= t("pages.dashboard.home.to_review.count", count: duplicate_charges.pairs.first(5).size + price_rises.rises.first(5).size) %></span>
+      </div>
+      <% if duplicate_charges.any? %>
+        <ul id="duplicate-charges">
+          <% duplicate_charges.pairs.first(5).each do |pair| %>
+            <li class="py-2.5 border-t border-divider space-y-2">
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-primary"><%= t("pages.dashboard.home.to_review.duplicate", name: pair.name) %></p>
+                <p class="text-xs text-secondary privacy-sensitive">
+                  <%= t("pages.dashboard.home.to_review.duplicate_detail", amount: format_money(pair.amount), account: pair.account.name,
+                        first: l(pair.first.date, format: "%-d %b"), second: l(pair.second.date, format: "%-d %b")) %>
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <%= render DS::Link.new(text: t("pages.dashboard.home.to_review.review"), variant: :outline, size: :sm, href: entry_path(pair.second), frame: :drawer) %>
+                <%= render DS::Button.new(text: t("pages.dashboard.duplicates.dismiss"), variant: :ghost, size: :sm,
+                      href: duplicate_charge_dismissals_path(key: pair.key)) %>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+      <% if price_rises.any? %>
+        <ul id="price-rises">
+          <% price_rises.rises.first(5).each do |rise| %>
+            <li class="py-2.5 border-t border-divider space-y-2">
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-primary"><%= t("pages.dashboard.home.to_review.price_rise", name: rise.name) %></p>
+                <p class="text-xs text-secondary privacy-sensitive">
+                  <%= t("pages.dashboard.price_rises.line",
+                        from: format_money(Money.new(rise.previous, rise.currency)),
+                        to: format_money(Money.new(rise.current, rise.currency)),
+                        date: l(rise.change.effective_on, format: "%-d %b")) %>
+                  <% if (extra = rise.annual_extra) %>· <%= t("pages.dashboard.price_rises.annual", amount: format_money(Money.new(extra, rise.currency), precision: 0)) %><% end %>
+                </p>
+              </div>
+              <%= render DS::Button.new(text: t("pages.dashboard.home.to_review.seen"), variant: :outline, size: :sm,
+                    href: price_rise_dismissals_path(change_id: rise.change.id)) %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+  <% end %>
+</div>
+</div>
+
+<div class="@container mb-6">
+<div class="grid grid-cols-1 @xl:grid-cols-2 gap-6">
   <%# Cash cushion %>
   <section class="@container min-w-0 rounded-xl bg-container shadow-border-xs px-5 py-4 space-y-2" aria-labelledby="cash-cushion-title">
-    <h2 id="cash-cushion-title" class="font-sans text-xs font-semibold uppercase tracking-wider text-secondary"><%= t("pages.dashboard.cash_cushion.title") %></h2>
+    <h2 id="cash-cushion-title" class="text-base font-semibold text-primary"><%= t("pages.dashboard.cash_cushion.title") %></h2>
     <% if (months = cash_cushion.months) %>
-      <p class="<%= class_names("font-amount text-2xl font-semibold whitespace-nowrap", { low: "text-destructive", ok: "text-brand", high: "text-primary" }[cash_cushion.level]) %>">
+      <p class="<%= class_names("text-2xl font-semibold whitespace-nowrap", { low: "text-destructive", ok: "text-brand", high: "text-primary" }[cash_cushion.level]) %>">
         <%= t("pages.dashboard.cash_cushion.months", count: months, months: number_with_precision(months, precision: 1, strip_insignificant_zeros: true)) %>
       </p>
       <p class="text-sm text-secondary privacy-sensitive">
@@ -51,10 +101,10 @@
 
   <%# Saved and invested %>
   <section class="@container min-w-0 rounded-xl bg-container shadow-border-xs px-5 py-4 space-y-2" aria-labelledby="savings-flow-title">
-    <h2 id="savings-flow-title" class="font-sans text-xs font-semibold uppercase tracking-wider text-secondary"><%= t("pages.dashboard.savings_flow.title") %></h2>
+    <h2 id="savings-flow-title" class="text-base font-semibold text-primary"><%= t("pages.dashboard.savings_flow.title") %></h2>
     <% if savings_flow.any_saving_accounts? %>
       <% net = savings_flow.net %>
-      <p class="<%= class_names("font-amount text-2xl font-semibold privacy-sensitive whitespace-nowrap", net.negative? ? "text-destructive" : "text-brand") %>"><%= format_money(net) %></p>
+      <p class="<%= class_names("font-figure tabular-nums text-2xl font-semibold privacy-sensitive whitespace-nowrap", net.negative? ? "text-destructive" : "text-brand") %>"><%= format_money(net) %></p>
       <% if (share = savings_flow.share_of_income) %>
         <p class="text-sm text-secondary"><%= t("pages.dashboard.savings_flow.share", percent: number_to_percentage(share, precision: 1)) %></p>
       <% end %>
@@ -66,20 +116,5 @@
     <% end %>
   </section>
 
-  <%# Next payments %>
-  <section class="min-w-0 md:col-span-2 xl:col-span-1 rounded-xl bg-container shadow-border-xs overflow-hidden" aria-labelledby="next-payments-title">
-    <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
-      <h2 id="next-payments-title" class="font-sans text-xs font-semibold uppercase tracking-wider text-secondary"><%= t("pages.dashboard.next_payments.title") %></h2>
-      <%= link_to t("pages.dashboard.next_payments.see_all"), month_plan_path(view: "timeline"), class: "text-xs font-medium text-link hover:underline" %>
-    </div>
-    <% if next_payments.any? %>
-      <div class="divide-y divide-divider">
-        <% next_payments.each do |payment| %>
-          <%= render "month_plans/payment_line", payment: payment, currency: currency %>
-        <% end %>
-      </div>
-    <% else %>
-      <p class="px-5 pb-4 text-sm text-secondary"><%= t("pages.dashboard.next_payments.none") %></p>
-    <% end %>
-  </section>
+</div>
 </div>

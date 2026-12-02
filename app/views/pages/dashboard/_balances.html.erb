@@ -1,0 +1,33 @@
+<%# locals: (panel:) %>
+<%# Fulas Bank: «Saldos», as in Inicio's mockup: the chosen accounts one per
+    line, how fresh each balance is, and their total (what is owed on a card
+    counts against it). %>
+<% dates = panel.last_movement_dates %>
+<section class="min-w-0 rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="home-balances-title">
+  <div class="flex items-center justify-between gap-3 mb-2">
+    <h2 id="home-balances-title" class="text-base font-semibold text-primary"><%= t("transactions.panel.accounts_title") %></h2>
+    <%= render DS::Link.new(text: t("transactions.panel.choose_accounts"), variant: :outline, size: :sm,
+                            href: edit_transactions_panel_accounts_path(scope: "home"), frame: :modal) %>
+  </div>
+  <% if panel.accounts.any? %>
+    <% panel.accounts.each do |account| %>
+      <% balance = panel.signed_balance_money(account) %>
+      <% date = dates[account.id] %>
+      <%= render "pages/dashboard/line",
+            title: account.name,
+            href: account_path(account),
+            subtitle: date && (date == Date.current ? t("pages.dashboard.home.updated_today") : t("pages.dashboard.home.updated_on", date: l(date, format: "%-d %b"))),
+            amount: format_money(balance),
+            tone: balance.negative? ? :destructive : :primary %>
+    <% end %>
+    <div class="flex items-center justify-between gap-3 py-2.5 border-t border-divider">
+      <div>
+        <p class="text-sm font-bold text-primary"><%= t("pages.dashboard.home.total") %></p>
+        <p class="text-xs text-secondary"><%= t("pages.dashboard.home.accounts", count: panel.accounts.size) %></p>
+      </div>
+      <span class="font-figure tabular-nums text-base font-semibold text-success privacy-sensitive whitespace-nowrap"><%= format_money(panel.accounts_total) %></span>
+    </div>
+  <% else %>
+    <p class="text-sm text-secondary py-2"><%= t("pages.dashboard.home.no_accounts") %></p>
+  <% end %>
+</section>

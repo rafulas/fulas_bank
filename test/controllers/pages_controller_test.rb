@@ -22,12 +22,12 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     pinned = body.index("id=\"pinned_sections\"")
     assert pinned, "the cash flow and spending sections are pinned"
     assert_operator body.index("data-section-key=\"cashflow_sankey\""), :<, body.index("data-section-key=\"spending_trend\"") if body.include?("data-section-key=\"spending_trend\"")
-    assert_operator pinned, :<, body.index("free-cash-title") if body.include?("free-cash-title")
+    assert_operator body.index("free-cash-title"), :<, pinned if body.include?("free-cash-title")
     assert_select "#pinned_sections section[draggable]", count: 0
     assert_select "section[data-dashboard-sortable-target='section'][data-section-key='cashflow_sankey']", count: 0
   end
 
-  test "dashboard offers the everyday operations as quick actions" do
+  test "dashboard offers the everyday operations in the Añadir menu" do
     get root_path
 
     assert_response :ok
@@ -37,6 +37,30 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
       assert_select "a[href='#{new_transfer_path}'][data-turbo-frame='modal']"
       assert_select "a[href='#{new_valuation_path}'][data-turbo-frame='modal']"
       assert_select "a[href='#{new_import_path}'][data-turbo-frame='modal']"
+      assert_select "a[href='#{new_account_path}'][data-turbo-frame='modal']"
+    end
+  end
+
+  test "Fulas Bank: Inicio follows its mockup: balances and the last 7 days, statements, what is free, then the charts" do
+    get root_path
+
+    assert_response :ok
+    body = response.body
+    order = [ "home-balances-title", "home-last-days-title", "free-cash-title", "pinned_sections", "next-payments-title" ].map { |id| body.index("id=\"#{id}\"") }
+    assert order.all?, "every block is on the page"
+    assert_equal order.sort, order
+    assert_select "#home-balances-title", text: I18n.t("transactions.panel.accounts_title")
+    assert_select "#home-last-days-title + span"
+  end
+
+  test "Fulas Bank: what is free looks at this pay period, whatever the picker shows" do
+    @family.update!(month_start_day: 19)
+
+    travel_to Date.new(2026, 12, 2) do
+      get root_path(period: "last_7_days")
+
+      assert_response :ok
+      assert_select "#free-cash-title", text: /19 (nov|dic).*18 (dic|dec)/i
     end
   end
 
@@ -86,7 +110,6 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
 
     assert_select "#free-cash-title", text: /#{I18n.t("pages.dashboard.free_cash.title")}/
-    assert_select "section[aria-labelledby='free-cash-title'] dd", count: 6
     assert_select "#cash-cushion-title"
     assert_select "#savings-flow-title"
     assert_select "#next-payments-title"
@@ -164,22 +187,29 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
       category_totals: []
     )
 
-    # The dashboard's own period is built once; the free cash card also
+    # The dashboard's own period is built once, and Fulas Bank's pay period
+    # once more when it is not the same stretch; the free cash card also
     # reads the spending of the same stretch of the period before, which
     # ends before the dashboard's period starts.
     income_statement.expects(:build_period_total)
       .with { |*args, **kwargs| (opts = kwargs.presence || args.last)[:classification] == "expense" && opts[:period].date_range.cover?(Date.current) }
-      .once
+      .times(1..2)
       .returns(fake_expense_period_total)
 
     income_statement.expects(:build_period_total)
       .with { |*args, **kwargs| (opts = kwargs.presence || args.last)[:classification] == "expense" && opts[:period].end_date < Date.current }
-      .at_most_once
+      .times(0..2)
       .returns(fake_expense_period_total)
 
     income_statement.expects(:build_period_total)
-      .with(classification: "income", period: kind_of(Period))
-      .once
+      .with { |*args, **kwargs| (opts = kwargs.presence || args.last)[:classification] == "income" && opts[:period].date_range.cover?(Date.current) }
+      .times(1..2)
+      .returns(fake_income_period_total)
+
+    # Fulas Bank: «Libre» compares this pay period's income with the last one's.
+    income_statement.expects(:build_period_total)
+      .with { |*args, **kwargs| (opts = kwargs.presence || args.last)[:classification] == "income" && opts[:period].end_date < Date.current }
+      .at_most_once
       .returns(fake_income_period_total)
 
     get root_path
@@ -651,21 +681,21 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_equal expected_label, chart_element["data-spending-chart-previous-label-value"]
   end
 
-  test "dashboard spending trend renders a compact date range for mobile" do
-    account = @family.accounts.create!(name: "Spending Trend Range Checking", currency: @family.currency, balance: 0, accountable: Depository.new)
-    selected_month = 2.months.ago.beginning_of_month.to_date
-    create_transaction(account: account, name: "Spend", amount: 10, date: selected_month)
+  test "Fulas Bank: a family paid on the 19th compares pay periods in the spending trend" do
+    @family.update!(month_start_day: 19)
 
-    get root_path, params: { spending_month: selected_month.iso8601 }
+    travel_to Date.new(2026, 12, 2) do
+      account = @family.accounts.create!(name: "Spending Trend Payday Checking", currency: @family.currency, balance: 0, accountable: Depository.new)
+      create_transaction(account: account, name: "Spend", amount: 10, date: Date.new(2026, 11, 20))
 
-    assert_response :ok
-    # Full form for wide viewports, compact form for narrow ones.
-    assert_select "p[class*='hidden sm:block']",
-      text: I18n.t("pages.dashboard.spending_trend.date_range",
-        start_date: I18n.l(selected_month, format: :long),
-        end_date: I18n.l(selected_month.end_of_month, format: :long))
-    assert_select "p[class*='sm:hidden']",
-      text: "#{I18n.l(selected_month, format: :short)} - #{selected_month.end_of_month.day}, #{selected_month.year}"
+      get root_path
+
+      assert_response :ok
+      chart = spending_trend_chart_data
+      assert_equal "2026-11-19", chart.fetch("current").first.fetch("date")
+      assert_equal 30, chart.fetch("days")
+      assert_equal "2026-10-19", chart.fetch("previous").first.fetch("date")
+    end
   end
 
   test "dashboard spending trend widget clamps invalid and future month params" do

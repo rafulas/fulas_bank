@@ -22,6 +22,11 @@
       "$type": "fontFamily",
       "$description": "Fulas Bank: money amounts and key figures, in the text's typeface (with tabular digits, see base.css) so they read lighter."
     },
+    "figure": {
+      "$value": "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+      "$type": "fontFamily",
+      "$description": "Fulas Bank: amounts on Inicio, as in its mockup (IBM Plex Mono). Pair with `font-amount` for the tabular digits."
+    },
     "weight": {
       "medium": { "$value": 500, "$type": "fontWeight" },
       "semibold": { "$value": 600, "$type": "fontWeight" }

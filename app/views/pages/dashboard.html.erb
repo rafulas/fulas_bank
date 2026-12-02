@@ -1,50 +1,34 @@
-<% content_for :page_header do %>
-  <div class="space-y-1 mb-6 flex gap-4 justify-between items-center lg:items-start">
-    <div class="space-y-1">
-      <h1 class="text-xl lg:text-3xl font-medium text-primary">
-        <%= t("pages.dashboard.welcome", name: Current.user.first_name) %>
-      </h1>
-      <p class="text-sm lg:text-base text-secondary">
-        <%= t("pages.dashboard.subtitle") %>
-      </p>
-    </div>
-
-    <div class="flex items-center gap-2">
-      <%= render DS::Link.new(
-        icon: "plus",
-        text: t("pages.dashboard.new"),
-        href: new_account_path,
-        frame: :modal,
-        class: "hidden lg:inline-flex"
-      ) %>
-
-      <%= render DS::Link.new(
-          variant: "icon-inverse",
-          icon: "plus",
-          href: new_account_path,
-          frame: :modal,
-          class: "rounded-full lg:hidden"
-        ) %>
-    </div>
-  </div>
-<% end %>
-
 <%= turbo_frame_tag "dashboard_sections", target: "_top" do %>
+  <%# Fulas Bank: laid out as Inicio's mockup, in the order asked for: the
+      balances and the last 7 days, the card statements, what is free this
+      pay period, the cash flow and the spending against the period before;
+      then the next payments and what needs a look, then the rest. %>
   <% if accessible_accounts.any? %>
-    <div class="flex items-center justify-between gap-3 mb-4">
-      <%= render "pages/dashboard/quick_actions", uncategorized_count: @uncategorized_count.to_i %>
-      <div class="shrink-0">
-        <%= render UI::PeriodPicker.new(selected: @period, url: root_path, frame: "dashboard_sections", picker: true) %>
-      </div>
+    <%= render "pages/dashboard/home_header", free_cash: @payday_free_cash, uncategorized_count: @uncategorized_count.to_i %>
+  <% else %>
+    <div class="mb-5">
+      <h1 class="text-2xl lg:text-3xl font-semibold text-primary"><%= t("pages.dashboard.welcome", name: Current.user.first_name) %></h1>
+      <p class="text-sm text-secondary"><%= t("pages.dashboard.subtitle") %></p>
+      <div class="mt-3"><%= render DS::Link.new(icon: "plus", text: t("pages.dashboard.new"), href: new_account_path, frame: :modal) %></div>
     </div>
   <% end %>
 
-  <%# Fulas Bank: the order asked for: the balances, this week and the card
-      statements first; then the cash flow and the spending against last
-      month; then what is free this period, the next payments and where the
-      money goes; then what needs a look; then the other sections. %>
   <% if accessible_accounts.any? && @home_panel %>
-    <%= render "pages/dashboard/panel", panel: @home_panel %>
+    <div id="home-panel" class="mb-6 space-y-6">
+      <div class="@container">
+        <div class="grid grid-cols-1 @xl:grid-cols-2 gap-6 items-start">
+          <%= render "pages/dashboard/balances", panel: @home_panel %>
+          <%= render "pages/dashboard/last_days", panel: @home_panel %>
+        </div>
+      </div>
+      <% if @home_panel.statement_cards.any? %>
+        <%= render "pages/dashboard/card_statements", panel: @home_panel %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if accessible_accounts.any? && @payday_free_cash %>
+    <%= render "pages/dashboard/free_cash", free_cash: @payday_free_cash %>
   <% end %>
 
   <% two_column = Current.user.dashboard_two_column? %>
@@ -61,8 +45,7 @@
   <% end %>
 
   <% if accessible_accounts.any? && @free_cash %>
-    <%= render "pages/dashboard/free_cash", free_cash: @free_cash %>
-    <%= render "pages/dashboard/health", cash_cushion: @cash_cushion, savings_flow: @savings_flow, next_payments: @next_payments, duplicate_charges: @duplicate_charges %>
+    <%= render "pages/dashboard/health", cash_cushion: @cash_cushion, savings_flow: @savings_flow, next_payments: @next_payments, duplicate_charges: @duplicate_charges, price_rises: @price_rises %>
   <% end %>
 
   <% if accessible_accounts.any? && @outflows_data && @outflows_data[:categories].any? %>
@@ -85,10 +68,6 @@
     <%# Fulas Bank: loaded on its own, so working out the forecast does not
         hold Inicio back. %>
     <%= turbo_frame_tag "overdraft_warning", src: dashboard_overdraft_warning_path %>
-  <% end %>
-
-  <% if @price_rises.any? %>
-    <%= render "pages/dashboard/price_rises", price_rises: @price_rises %>
   <% end %>
 
   <% if @upcoming_deadlines.any? %>

@@ -60,13 +60,30 @@ class FreeCashTest < ActiveSupport::TestCase
     assert_equal Money.new(800.to_d / 31, "EUR"), free_cash.daily_average
   end
 
+  test "Fulas Bank: days to close, share of the period gone and whether spending keeps pace" do
+    free_cash = build(income: 2_000, expense: 800)
+
+    assert_equal 15, free_cash.days_to_close
+    assert_equal 31, free_cash.total_days
+    assert_in_delta 16 / 31.0, free_cash.elapsed_ratio, 0.001
+    assert free_cash.on_pace?
+    assert_not build(income: 2_000, expense: 1_500).on_pace?
+    assert_nil build(income: 2_000, expense: 800, today: Date.new(2026, 11, 2)).days_to_close
+  end
+
+  test "Fulas Bank: income against the period before" do
+    assert_equal Money.new(200, "EUR"), build(income: 2_000, expense: 0, previous_income: 1_800).income_change
+    assert_nil build(income: 2_000, expense: 0).income_change
+  end
+
   private
-    def build(income:, expense:, previous: nil, today: @today, period: @period)
+    def build(income:, expense:, previous: nil, previous_income: nil, today: @today, period: @period)
       FreeCash.new(
         income: Money.new(income, "EUR"),
         expense: Money.new(expense, "EUR"),
         period: period,
         previous_expense: previous && Money.new(previous, "EUR"),
+        previous_income: previous_income && Money.new(previous_income, "EUR"),
         today: today
       )
     end

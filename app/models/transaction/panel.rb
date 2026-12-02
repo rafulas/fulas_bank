@@ -108,6 +108,40 @@ class Transaction::Panel
     end
   end
 
+  # Fulas Bank: Inicio's «Gasto de los últimos 7 días»: today and the six
+  # days before it, oldest first.
+  def last_days(count = 7)
+    @last_days ||= {}
+    @last_days[count] ||= begin
+      range = (today - (count - 1))..today
+      spending = daily_spending(range)
+      range.map { |date| Day.new(date: date, segments: spending.fetch(date, [])) }
+    end
+  end
+
+  def last_days_total
+    last_days.sum(&:total)
+  end
+
+  # The main categories in those days, the biggest first, for the legend.
+  def last_days_legend
+    last_days.flat_map(&:segments)
+             .group_by { |segment| [ segment.name, segment.color ] }
+             .map { |(name, color), segments| Segment.new(name: name, color: color, amount: segments.sum(&:amount)) }
+             .sort_by { |segment| -segment.amount }
+  end
+
+  # The chosen accounts' balance, signed: what is owed on a card is negative.
+  def signed_balance_money(account)
+    Money.new(signed_balance(account), currency)
+  end
+
+  # { account_id => date of its latest movement }, to say how fresh each
+  # balance is.
+  def last_movement_dates
+    @last_movement_dates ||= family.entries.where(account_id: accounts.map(&:id)).group(:account_id).maximum(:date)
+  end
+
   # The highest day of the three weeks, so every bar shares one scale.
   def max_day_total
     @max_day_total ||= weeks.flat_map(&:days).map(&:total).max.to_d

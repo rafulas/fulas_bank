@@ -37,8 +37,8 @@
         aria-expanded="<%= !Current.user.dashboard_section_collapsed?(section[:key]) %>">
         <%= icon("chevron-down", size: "sm", class: "transition-transform", data: { dashboard_section_target: "chevron" }) %>
       </button>
-      <%# Fulas Bank: titled like the cards above (small capitals). %>
-      <h2 class="font-sans text-xs font-semibold uppercase tracking-wider text-secondary">
+      <%# Fulas Bank: titled like the cards above, as in Inicio's mockup. %>
+      <h2 class="text-base font-semibold text-primary">
         <%= t(section[:title]) %>
       </h2>
     </div>
@@ -62,10 +62,11 @@
       <% if section[:key] == "cashflow_sankey" && section[:locals][:sankey_data][:links].present? %>
         <button
           type="button"
-          class="flex items-center justify-center w-6 h-6 rounded-md text-secondary hover:text-primary hover:bg-container-inset-hover transition-colors opacity-100 lg:opacity-0 lg:group-hover:opacity-100 ml-auto lg:ml-0"
+          class="flex items-center gap-1 px-1.5 h-6 rounded-md text-sm font-semibold text-link hover:underline"
           data-action="click->cashflow-expand#open"
           aria-label="<%= t("global.expand") %>">
-          <%= icon("maximize-2", size: "sm", class: "!w-3.5 !h-3.5") %>
+          <%= t("pages.dashboard.home.enlarge") %>
+          <%= icon("maximize-2", size: "sm", color: "current", class: "!w-3.5 !h-3.5") %>
         </button>
       <% end %>
       <% layout = section[:layout] %>

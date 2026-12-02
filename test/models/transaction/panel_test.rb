@@ -59,6 +59,22 @@ class Transaction::PanelTest < ActiveSupport::TestCase
     assert_equal 65, panel.max_day_total.to_i
   end
 
+  test "Fulas Bank: the last 7 days for Inicio, with the categories biggest first" do
+    food = @family.categories.create!(name: "Comida", color: "#22c55e")
+    fun = @family.categories.create!(name: "Ocio", color: "#3b82f6")
+    create_transaction(account: @checking, amount: 30, date: @today, category: food)
+    create_transaction(account: @checking, amount: 45, date: @today - 6, category: fun)
+    create_transaction(account: @checking, amount: 99, date: @today - 7, category: fun)
+
+    days = panel.last_days
+
+    assert_equal ((@today - 6)..@today).to_a, days.map(&:date)
+    assert_equal 75, panel.last_days_total.to_i
+    assert_equal [ "Ocio", "Comida" ], panel.last_days_legend.map(&:name)
+    assert_equal Money.new(1_000, "USD"), panel.signed_balance_money(@checking)
+    assert_equal @today, Transaction::Panel.new(@family, user: @user.reload, today: @today).last_movement_dates[@checking.id]
+  end
+
   private
     def panel
       Transaction::Panel.new(@family, user: @user.reload, today: @today)
