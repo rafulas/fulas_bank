@@ -45,6 +45,10 @@
       <% end %>
 
       <%= render "accounts/show/menu", account: account %>
+      <%# Fulas Bank: a vehicle's most frequent entry, at hand. %>
+      <% if account.accountable_type == "Vehicle" %>
+        <%= render DS::Link.new(text: t("vehicles.tabs.refuels.add"), icon: "fuel", size: :sm, href: new_vehicle_log_path(account, kind: "fuel"), frame: :modal, class: "ml-1") %>
+      <% end %>
     </div>
   </div>
 </header>

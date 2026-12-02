@@ -2,6 +2,7 @@ require "test_helper"
 
 class Vehicles::LogsControllerTest < ActionDispatch::IntegrationTest
   include EntriesTestHelper
+  include ActionView::RecordIdentifier
 
   setup do
     sign_in @user = users(:family_admin)
@@ -173,6 +174,7 @@ class Vehicles::LogsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "the overview shows the vehicle sheet, total cost and consumption chart" do
+    @vehicle.update!(purchase_price: 20_000)
     @vehicle.logs.create!(kind: "fuel", date: 20.days.ago.to_date, odometer: 10_000, quantity: 40, amount: 60)
     @vehicle.logs.create!(kind: "fuel", date: 10.days.ago.to_date, odometer: 10_500, quantity: 30, amount: 45)
     @vehicle.logs.create!(kind: "fuel", date: Date.current, odometer: 11_000, quantity: 35, amount: 52)
@@ -182,7 +184,32 @@ class Vehicles::LogsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-controller='vehicle-consumption-chart']"
     assert_includes response.body, I18n.t("vehicles.tabs.vehicle_sheet.title")
-    assert_includes response.body, I18n.t("vehicles.tabs.overview.total_cost")
+    assert_includes response.body, I18n.t("vehicles.hero.total_cost")
+  end
+
+  # Fulas Bank: without a purchase price the total cost would read as a gain;
+  # the page asks for the price instead.
+  test "without a purchase price the overview asks for it instead of a total cost" do
+    @vehicle.update!(purchase_price: nil)
+    get account_url(@account)
+
+    assert_response :success
+    assert_includes response.body, ERB::Util.html_escape(I18n.t("vehicles.hero.no_purchase_price"))
+    assert_not_includes response.body, ">#{I18n.t("vehicles.hero.total_cost")}<"
+  end
+
+  # Fulas Bank: logs are lines that open their form, and a motorbike reads
+  # as one and is not offered car maintenance.
+  test "refuels are lines and a motorbike gets its own sheet and maintenance" do
+    @vehicle.update!(subtype: "motorcycle")
+    log = @vehicle.logs.create!(kind: "fuel", date: Date.current, odometer: 11_000, quantity: 35, amount: 52)
+
+    get account_url(@account)
+
+    assert_response :success
+    assert_select "##{dom_id(@account, :refuels_list)} a[href=?]", edit_vehicle_log_path(@account, log)
+    assert_includes response.body, I18n.t("vehicles.tabs.vehicle_sheet.title_motorbike")
+    assert_not_includes response.body, I18n.t("vehicles.maintenance_items.presets.timing_belt")
   end
 
   test "a read-only member cannot add logs" do

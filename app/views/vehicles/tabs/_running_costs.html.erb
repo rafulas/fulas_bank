@@ -3,9 +3,9 @@
 <% expenses = logbook.logs.select(&:expense?).reverse %>
 
 <div class="space-y-4">
-  <div class="flex items-center justify-between gap-2">
+  <div class="flex flex-wrap items-center justify-between gap-2">
     <p class="text-sm text-secondary"><%= t(".hint") %></p>
-    <div class="flex items-center gap-2 shrink-0">
+    <div class="flex flex-wrap items-center gap-2">
       <%= render "asset_links/search_button", account: account %>
       <%= render DS::Link.new(text: t(".add"), icon: "plus", href: new_vehicle_log_path(account, kind: "expense"), frame: :modal) %>
     </div>
@@ -14,13 +14,13 @@
   <% if expenses.empty? %>
     <%= render DS::EmptyState.new(icon: "receipt", title: t(".empty_title"), description: t(".empty_description")) %>
   <% else %>
-    <%= render DS::Table.new(rows: expenses, label: t(".title")) do |table| %>
-      <% table.with_column(t(".date")) { |log| link_to format_date(log.date), edit_vehicle_log_path(account, log), data: { turbo_frame: :modal }, class: "text-primary hover:underline" } %>
-      <% table.with_column(t(".category")) { |log| vehicle_log_title(log) } %>
-      <% table.with_column(t(".notes")) { |log| log.notes.to_s.truncate(60) } %>
-      <% table.with_column(t(".amount"), numeric: true, class: "privacy-sensitive") { |log| format_money(log.amount_money) } %>
-      <% table.with_column(t(".bank")) { |log| render "vehicles/logs/bank_link", account: account, log: log } %>
-      <% table.with_column(t("vehicles.logs.detail_link.column"), align: :right) { |log| render "vehicles/logs/detail_link", account: account, log: log } %>
-    <% end %>
+    <%# Fulas Bank: one line per cost: what it was and when; its notes
+        (often the merchant) under the amount. %>
+    <div id="<%= dom_id(account, :running_costs_list) %>" class="rounded-xl bg-container shadow-border-xs px-4 py-1" role="list" aria-label="<%= t(".title") %>">
+      <% expenses.each do |log| %>
+        <%= render "vehicles/logs/row", account: account, log: log,
+              title: vehicle_log_title(log), subtitle: l(log.date, format: "%-d %b %Y"), detail: log.notes.to_s.truncate(40).presence %>
+      <% end %>
+    </div>
   <% end %>
 </div>

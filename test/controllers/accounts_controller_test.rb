@@ -510,8 +510,8 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_select "select[name='per_page'] option[value='10'][selected]"
   end
 
-  test "loans, investments, vehicles and properties show activity inside the overview" do
-    %i[loan investment vehicle property].each do |name|
+  test "loans, investments and properties show activity inside the overview" do
+    %i[loan investment property].each do |name|
       account = accounts(name)
 
       get account_url(account, tab: "activity")
@@ -520,6 +520,22 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
       assert_select "button[role='tab'][data-id='activity']", count: 0
       assert_select "[role='tabpanel'][data-id='overview']:not(.hidden) ##{dom_id(account, "entries")}"
     end
+  end
+
+  # Fulas Bank: a vehicle's money is in its logbook; it opens with its value
+  # and costs instead of the account chart and movements, and reaches its
+  # statements and value from the account menu.
+  test "a vehicle shows its value and logbook instead of the account chart and movements" do
+    account = accounts(:vehicle)
+
+    get account_url(account)
+
+    assert_response :success
+    assert_select "h2", text: I18n.t("vehicles.hero.value_today")
+    assert_select "##{dom_id(account, "entries")}", count: 0
+    assert_select "button[role='tab'][data-id='statements']", count: 0
+    assert_select "a[href=?]", new_valuation_path(account_id: account.id)
+    assert_select "a[href=?]", new_vehicle_log_path(account, kind: "fuel")
   end
 
   test "activity pagination keeps activity tab when loaded from holdings tab" do

@@ -44,8 +44,28 @@ module VehiclesHelper
     tracked = vehicle.maintenance_items.map { |item| item.name.to_s.downcase.strip }
 
     Vehicle::MaintenanceItem::PRESETS.reject do |preset|
+      # Fulas Bank: a motorbike has no cabin filter or timing belt to suggest.
+      (preset[:cars_only] && vehicle.motorbike?) ||
       tracked.include?(t("vehicles.maintenance_items.presets.#{preset[:key]}").downcase)
     end
+  end
+
+  # Fulas Bank: a motorbike's icon, a bolt for electric cars, else a car.
+  def vehicle_icon(vehicle)
+    return "motorbike" if vehicle.motorbike?
+
+    vehicle.fuel_type == "electric" ? "zap" : "car"
+  end
+
+  # Fulas Bank: year · plate (· fuel), and the make and model only when the
+  # account's name does not already say them.
+  def vehicle_subtitle(account, with_fuel: false)
+    vehicle = account.vehicle
+    make_model = [ vehicle.make, vehicle.model ].compact.join(" ").presence
+    make_model = nil if make_model && account.name.to_s.downcase.include?(make_model.downcase)
+    kind = (t("vehicles.subtypes.#{vehicle.subtype}.short") if with_fuel && Vehicle::SUBTYPES.key?(vehicle.subtype))
+    [ kind, make_model, vehicle.year, vehicle.license_plate,
+      (t("vehicles.fuel_types.#{vehicle.fuel_type}") if with_fuel && vehicle.fuel_type.present?) ].compact.join(" · ")
   end
 
   def vehicle_distance(value, vehicle)
@@ -76,7 +96,8 @@ module VehiclesHelper
         }
       end,
       average: logbook.average_consumption&.to_f,
-      average_label: vehicle_consumption(logbook.average_consumption, vehicle)
+      average_label: vehicle_consumption(logbook.average_consumption, vehicle),
+      average_short: (number_with_precision(logbook.average_consumption, precision: 1) if logbook.average_consumption)
     }
   end
 
