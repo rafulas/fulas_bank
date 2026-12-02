@@ -1,0 +1,56 @@
+<%# Fulas Bank: the «Buscar» window. The field stays put while typing: the
+    form only reloads the results frame below it. %>
+<% search = @search %>
+<%= render DS::Dialog.new(width: "lg") do |dialog| %>
+  <% dialog.with_header(title: t(".title")) %>
+  <% dialog.with_body do %>
+    <div class="space-y-4">
+      <%= form_with url: search_path, method: :get,
+            data: { controller: "auto-submit-form", turbo_frame: "search_results" } do |form| %>
+        <%= form.search_field :q, value: search.query, placeholder: t(".placeholder"), autofocus: true, autocomplete: "off",
+              aria: { label: t(".title") },
+              class: "form-field__input w-full",
+              data: { auto_submit_form_target: "auto", autosubmit_trigger_event: "input" } %>
+      <% end %>
+
+      <%= turbo_frame_tag "search_results", target: "_top" do %>
+        <div class="space-y-4">
+          <% if search.none? %>
+            <p class="text-sm text-secondary"><%= t(".none", query: search.query) %></p>
+          <% end %>
+
+          <% groups = [
+               [ :screens, search.screens.map { |link| [ link.name, nil, nil, public_send(link.route) ] } ],
+               [ :actions, search.actions.map { |link| [ link.name, nil, nil, public_send(link.route) ] } ],
+               [ :entries, search.entries.map { |entry| [ entry.name, "#{l(entry.date, format: "%d/%m/%y")} · #{entry.account.name}", format_money(-entry.amount_money), transactions_path(q: { search: entry.name }) ] } ],
+               [ :accounts, search.accounts.map { |account| [ account.name, account.short_subtype_label, format_money(Money.new(account.balance, account.currency)), account_path(account) ] } ],
+               [ :categories, search.categories.map { |category| [ category.name, category.parent&.name, nil, category_summaries_path ] } ]
+             ] %>
+          <% groups.each do |key, rows| %>
+            <% next if rows.empty? %>
+            <section class="space-y-1" aria-labelledby="search-<%= key %>">
+              <h3 id="search-<%= key %>" class="px-1 font-sans text-xs font-semibold uppercase tracking-wider text-secondary"><%= t(".groups.#{key}") %></h3>
+              <ul class="rounded-xl bg-container-inset divide-y divide-divider overflow-hidden">
+                <% rows.each do |name, detail, amount, href| %>
+                  <li>
+                    <%= link_to href, class: "flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-container-hover", data: { turbo_frame: "_top" } do %>
+                      <span class="min-w-0">
+                        <span class="block truncate text-sm font-medium text-primary"><%= name %></span>
+                        <% if detail.present? %>
+                          <span class="block truncate text-xs text-secondary"><%= detail %></span>
+                        <% end %>
+                      </span>
+                      <% if amount %>
+                        <span class="shrink-0 font-amount text-sm font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= amount %></span>
+                      <% end %>
+                    <% end %>
+                  </li>
+                <% end %>
+              </ul>
+            </section>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

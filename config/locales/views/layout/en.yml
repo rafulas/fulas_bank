@@ -5,6 +5,7 @@ en:
       back: Back
       accounts_panel: Accounts
       main_menu: Main menu
+      search: Search
       nav_groups:
         analysis: Analysis
         movements: Activity

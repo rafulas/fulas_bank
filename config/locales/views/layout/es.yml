@@ -5,6 +5,7 @@ es:
       back: Volver
       accounts_panel: Cuentas
       main_menu: Menú principal
+      search: Buscar
       nav_groups:
         analysis: Análisis
         movements: Movimientos
