@@ -5,9 +5,15 @@ es:
       today: Hoy
       yesterday: Ayer
       day_format: "%A, %-d de %B"
+      short_day_format: "%a %-d %b"
       load_more: Ver más movimientos
       per_page: Movimientos por bloque
     panel:
+      strip_balance: Saldo de tus cuentas
+      strip_spent: Gastado este periodo
+      strip_spent_detail: "de %{amount} ingresados"
+      per_day: "media %{amount}/día"
+      analysis_short: Análisis
       analysis: "Análisis: semanas anteriores y saldo de 90 días"
       accounts_title: Saldos
       choose_accounts: Elegir cuentas

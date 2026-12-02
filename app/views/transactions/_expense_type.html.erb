@@ -6,7 +6,7 @@
 <% ends_on = series&.ends_on_date? ? series.end_on : nil %>
 
 <div class="px-3 py-2 space-y-3" id="<%= dom_id(entry, :expense_type) %>">
-  <p class="text-sm text-secondary">
+  <p class="text-sm text-primary">
     <%= t(".current", type: t(".types.#{current}")) %>
     <% unless transaction.expense_type_chosen? %>
       <% if series %>
@@ -33,7 +33,7 @@
         under «Cambiar». %>
     <%= render DS::Disclosure.new(variant: :inline, body_class: "mt-2 space-y-3") do |disclosure| %>
       <% disclosure.with_summary_content do %>
-        <span class="text-sm font-medium text-primary underline"><%= t(".change_link") %></span>
+        <span class="text-sm font-semibold text-link"><%= t(".change_link") %></span>
       <% end %>
     <%= styled_form_with scope: :expense_type, url: transaction_expense_type_path(entry), method: :patch,
           class: "space-y-3", data: { controller: "expense-type-form", turbo_frame: :_top } do |form| %>

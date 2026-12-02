@@ -1,38 +1,17 @@
 <%# locals: (summary:) %>
-<%# Fulas Bank: where a month starts in the list, its totals, like Bilance's
-    "Resumen de mayo". %>
+<%# Fulas Bank: where a month starts in the list, its totals on one line, as
+    in the mockup (like Bilance's "Resumen de mayo", without the box). %>
 <% month_name = l(summary.month, format: "%B %Y") %>
+<% figure = "font-figure tabular-nums font-semibold privacy-sensitive whitespace-nowrap" %>
 
-<div id="month-summary-<%= summary.month.strftime("%Y-%m") %>" class="space-y-2">
-  <div class="flex items-center justify-between px-1 pt-2 text-sm font-medium text-primary">
-    <h3 class="first-letter:uppercase text-base font-semibold"><%= month_name %></h3>
-    <span class="privacy-sensitive font-amount font-semibold whitespace-nowrap"><%= forecast_signed_amount(summary.net.amount, summary.net.currency) %></span>
-  </div>
-
-  <div class="bg-container rounded-xl shadow-border-xs overflow-hidden">
-    <p class="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-secondary bg-surface-inset"><%= t(".title", month: month_name) %></p>
-    <div class="grid grid-cols-2 md:grid-cols-4 divide-x divide-primary">
-      <div class="px-4 py-2 text-center">
-        <p class="font-amount font-semibold text-destructive privacy-sensitive whitespace-nowrap"><%= format_money(summary.spent) %></p>
-        <p class="text-xs text-secondary"><%= t(".spent") %></p>
-      </div>
-      <div class="px-4 py-2 text-center">
-        <p class="font-amount font-semibold text-success privacy-sensitive whitespace-nowrap"><%= format_money(summary.income) %></p>
-        <p class="text-xs text-secondary"><%= t(".income") %></p>
-      </div>
-      <div class="px-4 py-2 text-center">
-        <% if (difference = summary.budget_difference) %>
-          <p class="font-amount font-semibold privacy-sensitive <%= summary.over_budget? ? "text-destructive" : "text-primary" %>"><%= format_money(difference.abs) %></p>
-          <p class="text-xs text-secondary"><%= t(summary.over_budget? ? ".over_budget" : ".under_budget") %></p>
-        <% else %>
-          <p class="text-sm font-medium text-secondary">—</p>
-          <p class="text-xs text-secondary"><%= t(".no_budget") %></p>
-        <% end %>
-      </div>
-      <div class="px-4 py-2 text-center">
-        <p class="font-amount font-semibold text-brand whitespace-nowrap"><%= format_percent(summary.savings_rate) %></p>
-        <p class="text-xs text-secondary"><%= t(".savings_rate") %></p>
-      </div>
-    </div>
-  </div>
+<div id="month-summary-<%= summary.month.strftime("%Y-%m") %>" class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1 pt-4" aria-label="<%= t(".title", month: month_name) %>">
+  <h3 class="first-letter:uppercase text-base font-semibold text-primary"><%= month_name %></h3>
+  <p class="text-xs text-secondary">
+    <%= t(".spent").upcase_first %> <span class="<%= figure %> text-destructive"><%= format_money(summary.spent) %></span>
+    · <%= t(".income") %> <span class="<%= figure %> text-success"><%= format_money(summary.income) %></span>
+    <% if (difference = summary.budget_difference) %>
+      · <span class="<%= figure %> <%= summary.over_budget? ? "text-destructive" : "text-primary" %>"><%= format_money(difference.abs) %></span> <%= t(summary.over_budget? ? ".over_budget" : ".under_budget") %>
+    <% end %>
+    · <%= t(".savings_rate") %> <span class="<%= figure %> text-brand"><%= format_percent(summary.savings_rate) %></span>
+  </p>
 </div>

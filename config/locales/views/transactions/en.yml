@@ -98,6 +98,7 @@ en:
       tags_label: Tags
       transfer: Transfer
     planned:
+      list_title: Coming up
       title: Expected movements
       hint: The ones you expect that are not in the bank yet. They do not change the balance; they count in the Forecast until you import the statement with them.
       add: Add expected
@@ -131,6 +132,8 @@ en:
         one: See the other one
         other: "See all %{count}"
     show:
+      excluded_pill: Excluded
+      header_date_format: "%a %b %-d, %Y"
       suggestion:
         label: "Suggestion:"
         because:
@@ -298,6 +301,7 @@ en:
       edit_tags: Edit tags
       import: Import
     index:
+      pay_period: "Period %{from} – %{to}"
       mark_all_seen:
         one: Mark 1 new movement as seen
         other: "Mark %{count} new movements as seen"
@@ -355,6 +359,8 @@ en:
         include_checkbox: "Include %{name}"
         assign_category_select: "Assign category for %{name}"
     list:
+      title: Transactions
+      select_all: Select all
       drag_drop_title: Drop the file to import
       drag_drop_subtitle: "Bank statement (Excel or CSV), Bilance or RoadTrip: the app knows which account it goes to"
       transaction: transaction
@@ -488,13 +494,18 @@ en:
         more_filters: More filters
         uncategorized:
           zero: Uncategorized
-          one: "Uncategorized (1)"
-          other: "Uncategorized (%{count})"
-        duplicates: Possible duplicates
+          one: "1 uncategorized"
+          other: "%{count} uncategorized"
+        duplicates:
+          zero: Possible duplicates
+          one: 1 possible duplicate
+          other: "%{count} possible duplicates"
+        pill_show: Show
+        pill_remove: Remove
         unseen:
           zero: New
-          one: "New (1)"
-          other: "New (%{count})"
+          one: "1 new"
+          other: "%{count} new"
         apply: Apply
         cancel: Cancel
         clear_filters: Clear
