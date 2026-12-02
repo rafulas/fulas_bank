@@ -15,7 +15,10 @@ import {
 //   - return (Modified Dietz) = gained / (value before + each contribution
 //     weighted by the share of the period it was invested).
 // The chart shows the value (€) or the return so far (%), and hovering a day
-// shows what was invested, gained and put in up to then.
+// shows what was invested, gained and put in up to then. Fulas Bank: in €,
+// a dashed line follows what was in the account plus what went in or out,
+// and a dot marks each day money went in or out (a sale, say), so a sale
+// does not read as a fall.
 export default class extends Controller {
   static targets = [
     "canvas",
@@ -154,6 +157,7 @@ export default class extends Controller {
       return {
         ...point,
         contributed,
+        invested: startValue + contributed,
         gain,
         ratio: base > 0 ? gain / base : null,
       };
@@ -167,15 +171,17 @@ export default class extends Controller {
       const active =
         button.dataset.investmentPerformancePeriodParam === this.periodValue;
       button.setAttribute("aria-pressed", active ? "true" : "false");
-      button.classList.toggle("bg-surface-inset", active);
+      button.classList.toggle("bg-container", active);
+      button.classList.toggle("shadow-border-xs", active);
       button.classList.toggle("text-primary", active);
     });
     this.unitButtonTargets.forEach((button) => {
       const active =
         button.dataset.investmentPerformanceUnitParam === this.unitValue;
       button.setAttribute("aria-pressed", active ? "true" : "false");
-      button.classList.toggle("bg-inverse", active);
-      button.classList.toggle("text-inverse", active);
+      button.classList.toggle("bg-container", active);
+      button.classList.toggle("shadow-border-xs", active);
+      button.classList.toggle("text-primary", active);
     });
     if (this.hasCustomTarget)
       this.customTarget.hidden = this.periodValue !== "custom";
@@ -239,6 +245,7 @@ export default class extends Controller {
       document.documentElement.getAttribute("data-theme") === "dark";
     const lineColor = isDark ? "#5eead4" : "#0d9488";
     const mutedColor = isDark ? "#a3a3a3" : "#737373";
+    const flowColor = isDark ? "#93c5fd" : "#2563eb";
     const gridColor = isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.08)";
 
     const margin = { top: 12, right: 12, bottom: 28, left: 64 };
@@ -329,6 +336,37 @@ export default class extends Controller {
       .attr("fill", mutedColor)
       .text((tick) => tickFormat.format(tick));
 
+    const money = this.unitValue === "money";
+    if (money) {
+      svg
+        .append("path")
+        .datum(points)
+        .attr("fill", lineColor)
+        .attr("fill-opacity", 0.08)
+        .attr(
+          "d",
+          d3
+            .area()
+            .x((point) => x(point.date))
+            .y0(margin.top + innerHeight)
+            .y1((point) => y(point.value)),
+        );
+      svg
+        .append("path")
+        .datum(points)
+        .attr("fill", "none")
+        .attr("stroke", mutedColor)
+        .attr("stroke-width", 1.25)
+        .attr("stroke-dasharray", "5 4")
+        .attr(
+          "d",
+          d3
+            .line()
+            .x((point) => x(point.date))
+            .y((point) => y(point.invested)),
+        );
+    }
+
     svg
       .append("path")
       .datum(points)
@@ -342,6 +380,20 @@ export default class extends Controller {
           .x((point) => x(point.date))
           .y((point) => y(plotted(point))),
       );
+
+    if (money) {
+      svg
+        .append("g")
+        .selectAll("circle")
+        .data(points.filter((point) => point.flow !== 0))
+        .join("circle")
+        .attr("cx", (point) => x(point.date))
+        .attr("cy", (point) => y(point.value))
+        .attr("r", 4)
+        .attr("fill", flowColor)
+        .attr("stroke", isDark ? "#0a0a0a" : "#ffffff")
+        .attr("stroke-width", 1.5);
+    }
 
     const focus = svg.append("g").style("display", "none");
     focus

@@ -65,6 +65,11 @@ class InvestmentsOverview
     end.sort_by { |row| -row.value.amount }
   end
 
+  # Fulas Bank: one account's line, for the top of its own page.
+  def row_for(account)
+    rows.find { |row| row.account.id == account.id }
+  end
+
   def total_value
     sum(rows.map(&:value))
   end

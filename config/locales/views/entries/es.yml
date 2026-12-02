@@ -1,6 +1,13 @@
 ---
 es:
   entries:
+    generated_names:
+      buy: "Compra · %{qty} acciones de %{ticker}"
+      sell: "Venta · %{qty} acciones de %{ticker}"
+      transfer_to: "Traspaso a %{account}"
+      transfer_from: "Traspaso desde %{account}"
+      payment_to: "Pago a %{account}"
+      payment_from: "Pago desde %{account}"
     create:
       success: Entrada creada
     destroy:

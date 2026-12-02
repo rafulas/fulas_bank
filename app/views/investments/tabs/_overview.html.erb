@@ -1,33 +1,47 @@
 <%# locals: (account:, performance:) %>
-<%# Fulas Bank: the overview of an investment account, like the bank's own
-    "Evolución y rentabilidad" (see Investment::Performance). %>
+<%# Fulas Bank: the top of an investment account, as its mockup: a headline
+    card with the value, what was put in and the gain, and this year's gain,
+    return and money in or out beside them; then one chart, «Evolución»,
+    by period, in € or %. The account's own chart above is not shown for
+    these accounts: this one says the same with more detail. %>
 <% ytd = performance.year_to_date %>
+<% row = InvestmentsOverview.new(Current.family, user: Current.user).row_for(account) %>
 <div class="space-y-4">
-  <div class="@container">
-    <div class="grid grid-cols-1 @md:grid-cols-3 gap-2">
-      <%= summary_card title: t(".value") do %>
-        <span class="whitespace-nowrap privacy-sensitive"><%= format_money(account.balance_money) %></span>
-        <span class="block text-xs font-normal text-secondary"><%= l(performance.series.last&.dig(:date) || Date.current, format: "%d/%m/%Y") %></span>
-      <% end %>
-      <%= summary_card title: t(".gain_ytd") do %>
+  <section class="rounded-xl bg-container shadow-border-xs border-t-4 border-t-brand px-5 py-5" aria-labelledby="<%= dom_id(account, :value_title) %>">
+    <div class="flex flex-wrap items-center justify-between gap-6">
+      <div class="space-y-1.5 min-w-0">
+        <h2 id="<%= dom_id(account, :value_title) %>" class="text-xs font-bold uppercase tracking-wider text-secondary"><%= t(".value_today") %></h2>
+        <p class="font-figure tabular-nums text-4xl lg:text-5xl font-semibold leading-tight text-primary whitespace-nowrap privacy-sensitive"><%= format_money(account.balance_money) %></p>
+        <% if row&.gain %>
+          <p class="text-sm text-secondary privacy-sensitive">
+            <%= t(".contributed_short") %> <span class="font-figure tabular-nums"><%= format_money(row.contributed) %></span> ·
+            <%= t(".gain_short") %> <strong class="font-figure tabular-nums <%= row.gain.negative? ? "text-destructive" : "text-success" %>"><%= format_money(row.gain) %></strong>
+          </p>
+        <% else %>
+          <p class="text-sm text-secondary"><%= l(performance.series.last&.dig(:date) || Date.current, format: "%-d %b %Y") %></p>
+        <% end %>
+      </div>
+      <div class="flex-1 min-w-64 max-w-md">
         <% if ytd %>
-          <span class="whitespace-nowrap privacy-sensitive <%= ytd.gain.negative? ? "text-destructive" : "text-success" %>"><%= format_money(ytd.gain) %></span>
+          <%= render "pages/dashboard/line", title: t(".gain_ytd"), subtitle: t(".ytd_range", date: l(ytd.end_date, format: "%-d %b")),
+                amount: format_money(ytd.gain), tone: (ytd.gain.negative? ? :destructive : :success) %>
+          <%= render "pages/dashboard/line", title: t(".return_ytd"), subtitle: t(".return_ytd_note"),
+                amount: (ytd.return_ratio ? number_to_percentage(ytd.return_ratio * 100, precision: 2) : "—"),
+                tone: (ytd.return_ratio.nil? ? :primary : (ytd.return_ratio.negative? ? :destructive : :success)) %>
+          <% if ytd.contributed.negative? %>
+            <%= render "pages/dashboard/line", title: t(".withdrawn_ytd"), subtitle: t(".withdrawn_ytd_note"), amount: format_money(-ytd.contributed) %>
+          <% elsif ytd.contributed.positive? %>
+            <%= render "pages/dashboard/line", title: t(".contributed_ytd"), subtitle: t(".contributed_ytd_note"), amount: format_money(ytd.contributed) %>
+          <% end %>
         <% else %>
-          —
+          <%= render "pages/dashboard/line", title: t(".gain_ytd"), amount: "—" %>
         <% end %>
-      <% end %>
-      <%= summary_card title: t(".return_ytd") do %>
-        <% if ytd&.return_ratio %>
-          <span class="<%= ytd.return_ratio.negative? ? "text-destructive" : "text-success" %>"><%= number_to_percentage(ytd.return_ratio * 100, precision: 2) %></span>
-        <% else %>
-          —
-        <% end %>
-      <% end %>
+      </div>
     </div>
-  </div>
+  </section>
 
   <% if performance.any? %>
-    <%= render DS::Card.new(class: "gap-3") do %>
+    <section class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="<%= dom_id(account, :evolution_title) %>">
       <div data-controller="investment-performance"
            data-investment-performance-series-value="<%= performance.series.map { |point| [ point[:date].iso8601, point[:value].to_f, point[:flow].to_f ] }.to_json %>"
            data-investment-performance-currency-value="<%= performance.currency %>"
@@ -38,10 +52,10 @@
            }.to_json %>"
            class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-medium text-primary uppercase"><%= t(".evolution") %></h3>
-          <div class="flex gap-1" role="group" aria-label="<%= t(".unit") %>">
+          <h2 id="<%= dom_id(account, :evolution_title) %>" class="text-base font-semibold text-primary"><%= t(".evolution") %></h2>
+          <div class="flex gap-0.5 rounded-lg bg-surface-inset p-0.5" role="group" aria-label="<%= t(".unit") %>">
             <% [ [ "money", "€" ], [ "percent", "%" ] ].each do |unit, label| %>
-              <button type="button" class="px-3 py-1 text-sm rounded-md border border-primary text-primary"
+              <button type="button" class="px-3 py-1 text-sm font-semibold rounded-md text-secondary"
                       data-investment-performance-target="unitButton"
                       data-investment-performance-unit-param="<%= unit %>"
                       data-action="investment-performance#selectUnit"><%= label %></button>
@@ -49,9 +63,9 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap gap-1" role="group" aria-label="<%= t(".period") %>">
+        <div class="inline-flex flex-wrap gap-0.5 rounded-lg bg-surface-inset p-0.5" role="group" aria-label="<%= t(".period") %>">
           <% %w[1m 3m ytd 1y all custom].each do |period| %>
-            <button type="button" class="px-3 py-1 text-xs rounded-md text-secondary hover:text-primary"
+            <button type="button" class="px-3 py-1.5 text-xs font-semibold rounded-md text-secondary hover:text-primary"
                     data-investment-performance-target="periodButton"
                     data-investment-performance-period-param="<%= period %>"
                     data-action="investment-performance#selectPeriod"><%= t(".periods.#{period}") %></button>
@@ -60,36 +74,40 @@
 
         <div class="flex flex-wrap items-center gap-2 text-sm" data-investment-performance-target="custom" hidden>
           <label class="text-secondary" for="<%= dom_id(account, :performance_from) %>"><%= t(".from") %></label>
-          <input type="date" id="<%= dom_id(account, :performance_from) %>" class="rounded-md border border-primary bg-container px-2 py-1 text-primary"
+          <input type="date" autocomplete="off" id="<%= dom_id(account, :performance_from) %>" class="rounded-md border border-primary bg-container px-2 py-1 text-primary"
                  min="<%= performance.first_date&.iso8601 %>" max="<%= Date.current.iso8601 %>"
                  data-investment-performance-target="from" data-action="change->investment-performance#selectCustom">
           <label class="text-secondary" for="<%= dom_id(account, :performance_to) %>"><%= t(".to") %></label>
-          <input type="date" id="<%= dom_id(account, :performance_to) %>" class="rounded-md border border-primary bg-container px-2 py-1 text-primary"
+          <input type="date" autocomplete="off" id="<%= dom_id(account, :performance_to) %>" class="rounded-md border border-primary bg-container px-2 py-1 text-primary"
                  min="<%= performance.first_date&.iso8601 %>" max="<%= Date.current.iso8601 %>"
                  data-investment-performance-target="to" data-action="change->investment-performance#selectCustom">
         </div>
 
         <p class="text-xs text-secondary" data-investment-performance-target="range"></p>
 
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div class="md:col-span-3 h-64 relative" data-investment-performance-target="canvas"></div>
-          <dl class="space-y-2 text-sm">
-            <div>
-              <dt class="text-secondary"><%= t(".gain") %></dt>
-              <dd class="text-lg font-medium privacy-sensitive" data-investment-performance-target="gain">—</dd>
-            </div>
-            <div>
-              <dt class="text-secondary"><%= t(".return") %></dt>
-              <dd class="text-lg font-medium" data-investment-performance-target="returnRatio">—</dd>
-            </div>
-            <div>
-              <dt class="text-secondary"><%= t(".contributed") %></dt>
-              <dd class="text-lg font-medium text-primary privacy-sensitive" data-investment-performance-target="contributed">—</dd>
-            </div>
-          </dl>
+        <div class="h-64 relative" data-investment-performance-target="canvas"></div>
+        <%# The legend, then the period's figures in one row. %>
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary">
+          <span class="inline-flex items-center gap-1.5"><span class="inline-block w-3.5 h-0.5 rounded-full bg-success"></span><%= t(".legend_value") %></span>
+          <span class="inline-flex items-center gap-1.5"><span class="inline-block w-3.5 border-t-2 border-dashed border-secondary"></span><%= t(".legend_invested") %></span>
+          <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2 rounded-full bg-info"></span><%= t(".legend_flow") %></span>
         </div>
+        <dl class="grid grid-cols-3 gap-x-5">
+          <div class="pt-3 border-t border-divider">
+            <dt class="text-xs font-bold uppercase tracking-wider text-secondary"><%= t(".gain") %></dt>
+            <dd class="font-figure tabular-nums text-base font-semibold mt-1 whitespace-nowrap privacy-sensitive" data-investment-performance-target="gain">—</dd>
+          </div>
+          <div class="pt-3 border-t border-divider">
+            <dt class="text-xs font-bold uppercase tracking-wider text-secondary"><%= t(".return") %></dt>
+            <dd class="font-figure tabular-nums text-base font-semibold mt-1 whitespace-nowrap" data-investment-performance-target="returnRatio">—</dd>
+          </div>
+          <div class="pt-3 border-t border-divider">
+            <dt class="text-xs font-bold uppercase tracking-wider text-secondary"><%= t(".contributed") %></dt>
+            <dd class="font-figure tabular-nums text-base font-semibold text-primary mt-1 whitespace-nowrap privacy-sensitive" data-investment-performance-target="contributed">—</dd>
+          </div>
+        </dl>
       </div>
-    <% end %>
+    </section>
   <% else %>
     <%= render DS::EmptyState.new(icon: "line-chart", title: t(".empty_title"), description: t(".empty_description")) %>
   <% end %>

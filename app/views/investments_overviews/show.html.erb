@@ -1,226 +1,269 @@
 <% overview = @overview %>
+<% trade_accounts = overview.rows.map(&:account).select(&:supports_trades?) %>
+<% tone_for = ->(value) { value.negative? ? "text-destructive" : "text-success" } %>
+<% percent = ->(ratio) { number_to_percentage(ratio * 100, precision: 2) } %>
 
-<% content_for :page_header do %>
-  <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
-    <div class="space-y-1">
-      <h1 class="text-xl lg:text-3xl font-medium text-primary"><%= t(".title") %></h1>
-      <p class="text-sm lg:text-base text-secondary"><%= t(".subtitle") %></p>
+<%# Fulas Bank: laid out as the Inversiones mockup, in the style of Inicio and
+    Forecast: the title with the actions on the right; the five figures in
+    one headline card; the accounts as a list; the split by kind beside the
+    positions; what the sales gained; the funds by participaciones. %>
+<div class="space-y-4 pb-6 lg:pb-12">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-2xl lg:text-3xl font-semibold text-primary"><%= t(".title") %></h1>
+      <p class="text-sm text-secondary"><%= t(".subtitle") %></p>
     </div>
-    <%# Fulas Bank: one button for the prices of every share, instead of the
-        "Actualizar" inside each position. %>
-    <% if overview.rows.any? %>
-      <%= render DS::Button.new(
-        text: t(".refresh_prices"),
-        icon: "refresh-cw",
-        variant: :outline,
-        size: :sm,
-        href: refresh_prices_investments_overview_path,
-        method: :post,
-        data: { turbo_submits_with: t(".refreshing_prices") }
-      ) %>
-    <% end %>
+    <div class="flex items-center gap-2">
+      <%# One button for the prices of every share. %>
+      <% if overview.rows.any? %>
+        <%= render DS::Button.new(
+          text: t(".refresh_prices"),
+          icon: "refresh-cw",
+          variant: :outline,
+          href: refresh_prices_investments_overview_path,
+          method: :post,
+          data: { turbo_submits_with: t(".refreshing_prices") }
+        ) %>
+      <% end %>
+      <%= render DS::Menu.new(variant: :icon) do |menu| %>
+        <% menu.with_item(variant: :link, text: t(".add"), icon: "plus", href: new_investment_path, frame: :modal) %>
+        <% menu.with_item(variant: :link, text: t(".add_fund"), icon: "pie-chart", href: new_investment_fund_path, frame: :modal) %>
+        <% if overview.funds.any? %>
+          <% menu.with_item(variant: :link, text: t(".update_prices"), icon: "refresh-cw", href: edit_investment_fund_prices_path, frame: :modal) %>
+        <% end %>
+      <% end %>
+      <% if trade_accounts.one? %>
+        <%= render DS::Link.new(text: t(".new_trade"), icon: "plus", variant: :primary, href: new_trade_path(account_id: trade_accounts.first.id), frame: :modal) %>
+      <% elsif trade_accounts.many? %>
+        <%= render DS::Menu.new(variant: :button, placement: "bottom-end") do |menu| %>
+          <% menu.with_button(text: t(".new_trade"), icon: "plus", variant: "primary") %>
+          <% trade_accounts.each do |account| %>
+            <% menu.with_item(variant: :link, text: account.name, href: new_trade_path(account_id: account.id), frame: :modal) %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
   </div>
-<% end %>
 
-<div class="max-w-3xl space-y-4 pb-6">
   <% if overview.rows.empty? %>
     <%= render DS::EmptyState.new(icon: "line-chart", title: t(".empty_title"), description: t(".empty_description")) %>
+    <%= render DS::Link.new(text: t(".add"), icon: "plus", variant: :outline, href: new_investment_path, frame: :modal) %>
   <% else %>
-    <div class="@container">
-      <div class="grid grid-cols-2 @2xl:grid-cols-5 gap-2">
-        <%= summary_card title: t(".value"), tone: :brand do %>
-          <span class="whitespace-nowrap"><%= format_money(overview.total_value, precision: 0) %></span>
-        <% end %>
-        <%= summary_card title: t(".contributed") do %>
-          <span class="whitespace-nowrap"><%= format_money(overview.total_contributed, precision: 0) %></span>
-        <% end %>
-        <%= summary_card title: t(".gain"), tone: (overview.total_gain.negative? ? :negative : :positive) do %>
-          <span class="whitespace-nowrap <%= overview.total_gain.negative? ? "text-destructive" : "text-success" %>"><%= format_money(overview.total_gain, precision: 0) %></span>
+    <%# The headline: the value, and the other four figures under it. %>
+    <% figure = "font-figure tabular-nums text-lg lg:text-xl font-semibold leading-tight whitespace-nowrap privacy-sensitive" %>
+    <% figure_title = "text-xs font-bold uppercase tracking-wider text-secondary" %>
+    <section class="rounded-xl bg-container shadow-border-xs border-t-4 border-t-brand px-5 pt-5 pb-3" aria-labelledby="investments-value-title">
+      <h2 id="investments-value-title" class="text-xs font-bold uppercase tracking-wider text-secondary"><%= t(".value_today", count: overview.rows.size) %></h2>
+      <p class="font-figure tabular-nums text-4xl lg:text-5xl font-semibold leading-tight text-primary whitespace-nowrap privacy-sensitive mt-1.5"><%= format_money(overview.total_value) %></p>
+
+      <dl class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-x-5">
+        <div class="py-3 border-t border-divider">
+          <dt class="<%= figure_title %>"><%= t(".contributed") %></dt>
+          <dd class="<%= figure %> text-primary mt-1"><%= format_money(overview.total_contributed) %></dd>
+          <dd class="text-xs text-secondary"><%= t(".contributed_note") %></dd>
+        </div>
+        <div class="py-3 border-t border-divider">
+          <dt class="<%= figure_title %>"><%= t(".gain") %></dt>
+          <dd class="<%= class_names(figure, "mt-1", tone_for.(overview.total_gain)) %>"><%= format_money(overview.total_gain) %></dd>
           <% if overview.total_realized %>
-            <span class="block text-xs text-secondary font-normal mt-1"><%= t(".gain_with_sales", amount: format_money(overview.total_gain_with_sales, precision: 0)) %></span>
+            <dd class="text-xs text-secondary privacy-sensitive"><%= t(".gain_with_sales", amount: format_money(overview.total_gain_with_sales)) %></dd>
           <% end %>
-        <% end %>
-        <%= summary_card title: t(".return") do %>
-          <%= overview.total_return_ratio ? number_to_percentage(overview.total_return_ratio * 100, precision: 2) : "—" %>
-        <% end %>
-        <%# Fulas Bank: the yearly return, weighting when each euro went in. %>
-        <%= summary_card title: t(".annual_return") do %>
+        </div>
+        <div class="py-3 border-t border-divider">
+          <dt class="<%= figure_title %>"><%= t(".return") %></dt>
+          <% ratio = overview.total_return_ratio %>
+          <dd class="<%= class_names(figure, "mt-1", ratio ? tone_for.(ratio) : "text-primary") %>"><%= ratio ? percent.(ratio) : "—" %></dd>
+          <dd class="text-xs text-secondary"><%= t(".return_note") %></dd>
+        </div>
+        <%# The yearly return, weighting when each euro went in. %>
+        <div class="py-3 border-t border-divider">
+          <dt class="<%= figure_title %>"><%= t(".annual_return") %></dt>
           <% annual = overview.annual_return.rate %>
           <% if annual %>
-            <span class="<%= annual.negative? ? "text-destructive" : "text-success" %>"><%= number_to_percentage(annual * 100, precision: 2) %></span>
+            <dd class="<%= class_names(figure, "mt-1", tone_for.(annual)) %>"><%= percent.(annual) %></dd>
+            <dd class="text-xs text-secondary"><%= t(".annual_return_note") %></dd>
           <% elsif overview.annual_return.young? %>
-            <span class="text-sm font-normal text-secondary"><%= t(".under_a_year") %></span>
+            <dd class="text-sm text-secondary mt-1"><%= t(".under_a_year") %></dd>
           <% else %>
-            —
+            <dd class="<%= figure %> text-primary mt-1">—</dd>
           <% end %>
+        </div>
+      </dl>
+
+      <%# How the figures are worked out, folded until wanted. %>
+      <div class="border-t border-divider pt-1">
+        <%= render DS::Disclosure.new(title: t(".how_calculated"), align: "left", body_class: "mt-1 space-y-1") do %>
+          <% if (realized = overview.total_realized) %>
+            <p class="mt-2 text-xs text-secondary privacy-sensitive"><%= t(".total_with_sales", realized: format_money(realized, precision: 0), total: format_money(overview.total_gain_with_sales, precision: 0)) %></p>
+          <% end %>
+          <p class="mt-2 text-xs text-secondary"><%= t(".annual_return_hint") %></p>
         <% end %>
       </div>
-      <%# Fulas Bank: how the figures are worked out, folded until wanted. %>
-      <%= render DS::Disclosure.new(title: t(".how_calculated"), align: "left", class: "mt-2", body_class: "mt-1 space-y-1") do %>
-        <%# Fulas Bank: the gain above is the one of what is held today; what
-            the sales gained left the account and is added here. %>
-        <% if (realized = overview.total_realized) %>
-          <p class="mt-2 text-xs text-secondary privacy-sensitive"><%= t(".total_with_sales", realized: format_money(realized, precision: 0), total: format_money(overview.total_gain_with_sales, precision: 0)) %></p>
-        <% end %>
-        <p class="mt-2 text-xs text-secondary"><%= t(".annual_return_hint") %></p>
-      <% end %>
-      <%# Fulas Bank: say which accounts the contributions and gain cover;
-          left in view, as it changes how the figures read. %>
+      <%# Which accounts the contributions and gain cover; left in view, as it
+          changes how the figures read. %>
       <% if (missing = overview.rows_without_contributions).any? && overview.total_contributed.amount.positive? %>
         <p class="mt-1 text-xs text-secondary"><%= t(".partial_totals", accounts: missing.map { |row| row.account.name }.to_sentence) %></p>
       <% end %>
-    </div>
+    </section>
 
-    <%# Fulas Bank: the split by kind beside what the sales gained, as in the
-        mockup; the trades proposed from the bank below them. %>
-    <div class="@container">
-      <div class="<%= class_names("grid gap-4 items-start", "@2xl:grid-cols-2" => overview.by_kind.size > 1) %>">
-        <% if overview.by_kind.size > 1 %>
-          <% total = overview.total_value.amount %>
-          <div class="rounded-xl bg-container shadow-border-xs p-4 space-y-2">
-            <p class="text-xs text-secondary"><%= t(".by_kind") %></p>
-            <% overview.by_kind.each_with_index do |(label, money), index| %>
-              <div class="space-y-1">
-                <div class="flex justify-between gap-3 text-sm">
-                  <span class="truncate text-primary"><%= label %></span>
-                  <span class="shrink-0 text-primary privacy-sensitive whitespace-nowrap font-amount font-semibold"><%= format_money(money, precision: 0) %></span>
-                </div>
-                <% if total.positive? %>
-                  <div class="h-1.5 rounded-full overflow-hidden bg-surface-inset">
-                    <div class="h-full rounded-full <%= %w[bg-info bg-brand bg-warning bg-success][index % 4] %>" style="width: <%= (money.amount / total * 100).round(1) %>%"></div>
-                  </div>
+    <%# The accounts, one line each: what was put in on the left, the value,
+        the gain and the yearly return on the right. %>
+    <section id="investment-accounts" class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="investment-accounts-title">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <h2 id="investment-accounts-title" class="text-base font-semibold text-primary"><%= t(".accounts") %></h2>
+        <%= render DS::Link.new(text: t(".add"), icon: "plus", variant: :outline, size: :sm, href: new_investment_path, frame: :modal) %>
+      </div>
+      <div class="flex justify-end gap-4 pr-6 text-xs font-bold uppercase tracking-wider text-secondary">
+        <span><%= t(".value_gain") %></span>
+        <span class="w-16 text-right"><%= t(".annual_short") %></span>
+      </div>
+      <% overview.rows.each do |row| %>
+        <% annual = overview.annual_return.rate_for(row.account) %>
+        <%= link_to account_path(row.account), class: "flex items-center justify-between gap-3 py-3 border-t border-divider hover:bg-container-hover rounded-lg" do %>
+          <div class="min-w-0">
+            <p class="truncate text-sm font-semibold text-primary"><%= row.account.name %></p>
+            <div class="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-secondary">
+              <% if (kind = row.account.short_subtype_label).present? %>
+                <%= render DS::Pill.new(label: kind, tone: :info, marker: false, size: :sm) %>
+              <% end %>
+              <% if row.contributed %>
+                <span class="truncate"><%= t(".contributed_short") %> <span class="font-figure tabular-nums privacy-sensitive"><%= format_money(row.contributed) %></span></span>
+              <% end %>
+            </div>
+          </div>
+          <div class="flex shrink-0 items-center gap-4">
+            <div class="text-right">
+              <p class="font-figure tabular-nums text-sm font-semibold text-primary whitespace-nowrap privacy-sensitive"><%= format_money(row.value) %></p>
+              <% if row.gain %>
+                <p class="<%= class_names("font-figure tabular-nums text-xs whitespace-nowrap privacy-sensitive", tone_for.(row.gain)) %>">
+                  <%= format_money(row.gain) %><% if row.return_ratio %> · <%= percent.(row.return_ratio) %><% end %>
+                </p>
+                <% if row.total_gain %>
+                  <p class="text-xs text-secondary whitespace-nowrap privacy-sensitive"><%= t(".gain_with_sales", amount: format_money(row.total_gain)) %></p>
                 <% end %>
-              </div>
-            <% end %>
+              <% end %>
+            </div>
+            <span class="w-16 text-right font-figure tabular-nums text-sm whitespace-nowrap">
+              <% if annual %>
+                <span class="<%= tone_for.(annual) %>"><%= percent.(annual) %></span>
+              <% elsif overview.annual_return.young?(row.account) %>
+                <span class="text-xs text-secondary"><%= t(".under_a_year_short") %></span>
+              <% else %>
+                <span class="text-secondary">—</span>
+              <% end %>
+            </span>
+            <%= icon("chevron-right", size: "sm") %>
           </div>
         <% end %>
-        <%= render "investments_overviews/realized_gains", realized: @realized %>
-      </div>
-    </div>
+      <% end %>
+      <p class="mt-2 text-xs text-secondary"><%= t(".accounts_hint") %></p>
+    </section>
 
     <% if overview.suggested_trades.any? %>
       <%= render "investments_overviews/suggested_trades", trades: overview.suggested_trades %>
     <% end %>
 
-    <%# Fulas Bank: each account's positions, near the top, two to a row. %>
-    <% if overview.rows.any? { |row| row.holdings.any? } %>
+    <%# The split by kind beside the positions of every account. %>
+    <% holding_rows = overview.rows.select { |row| row.holdings.any? } %>
+    <% if overview.by_kind.size > 1 || holding_rows.any? %>
       <div class="@container">
-        <div class="grid gap-4 @2xl:grid-cols-2 items-start">
-          <% overview.rows.each do |row| %>
-            <% holdings = row.holdings %>
-            <% next if holdings.empty? %>
-            <div class="rounded-xl bg-container shadow-border-xs p-4 space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-xs text-secondary"><%= t(".holdings", account: row.account.name) %></p>
-                <% if row.account.supports_trades? %>
-                  <%= render DS::Link.new(text: t(".new_trade"), icon: "plus", variant: :outline, size: :sm, href: new_trade_path(account_id: row.account.id), frame: :modal) %>
-                <% end %>
-              </div>
-              <% holdings.each do |holding| %>
-                <div class="flex justify-between gap-3 text-sm">
-                  <div class="min-w-0">
-                    <p class="truncate text-primary"><%= holding.name %></p>
-                    <p class="text-xs text-secondary privacy-sensitive"><%= t(".holding_detail", qty: number_with_precision(holding.qty, precision: 4, strip_insignificant_zeros: true), price: format_money(Money.new(holding.price, holding.currency))) %></p>
+        <div class="grid gap-4 items-start @2xl:grid-cols-2">
+          <% if overview.by_kind.size > 1 %>
+            <% total = overview.total_value.amount %>
+            <section class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="investments-by-kind-title">
+              <h2 id="investments-by-kind-title" class="text-base font-semibold text-primary mb-2"><%= t(".by_kind") %></h2>
+              <% overview.by_kind.each_with_index do |(label, money), index| %>
+                <div class="py-2.5 border-t border-divider space-y-1.5">
+                  <div class="flex justify-between gap-3 text-sm">
+                    <span class="truncate font-semibold text-primary"><%= label %></span>
+                    <span class="shrink-0 font-figure tabular-nums font-semibold text-primary whitespace-nowrap privacy-sensitive">
+                      <%= format_money(money, precision: 0) %>
+                      <% if total.positive? %><span class="font-normal text-secondary"><%= number_to_percentage(money.amount / total * 100, precision: 0) %></span><% end %>
+                    </span>
                   </div>
-                  <span class="shrink-0 text-primary privacy-sensitive whitespace-nowrap font-amount font-semibold"><%= format_money(holding.amount_money) %></span>
+                  <% if total.positive? %>
+                    <div class="h-1.5 rounded-full overflow-hidden bg-surface-inset">
+                      <div class="h-full rounded-full <%= %w[bg-info bg-brand bg-warning bg-success][index % 4] %>" style="width: <%= (money.amount / total * 100).round(1) %>%"></div>
+                    </div>
+                  <% end %>
                 </div>
               <% end %>
-            </div>
+            </section>
+          <% end %>
+
+          <% if holding_rows.any? %>
+            <section id="investment-holdings" class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="investment-holdings-title">
+              <h2 id="investment-holdings-title" class="text-base font-semibold text-primary mb-1"><%= t(".positions") %></h2>
+              <% holding_rows.each do |row| %>
+                <div class="flex items-center justify-between gap-2 pt-3 pb-1">
+                  <p class="truncate text-xs font-semibold uppercase tracking-wider text-secondary"><%= row.account.name %></p>
+                  <% if row.account.supports_trades? %>
+                    <%= render DS::Link.new(text: t(".new_trade"), icon: "plus", variant: :ghost, size: :sm, href: new_trade_path(account_id: row.account.id), frame: :modal) %>
+                  <% end %>
+                </div>
+                <% row.holdings.each do |holding| %>
+                  <div class="flex items-center justify-between gap-3 py-2.5 border-t border-divider">
+                    <div class="min-w-0">
+                      <p class="truncate text-sm font-semibold text-primary"><%= holding.name %></p>
+                      <p class="font-figure tabular-nums text-xs text-secondary privacy-sensitive"><%= t(".holding_detail", qty: number_with_precision(holding.qty, precision: 4, strip_insignificant_zeros: true), price: format_money(Money.new(holding.price, holding.currency))) %></p>
+                    </div>
+                    <span class="shrink-0 font-figure tabular-nums text-sm font-semibold text-primary whitespace-nowrap privacy-sensitive"><%= format_money(holding.amount_money) %></span>
+                  </div>
+                <% end %>
+              <% end %>
+            </section>
           <% end %>
         </div>
       </div>
     <% end %>
 
-    <%= render DS::Table.new(rows: overview.rows, dense: true, label: t(".title")) do |table| %>
-      <% table.with_column(t(".account")) do |row| %>
-        <%= link_to row.account.name, account_path(row.account), class: "text-primary hover:underline" %>
-        <span class="block text-secondary"><%= row.account.short_subtype_label %></span>
-      <% end %>
-      <% table.with_column(t(".contributed"), numeric: true, class: "privacy-sensitive") { |row| row.contributed ? format_money(row.contributed) : "—" } %>
-      <% table.with_column(t(".value"), numeric: true, class: "privacy-sensitive font-medium bg-info/10") { |row| format_money(row.value) } %>
-      <% table.with_column(t(".gain"), numeric: true, class: "privacy-sensitive") do |row| %>
-        <% if row.gain %>
-          <span class="<%= row.gain.negative? ? "text-destructive" : "text-success" %>"><%= format_money(row.gain) %></span>
-          <% if row.total_gain %>
-            <span class="block text-secondary whitespace-nowrap"><%= t(".gain_with_sales", amount: format_money(row.total_gain)) %></span>
-          <% end %>
-        <% else %>
-          —
-        <% end %>
-      <% end %>
-      <% table.with_column(t(".return"), numeric: true) do |row| %>
-        <% if row.return_ratio %>
-          <span class="<%= row.return_ratio.negative? ? "text-destructive" : "text-success" %>"><%= number_to_percentage(row.return_ratio * 100, precision: 2) %></span>
-        <% else %>
-          —
-        <% end %>
-      <% end %>
-      <% table.with_column(t(".annual_return"), numeric: true) do |row| %>
-        <% if (annual = overview.annual_return.rate_for(row.account)) %>
-          <span class="<%= annual.negative? ? "text-destructive" : "text-success" %>"><%= number_to_percentage(annual * 100, precision: 2) %></span>
-        <% elsif overview.annual_return.young?(row.account) %>
-          <span class="text-secondary"><%= t(".under_a_year") %></span>
-        <% else %>
-          —
-        <% end %>
-      <% end %>
-    <% end %>
+    <%= render "investments_overviews/realized_gains", realized: @realized %>
 
-    <%# Funds held by participaciones: units × valor liquidativo %>
-    <% if overview.rows.any? { |row| row.account.accountable_type == "Investment" } %>
-      <%= render DS::Card.new(class: "gap-3") do %>
-        <div class="flex flex-wrap items-start justify-between gap-2">
-          <div class="space-y-1">
-            <h3 class="text-sm font-medium text-primary"><%= t(".funds_title") %></h3>
+    <%# Funds held by participaciones: units × valor liquidativo. Adding the
+        first one is in the ⋯ menu. %>
+    <% if overview.funds.any? %>
+      <section class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="investment-funds-title">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+          <div class="space-y-0.5">
+            <h2 id="investment-funds-title" class="text-base font-semibold text-primary"><%= t(".funds_title") %></h2>
             <p class="text-xs text-secondary"><%= t(".funds_hint") %></p>
           </div>
           <div class="flex items-center gap-2">
-            <% if overview.funds.any? %>
-              <%= render DS::Link.new(text: t(".update_prices"), icon: "refresh-cw", variant: (overview.any_stale_fund? ? :primary : :outline), size: :sm,
-                    href: edit_investment_fund_prices_path, frame: :modal) %>
-            <% end %>
+            <%= render DS::Link.new(text: t(".update_prices"), icon: "refresh-cw", variant: (overview.any_stale_fund? ? :primary : :outline), size: :sm,
+                  href: edit_investment_fund_prices_path, frame: :modal) %>
             <%= render DS::Link.new(text: t(".add_fund"), icon: "plus", variant: :outline, size: :sm, href: new_investment_fund_path, frame: :modal) %>
           </div>
         </div>
-
-        <% if overview.funds.any? %>
-          <%= render DS::Table.new(rows: overview.funds, dense: true, label: t(".funds_title")) do |table| %>
-            <% table.with_column(t(".fund")) do |fund| %>
-              <span class="text-primary"><%= fund.name %></span>
-              <span class="block text-secondary"><%= [ fund.isin, fund.account.name ].compact.join(" · ") %></span>
-            <% end %>
-            <% table.with_column(t(".units"), numeric: true, class: "privacy-sensitive") { |fund| number_with_precision(fund.units, precision: 4, strip_insignificant_zeros: true) } %>
-            <% table.with_column(t(".price"), numeric: true) do |fund| %>
-              <% if fund.price %>
-                <span class="privacy-sensitive"><%= number_with_precision(fund.price, precision: 4) %></span>
-                <span class="block <%= fund.stale? ? "text-warning" : "text-secondary" %>"><%= l(fund.price_date, format: "%d/%m/%y") %></span>
-              <% else %>
-                —
-              <% end %>
-            <% end %>
-            <% table.with_column(t(".value"), numeric: true, class: "privacy-sensitive font-medium bg-info/10") { |fund| format_money(fund.value) } %>
-            <% table.with_column(t(".gain"), numeric: true, class: "privacy-sensitive") do |fund| %>
-              <% if fund.gain %>
-                <span class="<%= fund.gain.negative? ? "text-destructive" : "text-success" %>"><%= format_money(fund.gain) %></span>
-                <% if fund.return_ratio %>
-                  <span class="block text-secondary"><%= number_to_percentage(fund.return_ratio * 100, precision: 2) %></span>
+        <% overview.funds.each do |fund| %>
+          <div class="flex items-center justify-between gap-3 py-2.5 border-t border-divider">
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold text-primary"><%= fund.name %></p>
+              <p class="text-xs text-secondary">
+                <%= [ fund.isin, fund.account.name ].compact.join(" · ") %> ·
+                <span class="font-figure tabular-nums privacy-sensitive"><%= number_with_precision(fund.units, precision: 4, strip_insignificant_zeros: true) %></span> <%= t(".units_short") %>
+                <% if fund.price %>
+                  × <span class="font-figure tabular-nums privacy-sensitive"><%= number_with_precision(fund.price, precision: 4) %></span>
+                  <span class="<%= fund.stale? ? "text-warning" : "" %>">(<%= l(fund.price_date, format: "%d/%m/%y") %>)</span>
                 <% end %>
-              <% else %>
-                —
-              <% end %>
-            <% end %>
-            <% table.with_column("", align: :right) do |fund| %>
+              </p>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+              <div class="text-right">
+                <p class="font-figure tabular-nums text-sm font-semibold text-primary whitespace-nowrap privacy-sensitive"><%= format_money(fund.value) %></p>
+                <% if fund.gain %>
+                  <p class="<%= class_names("font-figure tabular-nums text-xs whitespace-nowrap privacy-sensitive", tone_for.(fund.gain)) %>">
+                    <%= format_money(fund.gain) %><% if fund.return_ratio %> · <%= percent.(fund.return_ratio) %><% end %>
+                  </p>
+                <% end %>
+              </div>
               <%= render DS::Link.new(icon: "pencil", variant: :icon, size: :sm, href: edit_investment_fund_path(fund), frame: :modal, aria: { label: t(".edit_fund", fund: fund.name) }) %>
-            <% end %>
-          <% end %>
-          <% if overview.any_stale_fund? %>
-            <p class="text-xs text-warning"><%= t(".stale_prices") %></p>
-          <% end %>
+            </div>
+          </div>
         <% end %>
-      <% end %>
+        <% if overview.any_stale_fund? %>
+          <p class="mt-2 text-xs text-warning"><%= t(".stale_prices") %></p>
+        <% end %>
+      </section>
     <% end %>
-
   <% end %>
-
-  <%= render DS::Link.new(text: t(".add"), icon: "plus", variant: :outline, href: new_investment_path, frame: :modal) %>
 </div>

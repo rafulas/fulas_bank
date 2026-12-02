@@ -14,12 +14,31 @@ en:
       title: Enter account balance
     show:
       chart_title: Total value
+    positions_summary:
+      title: Positions
+      new_trade: New trade
+      shares: "%{qty} sh."
+      average_cost: "average cost %{amount}"
+      price: "price %{amount}"
+      none: No positions yet. Record a purchase with «New trade».
     tabs:
       overview:
+        value_today: Value today
+        contributed_short: contributed
+        gain_short: gain
+        ytd_range: "From 1 Jan to %{date}"
+        return_ytd_note: Not counting money in and out
+        withdrawn_ytd: Taken out this year
+        withdrawn_ytd_note: Sales and transfers that left the account
+        contributed_ytd: Put in this year
+        contributed_ytd_note: What came into the account
+        legend_value: value
+        legend_invested: contributed
+        legend_flow: money in or out
         value: Value
         gain_ytd: Gain this year
         return_ytd: Return this year
-        evolution: Performance
+        evolution: Evolution
         unit: Show in money or percent
         period: Period
         periods:
@@ -33,7 +52,7 @@ en:
         to: to
         gain: Gain
         return: Return
-        contributed: Contributions
+        contributed: Net contributed
         tooltip_value: Invested
         tooltip_gain: Gained so far
         tooltip_contributed: Put in so far

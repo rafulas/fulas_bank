@@ -1,0 +1,37 @@
+<%# locals: (account:) %>
+<%# Fulas Bank: the start of an investment account's «Resumen»: what it holds,
+    one line each, with «Nueva operación». The full table is in «Posiciones». %>
+<% holdings = account.current_holdings.includes(:security).to_a %>
+<section class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="<%= dom_id(account, :positions_title) %>">
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+    <h2 id="<%= dom_id(account, :positions_title) %>" class="text-base font-semibold text-primary"><%= t(".title") %></h2>
+    <% if account.supports_trades? %>
+      <%= render DS::Link.new(text: t(".new_trade"), icon: "plus", variant: :outline, size: :sm, href: new_trade_path(account_id: account.id), frame: :modal) %>
+    <% end %>
+  </div>
+  <% if holdings.any? %>
+    <% total = holdings.sum { |holding| holding.amount.to_d } %>
+    <% holdings.each do |holding| %>
+      <% cost = holding.avg_cost %>
+      <div class="flex items-center justify-between gap-3 py-2.5 border-t border-divider">
+        <div class="min-w-0">
+          <p class="truncate text-sm font-semibold text-primary"><%= holding.name %></p>
+          <p class="truncate font-figure tabular-nums text-xs text-secondary privacy-sensitive">
+            <%= [ holding.ticker,
+                  t(".shares", qty: number_with_precision(holding.qty, precision: 4, strip_insignificant_zeros: true)),
+                  (t(".average_cost", amount: format_money(cost)) if cost),
+                  t(".price", amount: format_money(Money.new(holding.price, holding.currency))) ].compact.join(" · ") %>
+          </p>
+        </div>
+        <div class="shrink-0 text-right">
+          <p class="font-figure tabular-nums text-sm font-semibold text-primary whitespace-nowrap privacy-sensitive"><%= format_money(holding.amount_money) %></p>
+          <% if total.positive? %>
+            <p class="font-figure tabular-nums text-xs text-secondary whitespace-nowrap"><%= number_to_percentage(holding.amount.to_d / total * 100, precision: 1) %></p>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  <% else %>
+    <p class="py-2.5 border-t border-divider text-sm text-secondary"><%= t(".none") %></p>
+  <% end %>
+</section>

@@ -84,9 +84,27 @@ en:
       shares:
         one: "1 share"
         other: "%{count} shares"
+      fifo_note: "what you declare"
+      average_note: "for reference"
+      sold_for: "sold for %{amount}"
+      average_gain_short: "average cost %{amount}"
       hint: "FIFO: the first shares bought are the first sold, as the tax office requires. Shares received as a bonus count from the value they were received at."
       none: "No sales of shares in %{year}."
     show:
+      value_today:
+        one: "Value today · 1 account"
+        other: "Value today · %{count} accounts"
+      contributed_note: what you have put in
+      return_note: since the start
+      annual_return_note: a year, on average
+      accounts: Accounts
+      accounts_hint: Tap an account to see its evolution, positions and movements
+      value_gain: Value · gain
+      annual_short: Yearly
+      contributed_short: contributed
+      under_a_year_short: "< 1 year"
+      positions: Positions
+      units_short: units
       under_a_year: Under a year
       annual_return: Yearly return
       partial_totals: "Contributed, gain and return only count the accounts with known contributions; they leave out %{accounts}."

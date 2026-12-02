@@ -70,7 +70,18 @@ class UI::AccountPage < ApplicationComponent
       [ :activity ]
     end
 
+    # Fulas Bank: an investment account's statements tab only ever said
+    # «Faltante»; its money is in its movements and positions.
+    return base_tabs if investment?
+
     base_tabs + [ :statements ]
+  end
+
+  # Fulas Bank: investment and crypto accounts open with their value, gain
+  # and «Evolución» chart instead of the account chart, which said the same
+  # with less detail.
+  def investment?
+    account.accountable_type.in?(%w[Investment Crypto])
   end
 
   def fx_coverage_start_date
@@ -110,6 +121,10 @@ class UI::AccountPage < ApplicationComponent
       # Fulas Bank: loans, investments, vehicles and properties have no
       # Activity tab; their movements close the overview. An old
       # `?tab=activity` link falls back to this first tab.
+      # Fulas Bank: an investment's figures and chart sit above the tabs; its
+      # «Resumen» is the positions and the movements.
+      return safe_join([ render("investments/positions_summary", account: account), content_tag(:div, activity_feed.to_s, class: "mt-4") ]) if investment?
+
       safe_join([ overview_content, content_tag(:div, activity_feed.to_s, class: "mt-4") ])
     when :refuels, :workshop, :running_costs
       render "vehicles/tabs/#{tab}", account: account, logbook: vehicle_logbook
@@ -136,7 +151,7 @@ class UI::AccountPage < ApplicationComponent
     locals = { account: account }
     locals[:as_of] = as_of if account.accountable_type == "Loan"
     locals[:logbook] = vehicle_logbook if account.accountable_type == "Vehicle"
-    if account.accountable_type.in?(%w[Investment Crypto])
+    if investment?
       return render("investments/tabs/overview", account: account, performance: Investment::Performance.new(account, today: as_of))
     end
 

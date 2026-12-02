@@ -5,6 +5,10 @@ en:
       aria_label: "Time period: %{period}"
     account:
       activity_feed:
+        valuations:
+          one: "1 value update"
+          other: "%{count} value updates"
+        valuations_detail: "%{month} · the last on %{date}"
         toggle_selection_checkboxes: Toggle selection
       balance_reconciliation:
         labels:
