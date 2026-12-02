@@ -15,6 +15,9 @@ es:
     update_columns:
       success: Tabla actualizada.
     variable:
+      lookalikes:
+        one: "1 cargo antiguo se parece a un recibo que ya tiene su propia línea (%{amount}): no cuenta aquí, para no restarlo dos veces."
+        other: "%{count} cargos antiguos se parecen a recibos o seguros que ya tienen su propia línea (%{amount} en total): no cuentan aquí, para no restarlos dos veces."
       budget_title: "Presupuesto «%{category}» en %{month}"
       budget_line: "Presupuesto %{budget} − recurrentes %{recurring} = %{part} de gasto variable previsto."
       budget_hint: "Esta categoría está en un presupuesto con importe ese mes, y el presupuesto manda: la previsión usa lo que deja después de los recibos de sus categorías. Cambia aquí el gasto variable y el presupuesto del mes se pone al día (lo variable más sus recurrentes)."
@@ -164,7 +167,7 @@ es:
         one: 1 línea
         other: "%{count} líneas"
       end_of_month: "Saldo al final: %{amount}"
-      month_opening: Saldo al empezar el mes
+      month_result: "Resultado del mes · empieza con %{balance}"
       month_net: Resultado del mes (ingresos menos gastos)
       month_label: Previsión de %{month}
       date: Fecha

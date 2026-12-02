@@ -24,6 +24,9 @@
 # session of 55 € paid by card with 45 € paid back by the insurer into the
 # current account is 10 € of spending. Income (salary...) and money in with
 # no category are left out. A month never spends less than nothing.
+#
+# Fulas Bank: neither do the charges that look like a payment the forecast
+# already expects on its own line, linked or not (Forecast::FixedLookalikes).
 class Forecast::VariableEstimate
   SAME_MONTH_YEARS = TrimmedMonthlyAverage::SAME_MONTH_YEARS
   RECENT_MONTHS = TrimmedMonthlyAverage::RECENT_MONTHS
@@ -56,6 +59,7 @@ class Forecast::VariableEstimate
           .where.not(transactions: { id: Transfer.select(:inflow_transaction_id) })
           .where.not(transactions: { id: Transfer.select(:outflow_transaction_id) })
           .where(Transaction.variable_expense_sql)
+          .where.not(entries: { id: Forecast::FixedLookalikes.entry_ids(family) })
   end
 
   # Fulas Bank: money put into investments, pension plans or savings (the

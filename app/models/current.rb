@@ -3,6 +3,8 @@ class Current < ActiveSupport::CurrentAttributes
 
   attribute :session
   attribute :latest_sync_by_syncable, :latest_completed_sync_by_syncable, :syncing_by_syncable
+  # Fulas Bank: Forecast::FixedLookalikes ids, worked out once per request.
+  attribute :forecast_fixed_lookalikes
 
   delegate :family, to: :user, allow_nil: true
 
