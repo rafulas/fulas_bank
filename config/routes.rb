@@ -872,6 +872,8 @@ Rails.application.routes.draw do
   end
   # Fulas Bank: «Buscar», screens, actions, movements, accounts and categories.
   resource :search, only: :show, path: "buscar"
+  # Fulas Bank: «Patrimonio», what the family has and owes (NetWorthsController).
+  resource :net_worth, only: :show, path: "patrimonio"
   resource :loans_overview, only: :show, path: "prestamos"
   resource :debt_plan, only: %i[show update], path: "prestamos/plan" do
     get :schedule

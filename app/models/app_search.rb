@@ -15,6 +15,7 @@ class AppSearch
     "recurring" => :recurring_transactions_path,
     "forecast" => :forecast_path,
     "subscriptions" => :subscription_costs_path,
+    "net_worth" => :net_worth_path,
     "loans_overview" => :loans_overview_path,
     "investments_overview" => :investments_overview_path,
     "roadtrip" => :roadtrip_path,

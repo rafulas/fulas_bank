@@ -16,6 +16,21 @@ es:
         import: Importar extracto
         categorize: Categorizar
         new_account: Nueva cuenta
+  net_worths:
+    show:
+      title: Patrimonio
+      subtitle: Lo que tienes y lo que debes, y cómo ha cambiado.
+      net_worth: Patrimonio neto
+      assets: Activos
+      debts: Deudas
+      own: "Tuyo %{percent}"
+      owed: "Deuda %{percent}"
+      by_kind: Por tipo de cuenta
+      loans: Préstamos
+      investments: Inversiones
+      vehicles: RoadTrip
+      edit_balances: Editar saldos
+      new_account: Nueva cuenta
   loans_overviews:
     show:
       title: Préstamos

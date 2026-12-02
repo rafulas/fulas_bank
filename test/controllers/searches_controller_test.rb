@@ -21,6 +21,9 @@ class SearchesControllerTest < ActionDispatch::IntegrationTest
     get search_url(q: I18n.t("layouts.application.nav.loans_overview").downcase)
     assert_select "#search_results a[href=?]", loans_overview_path
 
+    get search_url(q: I18n.t("layouts.application.nav.net_worth"))
+    assert_select "#search_results a[href=?]", net_worth_path
+
     get search_url(q: account.name.first(5).downcase)
     assert_select "#search_results a[href=?]", account_path(account)
 
