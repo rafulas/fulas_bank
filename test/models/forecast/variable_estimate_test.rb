@@ -40,6 +40,19 @@ class Forecast::VariableEstimateTest < ActiveSupport::TestCase
     assert_equal BigDecimal("120"), estimate.monthly(@account, Date.new(2026, 10, 1))
   end
 
+  test "Fulas Bank: a charge like a recurring payment already expected on its own line does not count again" do
+    @family.recurring_transactions.create!(account: @account, name: "Eléctrica de ejemplo", amount: 60, currency: "USD",
+                                           expected_day_of_month: 5, status: "active", next_expected_date: Date.new(2026, 11, 5),
+                                           last_occurrence_date: Date.new(2026, 10, 5))
+    spend(100, Date.new(2026, 9, 2))
+    create_transaction(account: @account, name: "Eléctrica de ejemplo", amount: 64, date: Date.new(2026, 9, 5))
+    create_transaction(account: @account, name: "ELÉCTRICA DE EJEMPLO SEPTIEMBRE", amount: 57, date: Date.new(2026, 9, 6))
+    create_transaction(account: @account, name: "Eléctrica de ejemplo", amount: 64, date: Date.new(2026, 9, 7), expense_type: "variable")
+
+    # Only the 100 € and the charge the user typed as variable count.
+    assert_equal BigDecimal("164"), estimate.spent(@account, Date.new(2026, 9, 1))
+  end
+
   test "counts only variable spending" do
     spend(100, Date.new(2026, 9, 2))
     spend(70, Date.new(2026, 9, 3), expense_type: "variable")

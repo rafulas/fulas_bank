@@ -68,7 +68,10 @@
       <% table.with_column(t(".name")) do |row| %>
         <% if row.month? %>
           <span class="text-xs font-normal text-secondary">
-            <%= t(".month_opening") %><%= " · #{t(".lines", count: row.lines)}" if row.folded %>
+            <%# Fulas Bank: the amount beside it is what the month leaves (in
+                minus out); the balance it starts with is the one on the right. %>
+            <% opening = account ? Money.new(row.balances[account.id], account.currency) : row.total %>
+            <%= t(".month_result", balance: format_money(opening)) %><%= " · #{t(".lines", count: row.lines)}" if row.folded %>
           </span>
         <% else %>
           <div class="flex items-center gap-1.5 min-w-0 max-w-64">

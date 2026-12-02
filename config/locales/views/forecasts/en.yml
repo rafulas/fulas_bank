@@ -15,6 +15,9 @@ en:
     update_columns:
       success: Table updated.
     variable:
+      lookalikes:
+        one: "1 older charge looks like a bill that already has its own line (%{amount}): it does not count here, so it is not taken twice."
+        other: "%{count} older charges look like bills or insurance that already have their own line (%{amount} in all): they do not count here, so they are not taken twice."
       budget_title: "“%{category}” budget in %{month}"
       budget_line: "Budget %{budget} − recurring %{recurring} = %{part} of variable spending expected."
       budget_hint: "This category is in a budget with an amount that month, and the budget rules: the forecast uses what it leaves after its categories' bills. Change the variable spending here and the month's budget follows (variable plus its recurring payments)."
@@ -164,7 +167,7 @@ en:
         one: 1 line
         other: "%{count} lines"
       end_of_month: "Balance at the end: %{amount}"
-      month_opening: Balance at the start of the month
+      month_result: "Month's result · starts at %{balance}"
       month_net: Result of the month (income minus spending)
       month_label: Forecast for %{month}
       date: Date

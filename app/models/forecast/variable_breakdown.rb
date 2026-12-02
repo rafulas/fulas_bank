@@ -44,6 +44,16 @@ class Forecast::VariableBreakdown
                                                  budget_source: Forecast::BudgetSource.for_plan(plan, today: today))
   end
 
+  # Fulas Bank: the charges left out of every month because they look like a
+  # payment already expected on its own line (Forecast::FixedLookalikes), in
+  # these accounts: [how many, their total].
+  def lookalikes
+    @lookalikes ||= begin
+      scope = family.entries.where(id: Forecast::FixedLookalikes.entry_ids(family), account_id: accounts.map(&:id))
+      [ scope.count, scope.sum(:amount).to_d ]
+    end
+  end
+
   # The result: what the forecast expects to spend in the month.
   def monthly
     estimate.combined_monthly(month)
