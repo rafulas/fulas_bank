@@ -14,12 +14,31 @@ es:
       title: Introduce el saldo de la cuenta
     show:
       chart_title: Valor total
+    positions_summary:
+      title: Posiciones
+      new_trade: Nueva operación
+      shares: "%{qty} acc."
+      average_cost: "coste medio %{amount}"
+      price: "precio %{amount}"
+      none: Sin posiciones todavía. Apunta una compra con «Nueva operación».
     tabs:
       overview:
+        value_today: Valor hoy
+        contributed_short: aportado
+        gain_short: ganancia
+        ytd_range: "Del 1 ene al %{date}"
+        return_ytd_note: Sin contar lo que entra y sale
+        withdrawn_ytd: Has sacado este año
+        withdrawn_ytd_note: Ventas y traspasos que salieron de la cuenta
+        contributed_ytd: Has aportado este año
+        contributed_ytd_note: Lo que ha entrado en la cuenta
+        legend_value: valor
+        legend_invested: aportado
+        legend_flow: entrada o salida de dinero
         value: Tengo (valor de la inversión)
         gain_ytd: Ganancias este año
         return_ytd: Rentabilidad este año
-        evolution: Evolución y rentabilidad
+        evolution: Evolución
         unit: Ver en euros o en porcentaje
         period: Periodo
         periods:
@@ -33,7 +52,7 @@ es:
         to: hasta
         gain: Ganancias
         return: Rentabilidad
-        contributed: Aportaciones
+        contributed: Aportado neto
         tooltip_value: Tenía invertido
         tooltip_gain: Llevaba ganado
         tooltip_contributed: Llevaba aportado

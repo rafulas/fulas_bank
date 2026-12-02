@@ -165,11 +165,34 @@
 
         <div>
           <div class="space-y-4">
-            <% activity_dates.each do |activity_date_data| %>
-              <%= render UI::Account::ActivityDate.new(
-                    account: account,
-                    data: activity_date_data
-                  ) %>
+            <% activity_groups.each do |group| %>
+              <% if group.is_a?(UI::Account::ActivityFeed::ValuationRun) %>
+                <% latest = group.latest %>
+                <details class="group/valuations bg-container-inset rounded-xl p-1" data-testid="valuation-run">
+                  <summary class="flex items-center justify-between gap-3 cursor-pointer list-none rounded-lg bg-container shadow-border-xs px-4 py-3">
+                    <div class="min-w-0">
+                      <p class="text-sm font-semibold text-primary"><%= t("UI.account.activity_feed.valuations", count: group.dates.size) %></p>
+                      <p class="text-xs text-secondary"><%= t("UI.account.activity_feed.valuations_detail", month: l(group.month, format: "%B %Y"), date: l(latest.date, format: "%-d %b")) %></p>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-2">
+                      <% if latest.balance %>
+                        <span class="font-figure tabular-nums text-sm font-semibold text-secondary privacy-sensitive"><%= latest.balance.end_balance_money.format %></span>
+                      <% end %>
+                      <%= helpers.icon "chevron-down", size: "sm", class: "group-open/valuations:rotate-180" %>
+                    </div>
+                  </summary>
+                  <div class="space-y-4 pt-3">
+                    <% group.dates.each do |data| %>
+                      <%= render UI::Account::ActivityDate.new(account: account, data: data) %>
+                    <% end %>
+                  </div>
+                </details>
+              <% else %>
+                <%= render UI::Account::ActivityDate.new(
+                      account: account,
+                      data: group
+                    ) %>
+              <% end %>
             <% end %>
           </div>
 

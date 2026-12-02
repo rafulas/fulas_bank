@@ -61,4 +61,27 @@ module EntriesHelper
       entry.name
     ].join(" • ")
   end
+
+  # Fulas Bank: the names the app and the brokers give movements («Buy 10.0
+  # shares of AAPL», «Transfer to Ahorro») are stored in English, and other
+  # code matches them as they are. They are shown in the user's language;
+  # any other name is shown as written.
+  GENERATED_NAMES = {
+    /\A(Buy|Sell) (-?\d+(?:\.\d+)?) shares of (.+)\z/ => ->(match) {
+      qty = match[2].to_d.abs
+      I18n.t("entries.generated_names.#{match[1].downcase}", qty: ActiveSupport::NumberHelper.number_to_delimited(qty % 1 == 0 ? qty.to_i : qty), raw_qty: match[2], ticker: match[3])
+    },
+    /\A(Transfer|Payment) (to|from) (.+)\z/ => ->(match) {
+      I18n.t("entries.generated_names.#{match[1].downcase}_#{match[2]}", account: match[3])
+    }
+  }.freeze
+
+  def entry_display_name(entry)
+    name = entry.name.to_s
+    GENERATED_NAMES.each do |pattern, build|
+      match = pattern.match(name)
+      return build.call(match) if match
+    end
+    name
+  end
 end

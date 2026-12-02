@@ -1,6 +1,13 @@
 ---
 en:
   entries:
+    generated_names:
+      buy: "Buy %{raw_qty} shares of %{ticker}"
+      sell: "Sell %{raw_qty} shares of %{ticker}"
+      transfer_to: "Transfer to %{account}"
+      transfer_from: "Transfer from %{account}"
+      payment_to: "Payment to %{account}"
+      payment_from: "Payment from %{account}"
     create:
       success: Entry created
     destroy:

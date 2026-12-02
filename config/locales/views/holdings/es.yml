@@ -59,7 +59,7 @@ es:
       average_cost: Costo promedio
       holdings: Posiciones
       name: Nombre
-      new_holding: Nueva transacción
+      new_holding: Nueva operación
       no_holdings: No hay posiciones para mostrar.
       return: Rendimiento total
       weight: Peso

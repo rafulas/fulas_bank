@@ -84,9 +84,27 @@ es:
       shares:
         one: "1 acción"
         other: "%{count} acciones"
+      fifo_note: "lo que declaras"
+      average_note: "como referencia"
+      sold_for: "vendido por %{amount}"
+      average_gain_short: "precio medio %{amount}"
       hint: "FIFO: las primeras acciones compradas son las primeras vendidas, como pide Hacienda. Las acciones recibidas como bonus cuentan desde el valor con el que se recibieron."
       none: "No hay ventas de acciones en %{year}."
     show:
+      value_today:
+        one: "Valor hoy · 1 cuenta"
+        other: "Valor hoy · %{count} cuentas"
+      contributed_note: lo que has metido
+      return_note: desde el inicio
+      annual_return_note: al año, de media
+      accounts: Cuentas
+      accounts_hint: Pulsa una cuenta para ver su evolución, posiciones y movimientos
+      value_gain: Valor · ganancia
+      annual_short: Anual
+      contributed_short: aportado
+      under_a_year_short: "< 1 año"
+      positions: Posiciones
+      units_short: part.
       under_a_year: Menos de un año
       annual_return: Rentabilidad anual
       partial_totals: "Aportado, ganancia y rentabilidad cuentan solo las cuentas con aportaciones conocidas; no incluyen %{accounts}."

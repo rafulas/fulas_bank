@@ -434,12 +434,28 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame##{dom_id(trade_entry)}"
   end
 
-  test "renders investment account with gains chart view" do
+  # Fulas Bank: an investment account opens with its value and «Evolución»
+  # (which shows the gain day by day) instead of the account chart, and has
+  # no statements tab.
+  test "an investment account folds the days that only update its value into one line a month" do
+    account = accounts(:investment)
+    account.entries.create!(date: 3.days.ago.to_date, amount: 1000, currency: account.currency, name: "Valor", entryable: Valuation.new)
+    account.entries.create!(date: 2.days.ago.to_date, amount: 1010, currency: account.currency, name: "Valor", entryable: Valuation.new)
+
+    get account_url(account)
+
+    assert_response :success
+    assert_select "[data-testid='valuation-run']", minimum: 1
+  end
+
+  test "an investment account shows its value and evolution instead of the account chart" do
     get account_url(accounts(:investment), chart_view: "gains")
 
     assert_response :success
-    assert_select "option[value=gains][selected]"
-    assert_select "p", text: I18n.t("UI.account.chart.title.total_gains")
+    assert_select "option[value=gains]", count: 0
+    assert_select "h2", text: I18n.t("investments.tabs.overview.value_today")
+    assert_select "a[href=?]", new_trade_path(account_id: accounts(:investment).id)
+    assert_select "turbo-frame[src*='tab=statements']", count: 0
   end
 
   # The chart and the Schedule tab's forecast card read one projection. The

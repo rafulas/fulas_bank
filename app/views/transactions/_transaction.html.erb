@@ -41,14 +41,14 @@
                   <% end %>
                   <div class="truncate flex-shrink">
                     <%= link_to(
-                          entry.name,
+                          entry_display_name(entry),
                           open_path,
                           data: {
                             turbo_frame: "drawer",
                             turbo_prefetch: false,
                             clickable_row_target: "link",
                             action: "clickable-row#seen",
-                            drawer_title: entry.name
+                            drawer_title: entry_display_name(entry)
                           },
                           class: "font-semibold hover:underline"
                         ) %>

@@ -38,13 +38,14 @@ class OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_select "p", text: /×/
   end
 
-  test "Fulas Bank: how the figures are worked out is folded, and the positions come before the accounts table" do
+  test "Fulas Bank: how the figures are worked out is folded, and the accounts are a list before the positions" do
     get investments_overview_url
 
     assert_response :success
     assert_select "details summary", text: /#{Regexp.escape(I18n.t("investments_overviews.show.how_calculated"))}/
+    assert_select "#investment-accounts a[href=?]", account_path(accounts(:investment))
     body = response.body
-    assert_operator body.index(new_trade_path(account_id: accounts(:investment).id)), :<, body.index("<table")
+    assert_operator body.index("investment-accounts"), :<, body.index("investment-holdings")
   end
 
   test "the investments page refreshes the prices of every share in one go" do
