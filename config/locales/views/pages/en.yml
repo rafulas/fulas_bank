@@ -40,9 +40,9 @@ en:
     dashboard:
       home:
         greeting:
-          morning: Good morning
-          afternoon: Good afternoon
-          evening: Good evening
+          morning: "Good morning, %{name}"
+          afternoon: "Good afternoon, %{name}"
+          evening: "Good evening, %{name}"
         date_format: "%A, %B %-d"
         closes_in:
           one: the period closes tomorrow

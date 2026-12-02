@@ -40,9 +40,9 @@ es:
     dashboard:
       home:
         greeting:
-          morning: Buenos días
-          afternoon: Buenas tardes
-          evening: Buenas noches
+          morning: "Buenos días, %{name}"
+          afternoon: "Buenas tardes, %{name}"
+          evening: "Buenas noches, %{name}"
         date_format: "%A, %-d de %B"
         closes_in:
           one: el periodo cierra mañana

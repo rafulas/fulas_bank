@@ -1,12 +1,12 @@
 <%# locals: (free_cash:, uncategorized_count: 0) %>
 <%# Fulas Bank: Inicio's greeting, as in its mockup: the time of day, today
-    and when the pay period closes; on the right the period shown and one
+    when the pay period closes (and the user's name, which the system tests wait for); on the right the period shown and one
     «Añadir» button with the everyday operations. %>
 <% hour = Time.current.hour %>
 <% greeting = hour < 14 ? "morning" : (hour < 21 ? "afternoon" : "evening") %>
 <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
   <div class="min-w-0">
-    <h1 class="text-2xl lg:text-3xl font-semibold text-primary"><%= t("pages.dashboard.home.greeting.#{greeting}") %></h1>
+    <h1 class="text-2xl lg:text-3xl font-semibold text-primary"><%= t("pages.dashboard.home.greeting.#{greeting}", name: Current.user.first_name) %></h1>
     <p class="text-sm text-secondary">
       <%= l(Date.current, format: t("pages.dashboard.home.date_format")).upcase_first %>
       <% if (days = free_cash.days_to_close) %>
