@@ -102,13 +102,17 @@ class ForecastTest < ActiveSupport::TestCase
 
   test "a policy that will not be renewed is not expected after it ends" do
     today = Date.new(2026, 10, 20)
-    insurance = @family.insurances.create!(name: "Moto", kind: "motorcycle", premium: 100, payment_frequency: "quarterly",
-                                           renewal_date: Date.new(2026, 12, 1), payment_account: @account)
-    insurance.update!(renews: "0")
-    assert_equal Date.new(2026, 12, 1), insurance.ends_on
+    # Fulas Bank: on the day the test describes. Whether the renewal is still
+    # ahead reads the real date, so from 2 Dec 2026 the next one moved a year.
+    travel_to today do
+      insurance = @family.insurances.create!(name: "Moto", kind: "motorcycle", premium: 100, payment_frequency: "quarterly",
+                                             renewal_date: Date.new(2026, 12, 1), payment_account: @account)
+      insurance.update!(renews: "0")
+      assert_equal Date.new(2026, 12, 1), insurance.ends_on
 
-    forecast = Forecast.new(@family, accounts: [ @account ], through: Date.new(2027, 12, 31), include_variable: false, today: today)
-    assert_empty forecast.flows.select { |flow| flow.source == :insurance }
+      forecast = Forecast.new(@family, accounts: [ @account ], through: Date.new(2027, 12, 31), include_variable: false, today: today)
+      assert_empty forecast.flows.select { |flow| flow.source == :insurance }
+    end
   end
 
   test "each loan's instalment is expected every month on its day until it is paid off" do
