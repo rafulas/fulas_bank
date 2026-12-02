@@ -1,0 +1,55 @@
+<%# locals: (analysis:, period:) %>
+<%# Fulas Bank: one piece of the Resumen's analysis (see _analysis), on its
+    own so the Resumen can lay the pieces out in columns. %>
+<% currency = analysis.currency %>
+
+<section class="space-y-2">
+  <h2 class="text-lg font-medium text-primary"><%= t("category_summaries.analysis.analysis") %></h2>
+  <div class="rounded-xl bg-container shadow-border-xs p-2 space-y-1">
+    <p class="px-1 text-xs text-secondary first-letter:uppercase"><%= l(analysis.calendar_month, format: "%B %Y") %></p>
+    <div class="grid grid-cols-7 gap-1 text-center text-xs text-secondary">
+      <% I18n.t("date.abbr_day_names").rotate(1).each do |day_name| %>
+        <span><%= day_name %></span>
+      <% end %>
+    </div>
+    <div class="grid grid-cols-7 gap-1">
+      <% (analysis.calendar_month.cwday - 1).times do %>
+        <div></div>
+      <% end %>
+      <% analysis.calendar_days.each do |day| %>
+        <% active = day.slices.any? %>
+        <% cell_classes = class_names(
+             "flex flex-col justify-between h-14 rounded-md border px-1.5 py-1 text-left text-xs w-full",
+             active ? "border-secondary bg-container-inset" : "border-transparent text-subdued",
+             "ring-2 ring-primary" => day.date == Date.current
+           ) %>
+        <% if active %>
+          <%= render DS::Tooltip.new(variant: :surface, as: :span, html_class: "w-full") do |tooltip| %>
+            <% tooltip.with_trigger do %>
+              <div class="<%= cell_classes %>">
+                <span class="text-secondary"><%= day.date.day %></span>
+                <span class="font-medium text-primary privacy-sensitive truncate"><%= "+" if day.total.positive? %><%= format_money(Money.new(day.total, currency), precision: 0) %></span>
+                <span class="flex h-1 rounded-full overflow-hidden">
+                  <% day.slices.each do |slice| %>
+                    <span style="flex: <%= slice.amount.abs.to_f %>; background-color: <%= slice.color %>"></span>
+                  <% end %>
+                </span>
+              </div>
+            <% end %>
+            <div class="space-y-1 min-w-40">
+              <p class="flex justify-between gap-3 font-medium"><span><%= l(day.date, format: t("category_summaries.analysis.day_format")) %></span><span class="privacy-sensitive"><%= format_money(Money.new(day.total, currency)) %></span></p>
+              <% day.slices.each do |slice| %>
+                <p class="flex justify-between gap-3 text-xs">
+                  <span class="flex items-center gap-1.5"><span class="size-2 rounded-full" style="background-color: <%= slice.color %>"></span><%= slice.name %></span>
+                  <span class="privacy-sensitive"><%= format_money(Money.new(slice.amount, currency)) %></span>
+                </p>
+              <% end %>
+            </div>
+          <% end %>
+        <% else %>
+          <div class="<%= cell_classes %>"><span><%= day.date.day %></span></div>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</section>

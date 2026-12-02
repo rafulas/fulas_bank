@@ -1,0 +1,32 @@
+<%# locals: (analysis:, period:) %>
+<%# Fulas Bank: one piece of the Resumen's analysis (see _analysis), on its
+    own so the Resumen can lay the pieces out in columns. %>
+<% currency = analysis.currency %>
+
+<section class="space-y-2">
+  <div class="flex items-center justify-between px-1 text-xs text-secondary">
+    <span><%= t("category_summaries.analysis.tags") %></span>
+    <span><%= t("category_summaries.analysis.amount") %></span>
+  </div>
+  <div class="overflow-hidden rounded-xl bg-container shadow-border-xs">
+    <% analysis.top_tags.each_with_index do |(tag, amount), index| %>
+      <%= render "shared/ruler" unless index.zero? %>
+      <%= link_to transactions_path(q: { tags: [ tag.name ], start_date: period.start_date, end_date: period.end_date }), class: "flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-container-hover", data: { turbo_frame: "_top" } do %>
+        <%= render "tags/badge", tag: tag %>
+        <span class="text-sm font-medium text-primary privacy-sensitive"><%= format_money(Money.new(-amount, currency), precision: 0) %></span>
+      <% end %>
+    <% end %>
+    <% if analysis.top_tags.any? %>
+      <%= render "shared/ruler" %>
+    <% end %>
+    <%= link_to tags_path, class: "flex items-center gap-3 px-4 py-2.5 text-sm text-primary hover:bg-container-hover", data: { turbo_frame: "_top" } do %>
+      <%= icon "tags", size: "sm" %>
+      <span><%= t("category_summaries.analysis.all_tags") %></span>
+    <% end %>
+    <%= render "shared/ruler" %>
+    <%= link_to new_tag_path, class: "flex items-center gap-3 px-4 py-2.5 text-sm text-primary hover:bg-container-hover", data: { turbo_frame: :modal } do %>
+      <%= icon "plus", size: "sm" %>
+      <span><%= t("category_summaries.analysis.add_tag") %></span>
+    <% end %>
+  </div>
+</section>

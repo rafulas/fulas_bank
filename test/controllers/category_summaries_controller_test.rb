@@ -41,13 +41,18 @@ class CategorySummariesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "current_month", @controller.instance_variable_get(:@period).key
   end
 
-  test "index shows the rings, tags, calendar, merchants and last months" do
+  test "index shows the figures, tags, calendar, merchants and last months" do
     get category_summaries_url
 
     assert_response :success
-    assert_select "[data-controller='donut-chart']", count: 2
+    # Fulas Bank: the rings gave way to the four figure cards.
+    assert_select "[data-controller='donut-chart']", count: 0
+    assert_select "h4", text: I18n.t("category_summaries.index.spent")
+    assert_select "h4", text: I18n.t("category_summaries.index.income")
     assert_select "a[href=?]", new_tag_path
     assert_select "h2", text: I18n.t("category_summaries.analysis.analysis")
+    # Fulas Bank: the merchants open, beside the calendar.
+    assert_select "details[open]"
   end
 
   test "show breaks a category down by subcategory" do

@@ -6,48 +6,73 @@
   </div>
 <% end %>
 
-<div class="max-w-2xl space-y-4 pb-6">
+<%# Fulas Bank: laid out as the second Resumen mockup: the period's figures,
+    the month against what is normal, then two columns (the categories; the
+    split, tags and observations), the calendar beside the merchants, the
+    last months and, folded, fixed against variable. %>
+<div class="max-w-4xl space-y-4 pb-6">
   <div class="flex items-center justify-end gap-2">
     <%= render UI::PeriodPicker.new(selected: @period, url: category_summaries_path, picker: true) %>
   </div>
 
-  <%= render "category_summaries/rings", analysis: @analysis %>
-
-  <%= render "category_summaries/observations", observations: @observations %>
+  <div class="@container">
+    <div class="grid grid-cols-2 @2xl:grid-cols-4 gap-2">
+      <%= summary_card title: t(".spent"), tone: :negative do %>
+        <span class="whitespace-nowrap"><%= format_money(@analysis.spent, precision: 0) %></span>
+      <% end %>
+      <%= summary_card title: t(".income"), tone: :positive do %>
+        <span class="whitespace-nowrap"><%= format_money(@analysis.income, precision: 0) %></span>
+      <% end %>
+      <%= summary_card title: category_summary_total_label(@period), tone: (@analysis.net.negative? ? :negative : :positive) do %>
+        <span class="whitespace-nowrap"><%= format_money(@analysis.net, precision: 0) %></span>
+      <% end %>
+      <%= summary_card title: t(".savings_rate"), tone: :brand do %>
+        <%= format_percent(@analysis.savings_rate) %>
+      <% end %>
+    </div>
+  </div>
 
   <%= render "category_summaries/spending_vs_normal", comparison: @spending_vs_normal %>
 
-  <%# Fulas Bank: the period's result and savings rate as figure cards. %>
-  <div class="grid grid-cols-2 gap-3">
-    <%= summary_card title: category_summary_total_label(@period), tone: (@analysis.net.negative? ? :negative : :positive) do %>
-      <span class="whitespace-nowrap"><%= format_money(@analysis.net, precision: 0) %></span>
-    <% end %>
-    <%= summary_card title: t(".savings_rate"), tone: :brand do %>
-      <%= format_percent(@analysis.savings_rate) %>
-    <% end %>
+  <div class="@container">
+    <div class="grid gap-4 @3xl:grid-cols-2 items-start">
+      <div class="space-y-2 min-w-0">
+        <p class="px-1 text-xs text-secondary"><%= t(".category") %></p>
+        <div class="overflow-hidden rounded-xl bg-container shadow-border-xs">
+          <% @summary.visible_rows.each_with_index do |row, index| %>
+            <%= render "shared/ruler" unless index.zero? %>
+            <%= render "category_summaries/row", row: row, href: category_summary_root_path(row, @period), summary: @summary %>
+          <% end %>
+        </div>
+        <%= render DS::Link.new(
+          text: t(".edit_categories"),
+          icon: "folder-pen",
+          variant: "ghost",
+          href: categories_path
+        ) %>
+      </div>
+
+      <div class="space-y-4 min-w-0">
+        <%= render "category_summaries/spending_split", split: @spending_split %>
+        <%= render "category_summaries/analysis_tags", analysis: @analysis, period: @period %>
+        <%= render "category_summaries/observations", observations: @observations %>
+      </div>
+    </div>
   </div>
 
-  <%= render "category_summaries/spending_split", split: @spending_split %>
-
-  <p class="px-1 text-xs text-secondary"><%= t(".category") %></p>
-
-  <div class="overflow-hidden rounded-xl bg-container shadow-border-xs">
-    <% @summary.visible_rows.each_with_index do |row, index| %>
-      <%= render "shared/ruler" unless index.zero? %>
-      <%= render "category_summaries/row", row: row, href: category_summary_root_path(row, @period), summary: @summary %>
-    <% end %>
+  <div class="@container">
+    <div class="grid gap-4 @3xl:grid-cols-2 items-start">
+      <div class="min-w-0"><%= render "category_summaries/analysis_calendar", analysis: @analysis, period: @period %></div>
+      <div class="min-w-0"><%= render "category_summaries/analysis_merchants", analysis: @analysis, period: @period, open: true %></div>
+    </div>
   </div>
 
-  <%= render DS::Link.new(
-    text: t(".edit_categories"),
-    icon: "folder-pen",
-    variant: "ghost",
-    href: categories_path
-  ) %>
-
-  <%= render "category_summaries/analysis", analysis: @analysis, period: @period %>
+  <%= render "category_summaries/analysis_last_months", analysis: @analysis, period: @period %>
+  <%= render "category_summaries/analysis_daily_average", analysis: @analysis, period: @period %>
 
   <% if @fixed_variable.any? %>
-    <%= render "category_summaries/fixed_variable", fixed_variable: @fixed_variable %>
+    <%= render DS::Disclosure.new(title: t(".fixed_variable"), align: "left") do %>
+      <%= render "category_summaries/fixed_variable", fixed_variable: @fixed_variable %>
+    <% end %>
   <% end %>
 </div>

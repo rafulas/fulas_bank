@@ -1,0 +1,49 @@
+<%# locals: (analysis:, period:) %>
+<%# Fulas Bank: one piece of the Resumen's analysis (see _analysis), on its
+    own so the Resumen can lay the pieces out in columns. %>
+<% currency = analysis.currency %>
+
+<% bars = analysis.month_bars %>
+<% scale = analysis.month_bars_max %>
+<section class="space-y-2">
+  <div class="flex items-center justify-between px-1 text-xs text-secondary">
+    <span><%= t("category_summaries.analysis.last_months", count: bars.size) %></span>
+    <span class="privacy-sensitive"><%= format_money(Money.new(bars.sum { |bar| bar.income.sum(&:amount) - bar.spending.sum(&:amount) }, currency)) %></span>
+  </div>
+  <div class="rounded-xl bg-container shadow-border-xs p-3">
+    <div class="grid gap-2" style="grid-template-columns: repeat(<%= bars.size %>, minmax(0, 1fr))" role="img" aria-label="<%= t("category_summaries.analysis.last_months_label") %>">
+      <% bars.each do |bar| %>
+        <% income_total = bar.income.sum(&:amount) %>
+        <% spending_total = bar.spending.sum(&:amount) %>
+        <div class="flex flex-col items-center text-xs">
+          <div class="flex flex-col justify-end items-center h-24 w-full gap-0.5">
+            <% if income_total.positive? %>
+              <span class="text-secondary privacy-sensitive whitespace-nowrap">+<%= transactions_panel_compact_amount(income_total, currency) %></span>
+              <div class="w-3 flex flex-col-reverse rounded-t-sm overflow-hidden" style="height: <%= transactions_panel_bar_height(income_total, scale) %>%">
+                <% bar.income.each do |slice| %>
+                  <div title="<%= slice.name %>" style="flex: <%= slice.amount.to_f %>; background-color: <%= slice.color %>"></div>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+          <div class="w-full border-t border-dashed border-secondary"></div>
+          <div class="flex flex-col justify-start items-center h-24 w-full gap-0.5">
+            <% if spending_total.positive? %>
+              <div class="w-3 flex flex-col rounded-b-sm overflow-hidden" style="height: <%= transactions_panel_bar_height(spending_total, scale) %>%">
+                <% bar.spending.each do |slice| %>
+                  <div title="<%= slice.name %>" style="flex: <%= slice.amount.to_f %>; background-color: <%= slice.color %>"></div>
+                <% end %>
+              </div>
+              <span class="text-secondary privacy-sensitive whitespace-nowrap">−<%= transactions_panel_compact_amount(spending_total, currency) %></span>
+            <% end %>
+          </div>
+          <span class="mt-1 text-secondary first-letter:uppercase"><%= l(bar.month, format: "%b") %></span>
+        </div>
+      <% end %>
+    </div>
+  </div>
+  <div class="flex items-center justify-between rounded-xl bg-container shadow-border-xs px-4 py-2.5 text-sm">
+    <span class="text-primary"><%= t("category_summaries.analysis.average", from: l(bars.first.month, format: "%b"), to: l(bars.last.month, format: "%b")) %></span>
+    <span class="font-medium text-primary privacy-sensitive"><%= format_money(analysis.month_bars_average) %></span>
+  </div>
+</section>
