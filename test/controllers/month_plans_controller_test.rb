@@ -47,4 +47,11 @@ class MonthPlansControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[aria-current='true']", text: I18n.t("month_plans.show.filters.paid")
   end
+
+  test "Fulas Bank: compares the last months, and says where the income went when there was any" do
+    get month_plan_url
+
+    assert_response :success
+    assert_select "#compare_periods [role=img]"
+  end
 end

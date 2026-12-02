@@ -220,4 +220,56 @@
     </div>
   </section>
 
+  <%# Fulas Bank: where the month's income went, by main category, and what
+      is left; beside it, the last months' income and spending. %>
+  <% analysis = @analysis %>
+  <div class="@container">
+    <div class="grid gap-4 @3xl:grid-cols-2 items-start">
+      <% income = analysis.income.amount %>
+      <% if income.positive? %>
+        <% slices = analysis.spending_slices.sort_by { |slice| -slice.amount }.first(5) %>
+        <% rest = analysis.spent.amount - slices.sum(&:amount) %>
+        <% free = income - analysis.spent.amount %>
+        <%= render DS::Card.new(id: "where_income_goes", class: "gap-3") do %>
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-medium text-primary"><%= t(".income_goes.title") %></h3>
+            <span class="text-xs text-secondary privacy-sensitive"><%= t(".income_goes.income", amount: format_money(analysis.income, precision: 0)) %></span>
+          </div>
+          <div class="flex h-3 gap-0.5 rounded-full overflow-hidden bg-surface-inset" role="img" aria-label="<%= t(".income_goes.title") %>">
+            <% slices.each do |slice| %>
+              <div class="h-full" style="width: <%= (slice.amount / income * 100).clamp(0, 100).round(1) %>%; background-color: <%= slice.color %>"></div>
+            <% end %>
+            <% if free.positive? %>
+              <div class="h-full bg-success/40 flex-1"></div>
+            <% end %>
+          </div>
+          <ul class="divide-y divide-divider">
+            <% slices.each do |slice| %>
+              <li class="flex items-center justify-between gap-3 py-2 text-sm">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="w-2 h-2 shrink-0 rounded-sm" style="background-color: <%= slice.color %>" aria-hidden="true"></span>
+                  <span class="truncate text-primary"><%= slice.name %></span>
+                  <span class="shrink-0 text-xs text-secondary"><%= t(".income_goes.share", percent: number_to_percentage(slice.amount / income * 100, precision: 0)) %></span>
+                </span>
+                <span class="shrink-0 font-amount font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= format_money(Money.new(slice.amount, analysis.currency)) %></span>
+              </li>
+            <% end %>
+            <% if rest.positive? %>
+              <li class="flex items-center justify-between gap-3 py-2 text-sm">
+                <span class="text-secondary"><%= t(".income_goes.rest") %></span>
+                <span class="font-amount font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= format_money(Money.new(rest, analysis.currency)) %></span>
+              </li>
+            <% end %>
+            <li class="flex items-center justify-between gap-3 py-2 text-sm">
+              <span class="font-medium text-primary"><%= t(free.negative? ? ".income_goes.over" : ".income_goes.free") %></span>
+              <span class="font-amount font-semibold privacy-sensitive whitespace-nowrap <%= free.negative? ? "text-destructive" : "text-success" %>"><%= format_money(Money.new(free, analysis.currency)) %></span>
+            </li>
+          </ul>
+        <% end %>
+      <% end %>
+      <div id="compare_periods" class="min-w-0">
+        <%= render "category_summaries/analysis_last_months", analysis: analysis, period: analysis.period %>
+      </div>
+    </div>
+  </div>
 </div>

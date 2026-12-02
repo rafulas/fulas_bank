@@ -2,6 +2,13 @@
 es:
   month_plans:
     show:
+      income_goes:
+        title: A dónde va la nómina
+        income: "Ingresado: %{amount}"
+        share: "%{percent} de lo ingresado"
+        rest: Otras categorías
+        free: Libre
+        over: Gastado de más
       income: Ingresos previstos
       bills: Recibos
       bills_count:
