@@ -2,13 +2,12 @@
 
 <%= render DS::Popover.new(variant: "button") do |popover| %>
   <% popover.with_button(class: "block w-full overflow-hidden") do %>
-    <%# Fulas Bank: the category as a pill of its colour, as in the list's
-        mockup (an empty one says it has none yet). %>
-    <% pill_category = transaction.category || Category.uncategorized %>
-    <span class="flex min-w-0">
-      <%= render DS::Pill.new(label: pill_category.display_name, custom_color: (pill_category.color unless transaction.category.nil?),
-                              tone: :neutral, marker: false, truncate: true, label_testid: "category-name") %>
-    </span>
+    <%# Fulas Bank: the category as a soft pill of its colour at every
+        width, as in the list's mockup (a dashed «Elegir categoría» when it
+        has none). %>
+    <div class="flex min-w-0 w-full">
+      <%= render "categories/row_label", category: transaction.category %>
+    </div>
   <% end %>
 
   <% popover.with_custom_content do %>
