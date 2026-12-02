@@ -1,4 +1,9 @@
 class PagesController < ApplicationController
+  # Fulas Bank: the Inicio sections shown first, in this order, right under
+  # the balances, this week and the card statements; the rest keep the
+  # order the user drags them into.
+  PINNED_SECTIONS = %w[cashflow_sankey spending_trend].freeze
+
   include Periodable
 
   # Per-widget dashboard layout guardrails. Deterministic defaults the masonry
