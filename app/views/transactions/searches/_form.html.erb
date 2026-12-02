@@ -1,8 +1,9 @@
-<%# Fulas Bank: the filter bar, FlowVista style. The search box, then one
-    button per question you usually ask the list (when? which account?
-    which category?), the rest under "Más filtros", and gastos / ingresos /
-    traspasos one click away. Every button shows what it is filtering by;
-    each panel applies its own choice and keeps the others. %>
+<%# Fulas Bank: the filter bar, as in the mockup. The search box; then
+    gastos / ingresos / traspasos and one button per question you usually
+    ask the list (when? which account? which category? the rest); then, as
+    small pills, the new movements, those without a category and the
+    possible duplicates. Every button shows what it is filtering by; each
+    panel applies its own choice and keeps the others. %>
 <%= form_with url: transactions_path,
               id: "transactions-search",
               scope: :q,
@@ -21,7 +22,7 @@
 
   <div class="flex gap-2 mb-3">
     <div class="grow">
-      <div class="flex items-center px-3 py-2 gap-2 border border-secondary rounded-lg focus-within:ring-secondary focus-within:border-secondary">
+      <div class="flex items-center px-3 py-2 gap-2 bg-surface-inset rounded-lg focus-within:ring-1 focus-within:ring-secondary">
         <%= icon("search") %>
         <%= form.text_field :search,
                             placeholder: t(".search_placeholder"),
@@ -48,103 +49,95 @@
     <% end %>
   </div>
 
-  <div class="flex flex-wrap items-center gap-2 mb-4">
-    <%# When %>
-    <% period = active_transaction_period(@q) %>
-    <%= render DS::Popover.new(variant: "button", placement: "bottom-start", no_padding: true) do |popover| %>
-      <% popover.with_button(id: "transaction-period-button", type: "button", text: transaction_period_label(@q),
-                             variant: (period == "all" ? "outline" : "secondary"), icon: "calendar", size: :sm) %>
-      <% popover.with_custom_content do %>
-        <%# Fulas Bank: the period picker, after Bilance. %>
-        <%= render "shared/period_picker", id: "transaction-period-menu",
-              start_name: "q[start_date]", end_name: "q[end_date]",
-              start: @q[:start_date], finish: @q[:end_date] %>
-      <% end %>
-    <% end %>
-
-    <%# Which account %>
-    <%= render DS::Popover.new(variant: "button", placement: "bottom-start", no_padding: true) do |popover| %>
-      <% popover.with_button(id: "transaction-account-button", type: "button",
-                             text: transaction_filter_label(t("transactions.search.filters.account"), @q[:accounts]),
-                             variant: (@q[:accounts].present? ? "secondary" : "outline"), icon: "layers", size: :sm) %>
-      <% popover.with_custom_content do %>
-        <div id="transaction-account-menu" class="w-80">
-          <div class="max-h-80 overflow-y-auto p-3">
-            <%= render "transactions/searches/filters/account_filter", form: form %>
-          </div>
-          <%= render "transactions/searches/apply", key: :accounts %>
-        </div>
-      <% end %>
-    <% end %>
-
-    <%# Which category %>
-    <%= render DS::Popover.new(variant: "button", placement: "bottom-start", no_padding: true) do |popover| %>
-      <% popover.with_button(id: "transaction-category-button", type: "button",
-                             text: transaction_filter_label(t("transactions.search.filters.category"), @q[:categories]),
-                             variant: (@q[:categories].present? ? "secondary" : "outline"), icon: "shapes", size: :sm) %>
-      <% popover.with_custom_content do %>
-        <div id="transaction-category-menu" class="w-80">
-          <div class="max-h-80 overflow-y-auto p-3">
-            <%= render "transactions/searches/lazy_filter", panel: "category_filter", key: :categories %>
-          </div>
-          <%= render "transactions/searches/apply", key: :categories %>
-        </div>
-      <% end %>
-    <% end %>
-
-    <%# Fulas Bank: only the new movements (blue dot), on and off. %>
-    <% unseen_on = @q[:unseen].present? %>
-    <%= render DS::Link.new(
-          id: "transaction-unseen-button",
-          text: t(".unseen", count: @unseen_count.to_i),
-          icon: "eye",
-          variant: (unseen_on ? "secondary" : "outline"),
-          size: :sm,
-          href: transactions_filter_path(@q, unseen: (unseen_on ? nil : "1")),
-          aria: { pressed: unseen_on }
-        ) %>
-
-    <%# Fulas Bank: the movements without a category, on and off. %>
-    <% uncategorized_on = Array(@q[:categories]) == [ Category::UNCATEGORIZED_FILTER_VALUE ] %>
-    <%= render DS::Link.new(
-          id: "transaction-uncategorized-button",
-          text: t(".uncategorized", count: @uncategorized_count.to_i),
-          icon: "tag",
-          variant: (uncategorized_on ? "secondary" : "outline"),
-          size: :sm,
-          href: transactions_filter_path(@q, categories: (uncategorized_on ? nil : [ Category::UNCATEGORIZED_FILTER_VALUE ])),
-          aria: { pressed: uncategorized_on }
-        ) %>
-
-    <%# Fulas Bank: the movements that may be there twice, on and off. %>
-    <% duplicates_on = @q[:duplicates].present? %>
-    <%= render DS::Link.new(
-          id: "transaction-duplicates-button",
-          text: t(".duplicates"),
-          icon: "copy",
-          variant: (duplicates_on ? "secondary" : "outline"),
-          size: :sm,
-          href: transactions_filter_path(@q, duplicates: (duplicates_on ? nil : "1")),
-          aria: { pressed: duplicates_on }
-        ) %>
-
-    <%# Everything else %>
-    <% more = %i[status amount tags merchants ai_status].count { |key| @q[key].present? } %>
-    <%= render DS::Popover.new(variant: "button", placement: "bottom-start", no_padding: true) do |popover| %>
-      <% popover.with_button(id: "transaction-filters-button", type: "button",
-                             text: transaction_filter_label(t(".more_filters"), Array.new(more)),
-                             variant: (more.positive? ? "secondary" : "outline"), icon: "list-filter", size: :sm) %>
-      <% popover.with_custom_content do %>
-        <%= render "transactions/searches/menu", form: form %>
-      <% end %>
-    <% end %>
-
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
     <%# Gastos, ingresos, traspasos %>
     <% type = Array(@q[:types]).one? ? Array(@q[:types]).first : nil %>
     <%= render DS::SegmentedControl.new(aria_label: t("transactions.search.filters.type")) do |control| %>
       <% control.with_segment(t("transactions.searches.bar.types.all"), href: transactions_filter_path(@q, types: nil), active: type.nil?) %>
       <% TransactionsHelper::TRANSACTION_TYPES.each do |each_type| %>
         <% control.with_segment(t("transactions.searches.bar.types.#{each_type}"), href: transactions_filter_path(@q, types: [ each_type ]), active: type == each_type) %>
+      <% end %>
+    <% end %>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <%# When %>
+      <% period = active_transaction_period(@q) %>
+      <%= render DS::Popover.new(variant: "button", placement: "bottom-start", no_padding: true) do |popover| %>
+        <% popover.with_button(id: "transaction-period-button", type: "button", text: transaction_period_label(@q),
+                               variant: (period == "all" ? "outline" : "secondary"), icon: "calendar", size: :sm) %>
+        <% popover.with_custom_content do %>
+          <%# Fulas Bank: the period picker, after Bilance. %>
+          <%= render "shared/period_picker", id: "transaction-period-menu",
+                start_name: "q[start_date]", end_name: "q[end_date]",
+                start: @q[:start_date], finish: @q[:end_date] %>
+        <% end %>
+      <% end %>
+
+      <%# Which account %>
+      <%= render DS::Popover.new(variant: "button", placement: "bottom-start", no_padding: true) do |popover| %>
+        <% popover.with_button(id: "transaction-account-button", type: "button",
+                               text: transaction_filter_label(t("transactions.search.filters.account"), @q[:accounts]),
+                               variant: (@q[:accounts].present? ? "secondary" : "outline"), icon: "layers", size: :sm) %>
+        <% popover.with_custom_content do %>
+          <div id="transaction-account-menu" class="w-80">
+            <div class="max-h-80 overflow-y-auto p-3">
+              <%= render "transactions/searches/filters/account_filter", form: form %>
+            </div>
+            <%= render "transactions/searches/apply", key: :accounts %>
+          </div>
+        <% end %>
+      <% end %>
+
+      <%# Which category %>
+      <%= render DS::Popover.new(variant: "button", placement: "bottom-start", no_padding: true) do |popover| %>
+        <% popover.with_button(id: "transaction-category-button", type: "button",
+                               text: transaction_filter_label(t("transactions.search.filters.category"), @q[:categories]),
+                               variant: (@q[:categories].present? ? "secondary" : "outline"), icon: "shapes", size: :sm) %>
+        <% popover.with_custom_content do %>
+          <div id="transaction-category-menu" class="w-80">
+            <div class="max-h-80 overflow-y-auto p-3">
+              <%= render "transactions/searches/lazy_filter", panel: "category_filter", key: :categories %>
+            </div>
+            <%= render "transactions/searches/apply", key: :categories %>
+          </div>
+        <% end %>
+      <% end %>
+
+      <%# Everything else %>
+      <% more = %i[status amount tags merchants ai_status].count { |key| @q[key].present? } %>
+      <%= render DS::Popover.new(variant: "button", placement: "bottom-start", no_padding: true) do |popover| %>
+        <% popover.with_button(id: "transaction-filters-button", type: "button",
+                               text: transaction_filter_label(t(".more_filters"), Array.new(more)),
+                               variant: (more.positive? ? "secondary" : "outline"), icon: "list-filter", size: :sm) %>
+        <% popover.with_custom_content do %>
+          <%= render "transactions/searches/menu", form: form %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2 mb-1 empty:hidden">
+    <%# Fulas Bank: what needs a look, as small pills that filter the list. %>
+    <% unseen_on = @q[:unseen].present? %>
+    <% uncategorized_on = Array(@q[:categories]) == [ Category::UNCATEGORIZED_FILTER_VALUE ] %>
+    <% duplicates_on = @q[:duplicates].present? %>
+    <% pills = [
+         { id: "transaction-uncategorized-button", text: t(".uncategorized", count: @uncategorized_count.to_i), on: uncategorized_on,
+           show: uncategorized_on || @uncategorized_count.to_i.positive?,
+           href: transactions_filter_path(@q, categories: (uncategorized_on ? nil : [ Category::UNCATEGORIZED_FILTER_VALUE ])) },
+         { id: "transaction-duplicates-button", text: t(".duplicates", count: @duplicate_pairs_count.to_i), on: duplicates_on,
+           show: duplicates_on || @duplicate_pairs_count.to_i.positive?,
+           href: transactions_filter_path(@q, duplicates: (duplicates_on ? nil : "1")) },
+         { id: "transaction-unseen-button", text: t(".unseen", count: @unseen_count.to_i), on: unseen_on,
+           show: unseen_on || @unseen_count.to_i.positive?,
+           href: transactions_filter_path(@q, unseen: (unseen_on ? nil : "1")) }
+       ] %>
+    <% pills.select { |pill| pill[:show] }.each do |pill| %>
+      <%= link_to pill[:href], id: pill[:id], aria: { pressed: pill[:on] },
+            class: class_names("inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold whitespace-nowrap bg-warning/10 text-warning",
+                               "ring-1 ring-current" => pill[:on]) do %>
+        <%= pill[:text] %> · <%= t(pill[:on] ? ".pill_remove" : ".pill_show") %>
+        <%= icon(pill[:on] ? "x" : "chevron-right", size: "xs", color: "current") %>
       <% end %>
     <% end %>
 

@@ -1,35 +1,70 @@
-<%# Fulas Bank: the movements the user expects first, then the recurring ones. %>
+<%# Fulas Bank: «Próximas» as one list, as in the mockup: the movements the
+    user expects (ForecastItem) and the next payments of the recurring ones,
+    together by day. The expected ones are not in the balance yet; each
+    waits for the bank's statement. %>
 <% planned = @planned_items || [] %>
-<% if planned.any? %>
-  <%= render "transactions/planned", items: planned %>
-<% end %>
-
-<% if @projected_recurring.any? %>
-  <div id="upcoming" class="<%= "mt-4 " if planned.any? %>flex flex-col bg-container rounded-xl shadow-border-xs px-3 py-4 lg:p-4 relative group">
-    <div class="grid-cols-12 bg-container-inset rounded-xl px-5 py-3 text-xs uppercase font-medium text-secondary items-center mb-4 grid">
-      <div class="pl-0.5 col-span-8 flex items-center gap-4"><p><%= t("transactions.list.transaction") %></p></div>
-      <p class="col-span-2 md:block hidden"><%= t("transactions.search.filters.type") %></p>
-      <p class="col-span-2 col-start-11 md:col-start-auto justify-self-end md:block"><%= t("transactions.show.amount") %></p>
+<% if planned.empty? && @projected_recurring.empty? %>
+  <%= render "transactions/upcoming_empty" %>
+<% else %>
+  <% figure = "font-figure tabular-nums text-sm font-semibold privacy-sensitive whitespace-nowrap" %>
+  <% items = planned.map { |item| [ item.date, item ] } +
+             @projected_recurring.map { |series| [ series.next_expected_date.to_date, series ] } %>
+  <div id="upcoming" class="flex flex-col bg-container rounded-xl shadow-border-xs px-3 py-4 lg:p-4">
+    <div class="flex flex-wrap items-start justify-between gap-2 px-1">
+      <div class="space-y-0.5 min-w-0">
+        <h2 class="text-base font-semibold text-primary"><%= t("transactions.planned.list_title") %></h2>
+        <p class="text-xs text-secondary"><%= t("transactions.planned.hint") %></p>
+      </div>
+      <%= render DS::Link.new(text: t("transactions.planned.add"), icon: "plus", variant: :outline, size: :sm, href: new_forecast_item_path, frame: :modal) %>
     </div>
-    <div class="space-y-6">
-      <% @projected_recurring.group_by(&:next_expected_date).sort.each do |date, transactions| %>
-        <div id="upcoming-group-<%= date %>" class="bg-container-inset rounded-xl p-1 w-full">
-          <div class="py-2 px-4 flex items-center justify-between font-medium text-xs text-secondary">
-            <p class="uppercase space-x-1.5">
-              <%= tag.span I18n.l(date, format: :long) %>
-              <span>&middot;</span>
-              <%= tag.span transactions.size %>
-            </p>
-          </div>
-          <div class="bg-container shadow-border-xs rounded-lg">
-            <% transactions.each do |recurring_transaction| %>
-              <%= render "recurring_transactions/projected_transaction", recurring_transaction: recurring_transaction %>
+
+    <div id="planned">
+      <% items.group_by(&:first).sort_by(&:first).each do |date, day_items| %>
+        <div id="upcoming-group-<%= date %>">
+          <p class="pt-4 pb-1.5 px-1 text-xs font-semibold uppercase tracking-wider text-secondary"><%= l(date, format: t("transactions.list.short_day_format")) %></p>
+          <div class="border-t border-divider">
+            <% day_items.each do |(_, item)| %>
+              <% if item.is_a?(ForecastItem) %>
+                <div id="<%= dom_id(item) %>" class="flex items-center gap-3 px-1 py-2.5 border-b border-divider last:border-b-0">
+                  <div class="min-w-0 flex-1">
+                    <p class="flex items-center gap-1.5 min-w-0 text-sm font-semibold text-primary">
+                      <span class="truncate" title="<%= item.name %>"><%= item.name %></span>
+                      <%= render DS::Pill.new(label: t("transactions.planned.pill"), tone: :indigo, marker: false, size: :sm) %>
+                      <% if item.overdue? %>
+                        <%= render DS::Pill.new(label: t("transactions.planned.overdue"), tone: :warning, marker: false, size: :sm) %>
+                      <% end %>
+                    </p>
+                    <p class="text-xs text-secondary truncate">
+                      <%= item.transfer? ? t("transactions.planned.transfer_accounts", from: item.account.name, to: item.destination_account&.name) : item.account.name %>
+                    </p>
+                  </div>
+                  <span class="<%= figure %> <%= item.inflow? ? "text-success" : "text-primary" %>"><%= forecast_signed_amount(-item.signed_amount, item.currency) %></span>
+                  <%= render DS::Link.new(icon: "pencil", variant: :icon, size: :sm, href: edit_forecast_item_path(item), frame: :modal, aria: { label: t("transactions.planned.edit") }) %>
+                </div>
+              <% else %>
+                <% series = item %>
+                <% days_left = (series.next_expected_date.to_date - Time.zone.today).to_i %>
+                <% display_amount = series.manual? && series.expected_amount_avg.present? ? series.expected_amount_avg : series.amount %>
+                <div class="flex items-center gap-3 px-1 py-2.5 border-b border-divider last:border-b-0">
+                  <div class="min-w-0 flex-1">
+                    <p class="flex items-center gap-1.5 min-w-0 text-sm font-semibold text-primary">
+                      <span class="truncate"><%= series.merchant.present? ? series.merchant.name : series.name %></span>
+                      <span class="text-secondary shrink-0" title="<%= t("recurring_transactions.recurring") %>"><%= icon("repeat", size: "xs", color: "current") %></span>
+                      <%= render "recurring_transactions/pay_action", recurring_transaction: series, show_add: false %>
+                    </p>
+                    <p class="text-xs text-secondary"><%= days_left.zero? ? t("recurring_transactions.expected_today") : t("recurring_transactions.expected_in", count: days_left) %></p>
+                  </div>
+                  <% if series.transfer? %>
+                    <span class="<%= figure %> text-secondary">⇄ <%= format_money(Money.new(display_amount.abs, series.currency)) %></span>
+                  <% else %>
+                    <span class="<%= figure %> <%= display_amount.negative? ? "text-success" : "text-primary" %>"><%= format_money(-Money.new(display_amount, series.currency)) %></span>
+                  <% end %>
+                </div>
+              <% end %>
             <% end %>
           </div>
         </div>
       <% end %>
     </div>
   </div>
-<% elsif planned.empty? %>
-  <%= render "transactions/upcoming_empty" %>
 <% end %>

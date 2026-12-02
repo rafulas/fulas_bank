@@ -98,6 +98,7 @@ es:
       tags_label: Etiquetas
       transfer: Transferencia
     planned:
+      list_title: Próximos movimientos
       title: Movimientos previstos
       hint: Los que esperas y aún no están en el banco. No cambian el saldo; cuentan en el Forecast hasta que importes el extracto con ellos.
       add: Añadir previsto
@@ -131,6 +132,8 @@ es:
         one: Ver el otro
         other: "Ver los %{count}"
     show:
+      excluded_pill: Excluido
+      header_date_format: "%a %-d %b %Y"
       suggestion:
         label: "Sugerencia:"
         because:
@@ -295,6 +298,7 @@ es:
       edit_tags: Editar etiquetas
       import: Importar
     index:
+      pay_period: "Periodo %{from} – %{to}"
       mark_all_seen:
         one: Marcar 1 movimiento nuevo como visto
         other: "Marcar %{count} movimientos nuevos como vistos"
@@ -308,7 +312,7 @@ es:
       edit_tags: Editar etiquetas
       edit_merchants: Editar comercios
       edit_imports: Editar importaciones
-      new_transaction: Nueva transacción
+      new_transaction: Añadir
       categorize_button:
         one: Categorizar (1)
         other: Categorizar (%{count})
@@ -352,6 +356,8 @@ es:
         include_checkbox: Incluir %{name}
         assign_category_select: Asignar categoría a %{name}
     list:
+      title: Movimientos
+      select_all: Seleccionar todos
       drag_drop_title: Suelta el archivo para importar
       drag_drop_subtitle: "Extracto del banco (Excel o CSV), Bilance o RoadTrip: la app sabe a qué cuenta va"
       transaction: transacción
@@ -485,13 +491,18 @@ es:
         more_filters: Más filtros
         uncategorized:
           zero: Sin categoría
-          one: "Sin categoría (1)"
-          other: "Sin categoría (%{count})"
-        duplicates: Posibles duplicados
+          one: "1 sin categoría"
+          other: "%{count} sin categoría"
+        duplicates:
+          zero: Posibles duplicados
+          one: 1 posible duplicado
+          other: "%{count} posibles duplicados"
+        pill_show: Ver
+        pill_remove: Quitar
         unseen:
           zero: Nuevas
-          one: "Nuevas (1)"
-          other: "Nuevas (%{count})"
+          one: "1 nueva"
+          other: "%{count} nuevas"
         apply: Aplicar
         cancel: Cancelar
         clear_filters: Limpiar

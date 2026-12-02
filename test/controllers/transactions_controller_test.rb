@@ -49,7 +49,7 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     second = create_transaction(account: accounts(:depository), name: "Repetido dos", amount: 33.3, date: day + 1, category: categories(:food_and_drink))
 
     get transactions_url
-    assert_select "#transaction-duplicates-button"
+    assert_select "#transaction-duplicates-button", text: /1 possible duplicate/
     assert_select "#transaction-uncategorized-button"
 
     get transactions_url(q: { duplicates: "1" })

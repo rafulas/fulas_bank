@@ -1,6 +1,12 @@
 <div class="space-y-4 pb-6 lg:pb-12 flex flex-col">
-  <header class="flex justify-between items-center text-primary font-medium">
-    <h1 class="text-xl"><%= t(".title") %></h1>
+  <%# Fulas Bank: titled as Inicio, with the pay period under it. %>
+  <header class="flex justify-between items-end gap-3 text-primary">
+    <div class="min-w-0">
+      <h1 class="text-2xl lg:text-3xl font-semibold"><%= t(".title") %></h1>
+      <% if @pay_period %>
+        <p class="text-sm text-secondary"><%= t(".pay_period", from: l(@pay_period.start_date, format: "%-d %b"), to: l(@pay_period.end_date, format: "%-d %b")) %></p>
+      <% end %>
+    </div>
     <div class="flex items-center gap-5">
       <div class="flex items-center gap-2">
         <%= render DS::Menu.new do |menu| %>
@@ -10,7 +16,7 @@
           <% menu.with_item(variant: "link", text: t(".edit_tags"), href: tags_path, icon: "tags", data: { turbo_frame: :_top }) %>
           <% menu.with_item(variant: "link", text: t(".edit_merchants"), href: family_merchants_path, icon: "store", data: { turbo_frame: :_top }) %>
           <% menu.with_item(variant: "link", text: t(".edit_imports"), href: imports_path, icon: "hard-drive-upload", data: { turbo_frame: :_top }) %>
-          <% menu.with_item(variant: "link", text: t(".import"), href: new_import_path, icon: "download", data: { turbo_frame: "modal", class_name: "md:!hidden" }) %>
+          <% menu.with_item(variant: "link", text: t(".import"), href: new_import_path, icon: "download", data: { turbo_frame: "modal", class_name: "sm:!hidden" }) %>
           <% if @unseen_count.to_i > 0 %>
             <% menu.with_item(variant: "button", text: t(".mark_all_seen", count: @unseen_count), href: mark_all_seen_transactions_path, icon: "check-check") %>
           <% end %>
@@ -19,7 +25,7 @@
           <% end %>
         <% end %>
 
-        <div class="hidden md:flex">
+        <div class="hidden sm:flex">
           <%= render DS::Link.new(
             text: t(".import"),
             icon: "download",
@@ -35,7 +41,7 @@
             variant: "primary",
             href: new_transaction_path,
             frame: :modal,
-            class: "hidden md:inline-flex"
+            class: "hidden sm:inline-flex"
           ) %>
 
         <%= render DS::Link.new(
@@ -43,7 +49,7 @@
             variant: "icon-inverse",
             href: new_transaction_path,
             frame: :modal,
-            class: "rounded-full md:hidden"
+            class: "rounded-full sm:hidden"
           ) %>
       </div>
     </div>

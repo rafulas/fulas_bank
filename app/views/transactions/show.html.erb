@@ -6,7 +6,14 @@
     </div>
   <% end %>
   <% dialog.with_body do %>
-    <div class="space-y-6 pb-6">
+    <%# Fulas Bank: the fields as plain rows (label over value, a line under
+        each), as in the mockup, rather than boxes. Only here, so the rest of
+        the app's forms keep their look. %>
+    <div class="space-y-6 pb-6
+                [&_.form-field]:rounded-none [&_.form-field]:border-0 [&_.form-field]:border-b [&_.form-field]:border-divider
+                [&_.form-field]:shadow-none [&_.form-field]:bg-transparent [&_.form-field]:px-1 [&_.form-field]:py-2.5
+                [&_.form-field]:focus-within:ring-0 [&_.form-field]:focus-within:border-primary
+                [&_.form-field\_\_input]:bg-transparent [&_.form-field\_\_input]:font-semibold">
     <%# Potential duplicate alert %>
     <% if @entry.transaction.has_potential_duplicate? %>
       <% potential_match = @entry.transaction.potential_duplicate_entry %>
@@ -63,7 +70,7 @@
               data: { controller: "auto-submit-form" } do |f| %>
           <%= hidden_field_tag :grouped, "true" if params[:grouped] == "true" %>
           <%= f.text_field :name,
-                label: t(".name_label"),
+                label: t("transactions.show.name_label"),
                 disabled: @entry.split_child? || edit_locked,
                 "data-auto-submit-form-target": "auto" %>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -75,7 +82,7 @@
                       selected_id: ef.object.category_id,
                       disabled: @entry.split_child? || annotate_locked,
                       auto_submit: true,
-                      blank_label: t(".uncategorized"),
+                      blank_label: t("transactions.show.uncategorized"),
                       suggested: @entry.transaction.suggested_categories
                     ) %>
               <% end %>
@@ -90,12 +97,12 @@
                       selected_id: ef.object.category_id,
                       disabled: annotate_locked,
                       auto_submit: true,
-                      blank_label: t(".uncategorized")
+                      blank_label: t("transactions.show.uncategorized")
                     ) %>
               <% end %>
             <% end %>
             <%= f.date_field :date,
-                  label: t(".date_label"),
+                  label: t("transactions.show.date_label"),
                   max: Date.current,
                   disabled: @entry.linked? || split_locked || edit_locked,
                   "data-auto-submit-form-target": "auto" %>
@@ -104,9 +111,9 @@
             <div class="flex items-center gap-2">
               <%= f.select :nature,
                     [[t("shared.transaction_tabs.expense"), "outflow"], [t("shared.transaction_tabs.income"), "inflow"]],
-                    { container_class: "w-1/3", label: t(".nature"), selected: @entry.amount.negative? ? "inflow" : "outflow" },
+                    { container_class: "w-1/3", label: t("transactions.show.nature"), selected: @entry.amount.negative? ? "inflow" : "outflow" },
                     { data: { "auto-submit-form-target": "auto" }, disabled: @entry.linked? || split_locked || edit_locked } %>
-              <%= f.money_field :amount, label: t(".amount"),
+              <%= f.money_field :amount, label: t("transactions.show.amount"),
                     container_class: "w-2/3",
                     auto_submit: true,
                     min: 0,
@@ -124,12 +131,12 @@
           <% if suggestion %>
             <div class="flex items-center justify-between gap-2 rounded-lg bg-container-inset px-3 py-2" data-testid="category-suggestion">
               <div class="min-w-0 text-xs text-secondary">
-                <span><%= t(".suggestion.label") %></span>
+                <span><%= t("transactions.show.suggestion.label") %></span>
                 <%= render DS::ColorLabel.new(label: suggestion.category.display_name, color: suggestion.category.color, icon: suggestion.category.lucide_icon, size: :sm) %>
-                <span class="block mt-0.5"><%= t(".suggestion.because", count: suggestion.count) %></span>
+                <span class="block mt-0.5"><%= t("transactions.show.suggestion.because", count: suggestion.count) %></span>
               </div>
               <%= render DS::Button.new(
-                    text: t(".suggestion.apply"),
+                    text: t("transactions.show.suggestion.apply"),
                     variant: :secondary,
                     size: :sm,
                     href: transaction_path(@entry, entry: { entryable_attributes: { id: @entry.entryable_id, category_id: suggestion.category.id } }),
@@ -147,14 +154,14 @@
                 data: { controller: "auto-submit-form", turbo_frame: "_top" } do |form| %>
             <%= form.select :account_id,
                   options_for_select([ [ @entry.account.name, @entry.account_id ] ] + move_targets.map { |account| [ account.name, account.id ] }, @entry.account_id),
-                  { label: t(".account_label") },
+                  { label: t("transactions.show.account_label") },
                   { data: { "auto-submit-form-target": "auto" } } %>
           <% end %>
         <% else %>
-          <p class="text-xs text-secondary px-1"><%= t(".account_label") %>: <span class="text-primary"><%= @entry.account.name %></span></p>
+          <p class="text-xs text-secondary px-1"><%= t("transactions.show.account_label") %>: <span class="text-primary"><%= @entry.account.name %></span></p>
         <% end %>
       </div>
-    <%= render layout: "transactions/detail_block", locals: { title: t(".details") } do %>
+    <%= render layout: "transactions/detail_block", locals: { title: t("transactions.show.details") } do %>
       <div class="space-y-2">
         <%= styled_form_with model: @entry,
               url: transaction_path(@entry),
@@ -169,8 +176,8 @@
                     method: :merchant_id,
                     merchants: Current.family.available_merchants_for(Current.user).alphabetically,
                     selected_id: ef.object.merchant_id,
-                    include_blank: t(".none"),
-                    label: t(".merchant_label"),
+                    include_blank: t("transactions.show.none"),
+                    label: t("transactions.show.merchant_label"),
                     disabled: @entry.split_child? || !can_annotate_entry?,
                     auto_submit: true
                   ) %>
@@ -193,7 +200,7 @@
     <%# Fulas Bank: how it counts: the recurring payment it belongs to, and
         whether it is fixed or variable. %>
     <% unless @entry.transaction.transfer? %>
-      <%= render layout: "transactions/detail_block", locals: { title: t(".how_it_counts") } do %>
+      <%= render layout: "transactions/detail_block", locals: { title: t("transactions.show.how_it_counts") } do %>
         <div class="space-y-2">
           <%= render "transactions/subscription", entry: @entry, can_edit: can_annotate_entry? %>
           <%= render "transactions/expense_type", entry: @entry, can_edit: can_annotate_entry? %>
@@ -204,14 +211,14 @@
     <%# Fulas Bank: the month's budget for this movement's category, and the
         movements like it (as Bilance shows them). %>
     <% if (budget_view = transaction_budget_for(@entry)) %>
-      <%= render layout: "transactions/detail_block", locals: { title: t(".budget_title", month: l(@entry.date, format: "%B").capitalize) } do %>
+      <%= render layout: "transactions/detail_block", locals: { title: t("transactions.show.budget_title", month: l(@entry.date, format: "%B").capitalize) } do %>
         <%= render "transactions/budget", plan: budget_view.first, row: budget_view.last %>
       <% end %>
     <% end %>
 
     <% similar = Transaction::Similar.new(@entry, scope: Current.accessible_entries) %>
     <% if similar.any? %>
-      <%= render layout: "transactions/detail_block", locals: { title: t(".similar_title") } do %>
+      <%= render layout: "transactions/detail_block", locals: { title: t("transactions.show.similar_title") } do %>
         <%= render "transactions/similar", similar: similar %>
       <% end %>
     <% end %>
@@ -219,14 +226,14 @@
     <% asset_link_record = AssetLink.for_entry(@entry) %>
     <% asset_link_accounts = asset_link_record ? [] : asset_link_accounts_for(@entry) %>
     <% if asset_link_record %>
-      <%= render layout: "transactions/detail_block", locals: { title: t(".asset_link") } do %>
+      <%= render layout: "transactions/detail_block", locals: { title: t("transactions.show.asset_link") } do %>
         <%= render "transactions/asset_link", entry: @entry, record: asset_link_record, accounts: asset_link_accounts %>
       <% end %>
     <% end %>
 
     <%# Fulas Bank: the buy or sale of shares this movement paid for. %>
     <% if (linked_trade = @entry.linked_trade) %>
-      <%= render layout: "transactions/detail_block", locals: { title: t(".linked_trade") } do %>
+      <%= render layout: "transactions/detail_block", locals: { title: t("transactions.show.linked_trade") } do %>
         <%= render "transactions/linked_trade", entry: @entry, trade: linked_trade, can_edit: can_edit_entry? %>
       <% end %>
     <% end %>
@@ -242,13 +249,13 @@
 
     <%# Fulas Bank: the card statement it goes in, and paying it in instalments. %>
     <% if @entry.account.accountable_type == "CreditCard" && !@entry.transaction.transfer? %>
-      <%= render layout: "transactions/detail_block", locals: { title: t(".card_statement") } do %>
+      <%= render layout: "transactions/detail_block", locals: { title: t("transactions.show.card_statement") } do %>
         <%= render "transactions/card_statement", entry: @entry, can_edit: can_annotate_entry? %>
       <% end %>
     <% end %>
 
     <% if @entry.transaction.attachments.attached? %>
-      <%= render layout: "transactions/detail_block", locals: { title: t(".attachments") } do %>
+      <%= render layout: "transactions/detail_block", locals: { title: t("transactions.show.attachments") } do %>
         <%= render "transactions/attachments", transaction: @entry.transaction, can_upload: can_annotate_entry?, can_delete: can_edit_entry? %>
       <% end %>
     <% end %>
@@ -342,7 +349,7 @@
     <%# Fulas Bank: what is used now and then, in one place under the rest
         (as the boceto agreed): settings, linking it to a vehicle, home or
         insurance, attachments, the bank's details, deleting it. %>
-    <% dialog.with_section(title: t(".more_options")) do %>
+    <% dialog.with_section(title: t("transactions.show.more_options")) do %>
       <div class="space-y-6 pt-2">
         <%= styled_form_with model: @entry,
               url: transaction_path(@entry),
@@ -351,13 +358,13 @@
           <%= hidden_field_tag :grouped, "true" if params[:grouped] == "true" %>
           <%# Fulas Bank: an optional time; without one it counts as 00:00. %>
           <%= f.time_field :time_of_day,
-                label: t(".time_label"),
+                label: t("transactions.show.time_label"),
                 value: @entry.time_of_day&.strftime("%H:%M"),
                 disabled: @entry.split_child? || @entry.split_parent? || !can_edit_entry?,
                 "data-auto-submit-form-target": "auto" %>
         <% end %>
         <% if asset_link_accounts.any? %>
-          <%= render layout: "transactions/detail_block", locals: { title: t(".asset_link") } do %>
+          <%= render layout: "transactions/detail_block", locals: { title: t("transactions.show.asset_link") } do %>
             <%= render "transactions/asset_link", entry: @entry, record: nil, accounts: asset_link_accounts %>
           <% end %>
         <% end %>
@@ -367,12 +374,12 @@
           <% end %>
         <% end %>
         <% unless @entry.transaction.attachments.attached? %>
-          <%= render layout: "transactions/detail_block", locals: { title: t(".attachments") } do %>
+          <%= render layout: "transactions/detail_block", locals: { title: t("transactions.show.attachments") } do %>
             <%= render "transactions/attachments", transaction: @entry.transaction, can_upload: can_annotate_entry?, can_delete: can_edit_entry? %>
           <% end %>
         <% end %>
         <% if (details = build_transaction_extra_details(@entry)) %>
-          <%= render layout: "transactions/detail_block", locals: { title: t(".additional_details") } do %>
+          <%= render layout: "transactions/detail_block", locals: { title: t("transactions.show.additional_details") } do %>
         <div class="px-3 py-2 space-y-3">
           <% if details[:kind] == :simplefin || details[:kind] == :plaid %>
             <%# build_transaction_extra_details already drops blank values, so every
@@ -383,13 +390,13 @@
             <% if named_details.present? %>
               <dl class="space-y-2">
                 <% named_details.each do |key, value| %>
-                  <%= render DS::DetailRow.new(label: t(".#{key}"), value: value) %>
+                  <%= render DS::DetailRow.new(label: t("transactions.show.#{key}"), value: value) %>
                 <% end %>
               </dl>
             <% end %>
             <% if details[:provider_extras].present? %>
               <div class="pt-2">
-                <h4 class="text-sm text-secondary mb-1"><%= t(".provider_extras") %></h4>
+                <h4 class="text-sm text-secondary mb-1"><%= t("transactions.show.provider_extras") %></h4>
                 <dl class="space-y-2">
                   <% details[:provider_extras].each do |ex| %>
                     <% if ex[:multiline] %>
@@ -423,8 +430,8 @@
               <%= hidden_field_tag :grouped, "true" if params[:grouped] == "true" %>
               <div class="flex cursor-pointer items-center gap-4 justify-between">
                 <div class="text-sm space-y-1">
-                  <h4 class="text-primary"><%= t(".exclude") %></h4>
-                  <p class="text-secondary"><%= t(".exclude_description") %></p>
+                  <h4 class="text-primary"><%= t("transactions.show.exclude") %></h4>
+                  <p class="text-secondary"><%= t("transactions.show.exclude_description") %></p>
                 </div>
                 <%= f.toggle :excluded, { data: { auto_submit_form_target: "auto" } } %>
               </div>
@@ -441,8 +448,8 @@
               <%= f.fields_for :entryable do |ef| %>
                 <div class="flex cursor-pointer items-center gap-4 justify-between">
                   <div class="text-sm space-y-1">
-                    <h4 class="text-primary"><%= t(".activity_type") %></h4>
-                    <p class="text-secondary"><%= t(".activity_type_description") %></p>
+                    <h4 class="text-primary"><%= t("transactions.show.activity_type") %></h4>
+                    <p class="text-secondary"><%= t("transactions.show.activity_type_description") %></p>
                   </div>
                   <%= ef.select :investment_activity_label,
                         options_for_select(
@@ -467,8 +474,8 @@
               <%= f.fields_for :entryable do |ef| %>
                 <div class="flex cursor-pointer items-center gap-4 justify-between">
                   <div class="text-sm space-y-1">
-                    <h4 class="text-primary"><%= t(".one_time_title", type: @entry.amount.negative? ? t("transactions.form.income") : t("transactions.form.expense")) %></h4>
-                    <p class="text-secondary"><%= t(".one_time_description") %></p>
+                    <h4 class="text-primary"><%= t("transactions.show.one_time_title", type: @entry.amount.negative? ? t("transactions.form.income") : t("transactions.form.expense")) %></h4>
+                    <p class="text-secondary"><%= t("transactions.show.one_time_description") %></p>
                   </div>
                   <%= ef.toggle :kind, {
                         checked: @entry.transaction.one_time?,
@@ -498,11 +505,11 @@
         <% unless @entry.split_child? %>
           <div class="flex items-center justify-between gap-4 p-3">
             <div class="text-sm space-y-1">
-              <h4 class="text-primary"><%= t(".transfer_or_debt_payment") %></h4>
-              <p class="text-secondary"><%= t(".transfer_matcher_description") %></p>
+              <h4 class="text-primary"><%= t("transactions.show.transfer_or_debt_payment") %></h4>
+              <p class="text-secondary"><%= t("transactions.show.transfer_matcher_description") %></p>
             </div>
             <%= render DS::Link.new(
-              text: t(".open_matcher"),
+              text: t("transactions.show.open_matcher"),
               icon: "arrow-left-right",
               variant: "outline",
               href: new_transaction_transfer_match_path(@entry),
@@ -532,11 +539,11 @@
           <% if @entry.account.investment? && @entry.entryable.is_a?(Transaction) && !@entry.excluded? %>
             <div class="flex items-center justify-between gap-2 p-3">
               <div class="text-sm space-y-1">
-                <h4 class="text-primary"><%= t(".convert_to_trade_title") %></h4>
-                <p class="text-secondary"><%= t(".convert_to_trade_description") %></p>
+                <h4 class="text-primary"><%= t("transactions.show.convert_to_trade_title") %></h4>
+                <p class="text-secondary"><%= t("transactions.show.convert_to_trade_description") %></p>
               </div>
               <%= render DS::Button.new(
-                text: t(".convert"),
+                text: t("transactions.show.convert"),
                 variant: "outline",
                 icon: "arrow-right-left",
                 href: convert_to_trade_transaction_path(@entry.transaction),
@@ -551,7 +558,7 @@
           <% applied_to = entry_bill_allocations(@entry) %>
           <% if applied_to.any? %>
             <div class="p-3 space-y-2">
-              <h4 class="text-sm text-primary"><%= t(".applied_to_title") %></h4>
+              <h4 class="text-sm text-primary"><%= t("transactions.show.applied_to_title") %></h4>
               <% applied_to.each do |allocation| %>
                 <% occurrence = allocation.recurring_occurrence %>
                 <div class="flex items-center justify-between gap-2 text-sm">
@@ -561,13 +568,13 @@
                                 class: "text-primary font-medium hover:underline",
                                 data: { turbo_frame: "_top" } %>
                     <p class="text-secondary text-xs privacy-sensitive">
-                      <%= t(".applied_to_detail",
+                      <%= t("transactions.show.applied_to_detail",
                             amount: format_money(allocation.allocated_amount_money),
                             date: l(occurrence.due_on, format: :long)) %>
                     </p>
                   </div>
                   <% if allocation.allocation_suggested? %>
-                    <span class="text-xs text-warning"><%= t(".applied_to_unreviewed") %></span>
+                    <span class="text-xs text-warning"><%= t("transactions.show.applied_to_unreviewed") %></span>
                   <% end %>
                 </div>
               <% end %>
@@ -581,11 +588,11 @@
         <% unless @entry.split_child? %>
           <div class="flex items-center justify-between gap-2 p-3">
             <div class="text-sm space-y-1">
-              <h4 class="text-primary"><%= t(".delete_title") %></h4>
-              <p class="text-secondary"><%= t(".delete_subtitle") %></p>
+              <h4 class="text-primary"><%= t("transactions.show.delete_title") %></h4>
+              <p class="text-secondary"><%= t("transactions.show.delete_subtitle") %></p>
             </div>
             <%= render DS::Button.new(
-              text: t(".delete"),
+              text: t("transactions.show.delete"),
               variant: "outline-destructive",
               href: entry_path(@entry),
               method: :delete,

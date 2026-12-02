@@ -4,11 +4,9 @@
   <% if transaction.transfer&.categorizable? || transaction.transfer.nil? %>
     <%= render "categories/menu", transaction: transaction, in_split_group: in_split_group %>
   <% else %>
-    <div class="hidden lg:flex">
-      <%= render "categories/badge", category: transaction.transfer&.payment? ? payment_category :  transfer_category %>
-    </div>
-    <div class="flex lg:hidden">
-      <%= render "categories/badge_mobile", category: transaction.transfer&.payment? ? payment_category :  transfer_category %>
-    </div>
+    <% badge_category = transaction.transfer&.payment? ? payment_category : transfer_category %>
+    <span class="flex min-w-0">
+      <%= render DS::Pill.new(label: badge_category.display_name, custom_color: badge_category.color, tone: :neutral, marker: false, truncate: true, label_testid: "category-name") %>
+    </span>
   <% end %>
 </div>

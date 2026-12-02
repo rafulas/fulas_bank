@@ -8,7 +8,7 @@
 <% kind_label = ->(kind) { t("recurring_transactions.suggested.confirm_as.#{kind}") } %>
 
 <div class="px-3 py-2 space-y-3" id="<%= dom_id(entry, :subscription) %>">
-  <p class="text-sm text-secondary">
+  <p class="text-sm text-primary">
     <%= current ? t(".linked", name: current.display_name, kind: kind_label.call(current.fulas_kind).downcase, amount: format_money(current.amount_money.abs)) : t(".not_linked") %>
   </p>
 
@@ -17,7 +17,7 @@
         under «Cambiar». %>
     <%= render DS::Disclosure.new(variant: :inline, body_class: "mt-2 space-y-3") do |disclosure| %>
       <% disclosure.with_summary_content do %>
-        <span class="text-sm font-medium text-primary underline"><%= t(".change_link") %></span>
+        <span class="text-sm font-semibold text-link"><%= t(".change_link") %></span>
       <% end %>
     <% if options.any? %>
       <% grouped = options.group_by(&:fulas_kind).map do |kind, list|

@@ -2,22 +2,18 @@
 <%# Fulas Bank: one movement in «Similares» (transactions/_similar). %>
 <% transaction = entry.transaction %>
 <% category = transaction.category %>
-<li>
+<li class="border-b border-divider last:border-b-0">
   <%= link_to entry_path(entry), data: { turbo_frame: "drawer", turbo_prefetch: false },
-        class: "flex items-center gap-3 px-3 py-2 hover:bg-container-hover rounded-lg" do %>
-    <%= render DS::FilledIcon.new(variant: :solid,
-                                  icon: category&.lucide_icon || "circle-dashed",
-                                  hex_color: category&.color || Category::UNCATEGORIZED_COLOR,
-                                  size: "sm", rounded: true) %>
+        class: "flex items-center gap-3 px-1 py-2.5 hover:bg-container-hover rounded-lg" do %>
     <div class="min-w-0 flex-1">
-      <p class="flex items-center gap-1.5 text-sm text-primary">
+      <p class="flex items-center gap-1.5 text-sm font-semibold text-primary">
         <span class="truncate"><%= entry.name %></span>
         <% if (recurring_title = entry_recurring_tooltip(entry)) %>
           <span class="text-secondary shrink-0" title="<%= recurring_title %>"><%= icon "repeat", size: "xs", color: "current" %></span>
         <% end %>
       </p>
       <p class="text-xs text-secondary truncate">
-        <%= [ l(entry.date, format: :long), category&.name ].compact.join(" · ") %>
+        <%= [ l(entry.date, format: "%-d %b %Y"), category&.name ].compact.join(" · ") %>
       </p>
       <% if transaction.tags.any? %>
         <div class="flex flex-wrap gap-x-3 gap-y-1 mt-1">
@@ -27,7 +23,7 @@
         </div>
       <% end %>
     </div>
-    <span class="text-sm privacy-sensitive shrink-0 <%= entry.amount.negative? ? "text-success" : "text-primary" %>">
+    <span class="font-figure tabular-nums text-sm font-semibold privacy-sensitive shrink-0 whitespace-nowrap <%= entry.amount.negative? ? "text-success" : "text-primary" %>">
       <%= format_money(-entry.amount_money) %>
     </span>
   <% end %>

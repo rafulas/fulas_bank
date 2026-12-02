@@ -1,36 +1,50 @@
 <%# locals: (panel:) %>
-<%# Fulas Bank: chosen accounts' balances and this week's spending day by
-    day; the two weeks before and the balance of those accounts over 90
-    days are folded under «Análisis». %>
-
-<section id="transactions-panel" class="space-y-3">
-  <div class="flex items-center justify-between gap-2">
-    <h2 class="text-sm font-medium text-secondary"><%= t(".accounts_title") %></h2>
-    <%= render DS::Link.new(text: t(".choose_accounts"), icon: "settings-2", variant: :ghost, size: :sm, href: edit_transactions_panel_accounts_path, frame: :modal) %>
-  </div>
-
-  <%= render "transactions/panel_balances_grid", panel: panel %>
-
-  <%# Fulas Bank: only this week stays in view, so the list starts higher;
-      the weeks before and the 90-day balance fold into «Análisis». %>
-  <% last_index = panel.weeks.size - 1 %>
-  <% if (this_week = panel.weeks.last) %>
-    <%= render "transactions/panel_week", panel: panel, week: this_week, index: last_index %>
-  <% end %>
-
-  <%= render DS::Disclosure.new(title: t(".analysis"), align: "left") do %>
-    <div class="space-y-2">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-        <% panel.weeks.first(last_index).each_with_index do |week, index| %>
-          <%= render "transactions/panel_week", panel: panel, week: week, index: index %>
-        <% end %>
+<%# Fulas Bank: one strip, as in the mockup: the chosen accounts' balance,
+    what went out this pay period and in the last 7 days. «Análisis» opens
+    the weeks before and the 90-day balance under it. %>
+<% days = panel.last_days %>
+<details id="transactions-panel" class="group/analysis rounded-xl bg-container shadow-border-xs">
+  <summary class="list-none cursor-pointer px-5 py-4 [&::-webkit-details-marker]:hidden">
+    <div class="flex items-center gap-4">
+      <div class="flex-1 min-w-0">
+        <p class="text-xs text-secondary"><%= t(".strip_balance") %></p>
+        <p class="font-figure tabular-nums text-lg font-semibold text-success privacy-sensitive whitespace-nowrap"><%= format_money(panel.accounts_total) %></p>
+        <p class="text-xs text-secondary"><%= t("pages.dashboard.home.accounts", count: panel.accounts.size) %></p>
       </div>
+      <span class="self-stretch w-px bg-divider" aria-hidden="true"></span>
+      <div class="flex-1 min-w-0">
+        <p class="text-xs text-secondary"><%= t(".strip_spent") %></p>
+        <p class="font-figure tabular-nums text-lg font-semibold text-destructive privacy-sensitive whitespace-nowrap"><%= format_money(@period_spent) if @period_spent %></p>
+        <p class="text-xs text-secondary privacy-sensitive truncate"><%= t(".strip_spent_detail", amount: format_money(@period_income)) if @period_income %></p>
+      </div>
+      <span class="self-stretch w-px bg-divider" aria-hidden="true"></span>
+      <div class="flex-1 min-w-0">
+        <p class="text-xs text-secondary"><%= t("pages.dashboard.home.last_days.title") %></p>
+        <p class="font-figure tabular-nums text-lg font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= format_money(Money.new(panel.last_days_total, panel.currency)) %></p>
+        <p class="text-xs text-secondary privacy-sensitive"><%= t(".per_day", amount: format_money(Money.new(panel.last_days_total / days.size, panel.currency))) %></p>
+      </div>
+      <span class="shrink-0 flex items-center gap-1 text-sm font-semibold text-link">
+        <%= t(".analysis_short") %>
+        <%= icon("chevron-right", size: "sm", color: "current", class: "transition-transform group-open/analysis:rotate-90") %>
+      </span>
+    </div>
+  </summary>
+
+  <div class="px-5 pb-4 space-y-3 border-t border-divider pt-4">
+    <div class="flex items-center justify-between gap-2">
+      <p class="text-sm text-secondary"><%= t(".analysis") %></p>
+      <%= render DS::Link.new(text: t(".choose_accounts"), icon: "settings-2", variant: :outline, size: :sm, href: edit_transactions_panel_accounts_path, frame: :modal) %>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+      <% panel.weeks.each_with_index do |week, index| %>
+        <%= render "transactions/panel_week", panel: panel, week: week, index: index %>
+      <% end %>
+    </div>
     <%# Loaded when «Análisis» is opened (Transactions::PanelBalancesController). %>
     <% if panel.accounts.any? %>
       <%= turbo_frame_tag "transactions_panel_balance", src: transactions_panel_balance_path, loading: :lazy do %>
         <p class="p-3 text-sm text-secondary animate-pulse"><%= t("transactions.searches.lazy_filter.loading") %></p>
       <% end %>
     <% end %>
-    </div>
-  <% end %>
-</section>
+  </div>
+</details>

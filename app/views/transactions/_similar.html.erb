@@ -4,14 +4,14 @@
 <%# Fulas Bank: the three newest in sight, the rest under «Ver los N». %>
 <% shown = similar.entries.first(3) %>
 <% more = similar.entries.drop(3) %>
-<ul class="divide-y divide-primary" id="transaction_similar">
+<ul class="border-t border-divider" id="transaction_similar">
   <% shown.each do |entry| %>
     <%= render "transactions/similar_item", entry: entry %>
   <% end %>
 </ul>
 <% if more.any? %>
   <%= render DS::Disclosure.new(title: t(".show_all", count: similar.entries.size)) do %>
-    <ul class="divide-y divide-primary">
+    <ul class="border-t border-divider">
       <% more.each do |entry| %>
         <%= render "transactions/similar_item", entry: entry %>
       <% end %>

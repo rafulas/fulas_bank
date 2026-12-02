@@ -15,6 +15,21 @@
 
   <%= render "imports/drag_drop_overlay", title: t(".drag_drop_title"), subtitle: t(".drag_drop_subtitle") %>
 
+  <%# Fulas Bank: titled as Inicio's cards, with how many movements match. %>
+  <div class="flex items-center gap-3 mb-3 px-1">
+    <% if @transactions.any? %>
+      <%= check_box_tag "selection_entry",
+          class: "checkbox checkbox--light hidden lg:block",
+          aria: { label: t(".select_all") },
+          data: {
+            action: "bulk-select#togglePageSelection",
+            checkbox_toggle_target: "selectionEntry"
+          } %>
+    <% end %>
+    <h2 class="text-base font-semibold text-primary"><%= t(".title") %></h2>
+    <span class="rounded-md bg-surface-inset px-2 py-0.5 text-xs font-semibold text-secondary tabular-nums"><%= number_with_delimiter(@pagy.count) %></span>
+  </div>
+
   <%= render "transactions/searches/search" %>
 
   <div id="entry-selection-bar" data-bulk-select-target="selectionBar" class="flex justify-center hidden">
@@ -23,23 +38,6 @@
 
   <% if @pagy.count > 0 || (@projected_recurring.any? && @q.blank?) %>
     <div class="grow">
-      <% if @transactions.any? %>
-        <div class="grid-cols-12 bg-container-inset rounded-xl px-5 py-2 text-xs uppercase font-medium text-secondary items-center mb-2 grid">
-          <div class="pl-0.5 col-span-5 flex items-center gap-4">
-            <%= check_box_tag "selection_entry",
-                class: "checkbox checkbox--light hidden lg:block",
-                data: {
-                  action: "bulk-select#togglePageSelection",
-                  checkbox_toggle_target: "selectionEntry"
-                } %>
-            <p><%= t(".transaction") %></p>
-          </div>
-
-          <p class="col-span-3 md:block hidden"><%= t("transactions.form.category_label") %></p>
-          <p class="col-span-2 md:block hidden"><%= t("transactions.form.tags_label") %></p>
-          <p class="col-span-2 col-start-11 md:col-start-auto justify-self-end md:block"><%= t("transactions.show.amount") %></p>
-        </div>
-      <% end %>
 
       <%# Fulas Bank: one block of movements, and the next block loads as the
           list is scrolled (see transactions/_list_page). %>

@@ -5,9 +5,15 @@ en:
       today: Today
       yesterday: Yesterday
       day_format: "%A, %B %-d"
+      short_day_format: "%a %b %-d"
       load_more: Show more transactions
       per_page: Transactions per block
     panel:
+      strip_balance: Your accounts' balance
+      strip_spent: Spent this period
+      strip_spent_detail: "of %{amount} received"
+      per_day: "%{amount}/day on average"
+      analysis_short: Analysis
       analysis: "Analysis: previous weeks and 90-day balance"
       accounts_title: Balances
       choose_accounts: Choose accounts

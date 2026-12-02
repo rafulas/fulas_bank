@@ -161,6 +161,14 @@ class TransactionsController < ApplicationController
     @uncategorized_count = performance_step("transacciones.sin_categoria") do
       cached_uncategorized_count
     end
+    # Fulas Bank: how many pairs may be there twice, for the list's pill;
+    # worked out again when a movement changes.
+    @duplicate_pairs_count = performance_step("transacciones.duplicados") do
+      Rails.cache.fetch([ "transacciones/duplicados", Current.family.id, Current.user.id, Current.user.updated_at.to_i,
+                          Current.family.entries.maximum(:updated_at).to_i ], expires_in: 1.hour) do
+        Transaction::DuplicateFinder.new(Current.family, account_ids: @accessible_account_ids, user: Current.user).pairs.size
+      end
+    end
 
     # Load projected recurring transactions for the upcoming window.
     # Fulas Bank: 45 days instead of 10, so the "Upcoming" tab shows this
@@ -182,6 +190,14 @@ class TransactionsController < ApplicationController
     @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.transactions"), nil ] ]
 
     @panel = Transaction::Panel.new(Current.family, user: Current.user) if @q.blank?
+    # Fulas Bank: the strip on top, as in the mockup: what went out and came
+    # in this pay period (payday to payday).
+    if @panel
+      @pay_period = Period.current_month_for(Current.family)
+      statement = Current.family.income_statement
+      @period_spent = Money.new(statement.expense_totals(period: @pay_period).total, Current.family.currency)
+      @period_income = Money.new(statement.income_totals(period: @pay_period).total, Current.family.currency)
+    end
   end
 
   # Fulas Bank: one filter panel of the list, loaded when it is opened. It
