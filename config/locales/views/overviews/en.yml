@@ -33,6 +33,26 @@ en:
       new_account: New account
   loans_overviews:
     show:
+      pending_count:
+        one: "Pending · 1 loan"
+        other: "Pending · %{count} loans"
+      of_borrowed: "of %{amount} borrowed"
+      paid_note: of the total
+      debt_free: Debt free
+      debt_free_note: by the plan
+      next_installment: Next instalment
+      loans: Loans
+      payroll_short: Payroll
+      instalment_short: "instalment %{amount}"
+      installments_past: Paid · the last of each loan
+      installments_upcoming: Coming up
+      principal_interest: "%{principal} principal · %{interest} int."
+      months_saved:
+        one: 1 month earlier than instalments only
+        other: "%{count} months earlier than instalments only"
+      saved_interest: Interest saved
+      saved_interest_note: against paying only the instalments
+      first_paid_off: First debt cleared
       title: Loans
       subtitle: What you owe, what you have repaid and when each loan ends.
       empty_title: No loans

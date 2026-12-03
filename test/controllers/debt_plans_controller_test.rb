@@ -11,9 +11,10 @@ class DebtPlansControllerTest < ActionDispatch::IntegrationTest
     get debt_plan_url
 
     assert_response :success
-    assert_select "#debt-plan-chart[data-controller='time-series-chart']"
+    assert_select "#debt-plan-chart svg polyline", count: 2
+    assert_select "[data-testid='debt-plan-hero']"
     assert_select "input[name='debt_plan[loans][#{@loan.id}][order]']"
-    assert_select "table", minimum: 3
+    assert_select "table", minimum: 1
 
     get debt_plan_url(view: "pending")
     assert_response :success

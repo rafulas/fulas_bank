@@ -24,9 +24,11 @@ class LoansOverviewsControllerTest < ActionDispatch::IntegrationTest
     get loans_overview_url
 
     assert_response :success
-    assert_select "h3", text: I18n.t("loans_overviews.show.installments")
-    assert_select "td", text: /Hipoteca de prueba/, minimum: 2
-    assert_select "p", text: I18n.t("debt_plans.strategies.avalanche.name")
+    assert_select "[data-testid='loans-installments'] h2", text: I18n.t("loans_overviews.show.installments")
+    assert_select "[data-testid='loans-installments'] p", text: /Hipoteca de prueba/, minimum: 2
+    assert_select "[data-testid='loans-plan'] strong", text: I18n.t("debt_plans.strategies.avalanche.name")
+    assert_select "[data-testid='loans-hero']"
+    assert_select "[data-testid='loans-list'] a[data-testid='loan-row']", minimum: 1
   end
 
   test "Fulas Bank: a loan taken out of the pay is marked as such" do
@@ -39,6 +41,6 @@ class LoansOverviewsControllerTest < ActionDispatch::IntegrationTest
     get loans_overview_url
 
     assert_response :success
-    assert_select "span", text: I18n.t("loans_overviews.show.payroll")
+    assert_select "span", text: I18n.t("loans_overviews.show.payroll_short")
   end
 end

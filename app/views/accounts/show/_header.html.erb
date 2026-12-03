@@ -49,6 +49,11 @@
       <% if account.accountable_type == "Vehicle" %>
         <%= render DS::Link.new(text: t("vehicles.tabs.refuels.add"), icon: "fuel", size: :sm, href: new_vehicle_log_path(account, kind: "fuel"), frame: :modal, class: "ml-1") %>
       <% end %>
+      <%# Fulas Bank: a loan's partial early repayment, at hand; it opens the
+          loan's form at its repayments. %>
+      <% if account.accountable_type == "Loan" && account.permission_for(Current.user).in?([ :owner, :full_control ]) %>
+        <%= render DS::Link.new(text: t(".prepay"), icon: "plus", size: :sm, href: edit_loan_path(account, section: "prepayments"), frame: :modal, class: "ml-1") %>
+      <% end %>
     </div>
   </div>
 </header>

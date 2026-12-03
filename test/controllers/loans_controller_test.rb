@@ -19,7 +19,7 @@ class LoansControllerTest < ActionDispatch::IntegrationTest
     # The summary card's own title, not the word: the repayment breakdown below
     # the cards has an "Insurance" row of its own, which would satisfy a match
     # on the page body with the card deleted.
-    assert_select "h4", text: "Insurance", count: 0, message: "and no premium recorded"
+    assert_select "[data-testid='loan-details'] dt", text: "Insurance", count: 0, message: "and no premium recorded"
 
     @account.loan.update!(
       down_payment: 100_000, interest_rate: 5, term_months: 120, rate_type: "fixed",
@@ -32,12 +32,12 @@ class LoansControllerTest < ActionDispatch::IntegrationTest
     assert_match(/Leverage/, response.body)
     assert_match(/5\.0x/, response.body, "500,000 borrowed against 100,000 put in")
     assert_match(/Moderate/, response.body, "and the band that ratio sits in")
-    assert_select "h4", text: "Insurance", count: 1, message: "the insurance summary card"
+    assert_select "[data-testid='loan-details'] dt", text: "Insurance", count: 1, message: "the insurance line"
     assert_match(/Total Cost/, response.body)
-    assert_select "[data-controller='donut-chart']", count: 1, message: "the repayment ring"
-    # The amount borrowed is money like the ratio beside it, so Privacy Mode
-    # must blur it too.
-    assert_select "[data-controller='donut-chart'] p.privacy-sensitive", text: /of \$500,000/, count: 1
+    # Fulas Bank: the ring gave way to the card above the chart. The amount
+    # borrowed is money like what is owed beside it, so Privacy Mode must blur
+    # it too.
+    assert_select "[data-testid='loan-hero'] p.privacy-sensitive", text: /of \$500,000/, count: 1
   end
 
   # The Schedule tab's "Total Cost" is what the borrower repays: principal plus
@@ -714,9 +714,9 @@ class LoansControllerTest < ActionDispatch::IntegrationTest
     get account_path(@account, tab: "overview")
 
     assert_response :success
-    assert_select "h4", text: I18n.t("loans.tabs.overview.interest_rate")
-    assert_match "7.250%", response.body, "the recorded change is the rate in force"
-    assert_no_match "6.000%", response.body, "the origination rate is not what the loan is charging"
+    assert_select "[data-testid='loan-details'] dt", text: I18n.t("loans.tabs.overview.interest_rate")
+    assert_match "7.25%", response.body, "the recorded change is the rate in force"
+    assert_no_match "6.00%", response.body, "the origination rate is not what the loan is charging"
 
     # Owner review of #3474: the repayment card quotes the scheduled repayment
     # in force today -- the next payment on or after it, sized at the rates
@@ -727,9 +727,9 @@ class LoansControllerTest < ActionDispatch::IntegrationTest
       "the fixture must re-amortise before today, or this cannot tell today's repayment from the opening one"
     # Scoped to the card: the Schedule tab's table on the same page lists every
     # payment, so the figure turns up in the body whether or not the card has it.
-    card = css_select("h4").find { |title| title.text.strip == I18n.t("loans.tabs.overview.monthly_payment") }&.parent
-    assert card, "the overview has a monthly payment card"
-    assert_includes card.at_css("p").text,
+    card = css_select("[data-testid='loan-details'] dt").find { |title| title.text.strip == I18n.t("loans.tabs.overview.monthly_payment") }&.parent
+    assert card, "the overview has a monthly payment line"
+    assert_includes card.at_css("dd").text,
       ActiveSupport::NumberHelper.number_to_rounded(in_force.amount, precision: 2, delimiter: ","),
       "the card quotes the repayment in force today"
     assert_no_match I18n.t("loans.tabs.overview.not_applicable"), card.text
@@ -741,7 +741,7 @@ class LoansControllerTest < ActionDispatch::IntegrationTest
     get account_path(@account, tab: "overview")
 
     assert_response :success
-    assert_match "6.000%", response.body
+    assert_match "6.00%", response.body
     # 500,000 at 6% over 360 months, the fixture loan's contracted repayment.
     assert_match "2,997.75", response.body
   end
@@ -755,8 +755,9 @@ class LoansControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "turbo-frame##{frame_id} [data-controller='loan-payoff-chart']", count: 1
-    assert_select "turbo-frame##{frame_id} h4", text: I18n.t("UI.account.chart.loan.projected_payoff"), count: 1
-    assert_select "turbo-frame##{frame_id} h4", text: I18n.t("UI.account.chart.loan.interest_saved"), count: 1
+    # Fulas Bank: the projected end and the interest it saves moved to the
+    # loan's card above the chart, outside this frame.
+    assert_select "turbo-frame##{frame_id} p", text: /projection|Compares/i
   end
 
   # The activity feed paginates through its own `entries` frame. That request
@@ -783,9 +784,10 @@ class LoansControllerTest < ActionDispatch::IntegrationTest
     get account_path(@account, tab: "overview")
 
     assert_response :success
-    assert_select "h4", text: "Original Loan Amount", count: 1
-    assert_select "h4", text: "Remaining Loan Amount", count: 1
-    assert_select "h4", text: /Principal/, count: 0
+    # Fulas Bank: what remains is the card above the chart.
+    assert_select "[data-testid='loan-details'] dt", text: "Original Loan Amount", count: 1
+    assert_select "[data-testid='loan-hero'] h2", text: I18n.t("loans.hero.pending"), count: 1
+    assert_select "dt", text: /Principal/, count: 0
   end
 
   # Owner review of #3474: the contract's payoff date is one of the loan's
@@ -799,11 +801,11 @@ class LoansControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     # Both tabs render into the page, so the card is found by its title and
     # placed by the cards beside it.
-    card = css_select("h4").find { |title| title.text.strip == "Original Payoff Date" }&.parent
-    assert card, "the overview has an original payoff date card"
-    assert_equal I18n.l(payoff_date, format: :long), card.at_css("p").text.strip
-    assert card.parent.css("h4").any? { |title| title.text.strip == "Original Loan Amount" },
-      "the card sits among the Overview cards"
+    card = css_select("[data-testid='loan-details'] dt").find { |title| title.text.strip == "Original Payoff Date" }&.parent
+    assert card, "the overview has an original payoff date line"
+    assert_equal I18n.l(payoff_date, format: :long), card.at_css("dd").text.strip
+    assert card.parent.css("dt").any? { |title| title.text.strip == "Original Loan Amount" },
+      "the line sits among the loan's details"
     assert_select "h4", text: "Payoff Date", count: 0
   end
 
@@ -1020,7 +1022,9 @@ class LoansControllerTest < ActionDispatch::IntegrationTest
 
     # The figure under every summary card titled exactly `title`, in page order.
     def card_values(title)
-      css_select("h4").select { |h4| h4.text.strip == title }.map { |h4| h4.next_element.text.strip }
+      # Fulas Bank: the Overview's details are a list (dt/dd); the Schedule
+      # tab's are still cards (h4/p).
+      css_select("h4, [data-testid='loan-details'] dt").select { |label| label.text.strip == title }.map { |label| label.next_element.text.strip }
     end
 
     def format_money(money)

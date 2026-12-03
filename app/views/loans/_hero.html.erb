@@ -1,0 +1,53 @@
+<%# locals: (account:, as_of:, projection:) %>
+<%# Fulas Bank: the top of a loan, as its mockup: what is still owed, of
+    what was borrowed and how much is paid off; beside it when it ends (and
+    how much earlier than the contract, with the interest that saves), the
+    next instalment with its principal and interest, and the interest
+    still to pay. %>
+<% loan = account.loan %>
+<% schedule = loan.amortization_schedule %>
+<% ratio = loan.balance_paid_ratio %>
+<% breakdown = loan.payment_breakdown(as_of: as_of) %>
+<% projected = projection&.applicable? && projection.converged? %>
+<% payoff = projected ? projection.payoff_date : schedule&.payoff_date %>
+<% months_saved = projected ? projection.months_saved : 0 %>
+<% figure_title = "text-xs font-bold uppercase tracking-wider text-secondary" %>
+<section class="rounded-xl bg-container shadow-border-xs border-t-4 border-t-brand px-5 pt-5 pb-3" aria-labelledby="<%= dom_id(account, :pending_title) %>" data-testid="loan-hero">
+  <div class="flex flex-wrap items-center justify-between gap-6">
+    <div class="space-y-1.5 min-w-0 flex-1 min-w-56 max-w-md">
+      <h2 id="<%= dom_id(account, :pending_title) %>" class="<%= figure_title %>"><%= t(".pending") %></h2>
+      <p class="font-figure tabular-nums text-4xl lg:text-5xl font-semibold leading-tight text-destructive whitespace-nowrap privacy-sensitive"><%= format_money(account.balance_money.abs) %></p>
+      <p class="text-sm text-secondary privacy-sensitive">
+        <%= t(".of_borrowed", amount: format_money(loan.original_balance)) %>
+        <% if ratio %>
+          · <span class="text-success"><%= t(".paid_off", percent: number_to_percentage(ratio * 100, precision: 0)) %></span>
+        <% end %>
+      </p>
+      <% if ratio %>
+        <div class="h-2 rounded-full bg-surface-inset overflow-hidden" role="presentation">
+          <div class="h-full rounded-full bg-success" style="width: <%= (ratio.clamp(0, 1) * 100).round(1) %>%"></div>
+        </div>
+      <% end %>
+    </div>
+    <div class="flex-1 min-w-64 max-w-md">
+      <% ends_note = if months_saved.positive?
+                       t(".ends_early", count: months_saved, amount: format_money(projection.interest_saved, precision: 0))
+                     else
+                       t(".ends_on_schedule")
+                     end %>
+      <%= render "pages/dashboard/line", title: t(".ends"), subtitle: (payoff ? ends_note : nil),
+            amount: (payoff ? l(payoff, format: "%b %Y") : "—") %>
+      <% if breakdown %>
+        <%= render "pages/dashboard/line", title: t(".next_installment"),
+              subtitle: t(".next_installment_note", date: l(breakdown[:date], format: "%-d %b"), principal: format_money(breakdown[:principal], precision: 0), interest: format_money(breakdown[:interest], precision: 0)),
+              amount: format_money(breakdown[:total]) %>
+      <% end %>
+      <% if schedule %>
+        <% remaining = projection&.applicable? ? projection.total_interest : nil %>
+        <%= render "pages/dashboard/line", title: t(".interest_left"),
+              subtitle: t(".interest_total", amount: format_money(schedule.total_interest, precision: 0)),
+              amount: (remaining ? format_money(remaining, precision: 0) : "—") %>
+      <% end %>
+    </div>
+  </div>
+</section>

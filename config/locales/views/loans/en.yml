@@ -1,6 +1,29 @@
 ---
 en:
   loans:
+    payment_line:
+      split: "%{principal} princ. · %{interest} int."
+      expected: expected
+      unlink: Unlink
+    hero:
+      pending: Outstanding
+      of_borrowed: "of %{amount}"
+      paid_off: "%{percent} paid off"
+      ends: Ends
+      ends_on_schedule: As scheduled
+      ends_early:
+        one: "1 month early · %{amount} less interest"
+        other: "%{count} months early · %{amount} less interest"
+      next_installment: Next instalment
+      next_installment_note: "%{date} · %{principal} principal · %{interest} int."
+      interest_left: Interest left
+      interest_total: "of %{amount} in total"
+    subtitle:
+      payment_day: day %{day}
+      rate_types:
+        fixed: fixed
+        variable: variable
+        adjustable: adjustable
     payroll_deduction:
       income_name: "Pay deducted · %{loan}"
     edit:
@@ -137,6 +160,17 @@ en:
         total_cost: Total Cost
         total_interest: Total Interest
       overview:
+        details: Details
+        edit: Edit
+        term_years:
+          one: 1 year
+          other: "%{count} years"
+        term_months:
+          one: 1 month
+          other: "%{count} months"
+        payments: Payments
+        all_payments: See all
+        no_payments: No linked payments yet. Link them in the Payments tab.
         insurance_rate_only: "%{rate} a year"
         interest_rate: Interest Rate
         leverage: Leverage

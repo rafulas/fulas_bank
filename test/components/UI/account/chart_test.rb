@@ -72,7 +72,7 @@ class UI::Account::ChartTest < ViewComponent::TestCase
     assert_not_nil payload, "the loan fixture must have a schedule, or this test asserts nothing"
 
     render_inline(UI::Account::Chart.new(account: loan_account, loan_chart: payload))
-    assert_selector "p", exact_text: "Remaining balance"
+    assert_selector "h2", exact_text: "Remaining balance"
 
     render_inline(UI::Account::Chart.new(account: loan_account, loan_chart: nil))
     assert_selector "p", exact_text: "Remaining principal balance"
@@ -174,14 +174,16 @@ class UI::Account::ChartTest < ViewComponent::TestCase
     assert_selector "button", text: "All"
   end
 
-  test "a loan's change line compares with the original loan amount" do
+  # Fulas Bank: what is paid off of what was borrowed is in the loan's card
+  # above the chart, so the chart has no change line of its own.
+  test "a loan's chart has no change line" do
     loan_account = accounts(:loan)
     payload = Loan::PayoffChart.new(loan_account.loan, as_of: Date.current).payload
     assert_not_nil payload, "the loan fixture must have a schedule, or this test asserts nothing"
 
     render_inline(UI::Account::Chart.new(account: loan_account, loan_chart: payload, period: Period.from_key("last_5_years")))
 
-    assert_text I18n.t("UI.account.chart.loan.since_start")
+    assert_no_text I18n.t("UI.account.chart.loan.since_start")
     assert_no_text Period.from_key("last_5_years").comparison_label
   end
 

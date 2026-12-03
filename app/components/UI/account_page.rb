@@ -44,6 +44,8 @@ class UI::AccountPage < ApplicationComponent
   def subtitle
     # Fulas Bank: a vehicle's type, year, plate and fuel under its name.
     return helpers.vehicle_subtitle(account, with_fuel: true).presence if vehicle?
+    # Fulas Bank: a loan's kind, rate, payment day and linked asset.
+    return helpers.loan_subtitle(account, as_of: as_of) if loan?
     return nil unless account.property?
 
     account.property.address
@@ -75,8 +77,9 @@ class UI::AccountPage < ApplicationComponent
     # Fulas Bank: an investment account's statements tab only ever said
     # «Faltante»; its money is in its movements and positions. Neither has
     # a vehicle's: its money is in its logbook. Both reach «Extractos» from
-    # the account menu, which opens it as a tab of its own.
-    return base_tabs if (investment? || vehicle?) && @active_tab.to_s != "statements"
+    # the account menu, which opens it as a tab of its own. A loan's neither:
+    # its money is in its schedule and its payments.
+    return base_tabs if (investment? || vehicle? || loan?) && @active_tab.to_s != "statements"
 
     base_tabs + [ :statements ]
   end
@@ -92,6 +95,12 @@ class UI::AccountPage < ApplicationComponent
   # of the account chart, which only drew its estimated value.
   def vehicle?
     account.accountable_type == "Vehicle"
+  end
+
+  # Fulas Bank: a loan opens with what is owed, when it ends and its next
+  # instalment above the balance chart.
+  def loan?
+    account.accountable_type == "Loan"
   end
 
   def fx_coverage_start_date

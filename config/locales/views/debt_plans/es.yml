@@ -26,6 +26,17 @@ es:
     extra_payment:
       default_name: Aportación extra
     show:
+      months_saved_long:
+        one: 1 mes antes que solo con las cuotas
+        other: "%{count} meses antes que solo con las cuotas"
+      interest_note: en total, con el plan
+      savings_note: frente a solo las cuotas
+      legend_plan: con el plan
+      legend_baseline: solo con las cuotas
+      strategy_title: Estrategia
+      ends_interest: termina · intereses
+      excluded_short: fuera del plan
+      interest_short: "%{amount} de intereses"
       title: Plan de deuda
       subtitle: "Cómo y cuándo terminas de pagar tus préstamos según la estrategia que elijas, con aportaciones extra como el bonus."
       empty_title: No hay préstamos
@@ -35,7 +46,7 @@ es:
       growing: "%{name}: los intereses de cada mes son iguales o mayores que su cuota, así que con la cuota sola la deuda no baja. Sube la cuota o ponlo primero en el plan."
       debt_free: Sin deudas en
       interest: Intereses
-      savings: Ahorro frente a solo cuotas
+      savings: Ahorro
       months_saved:
         one: "%{count} mes antes"
         other: "%{count} meses antes"

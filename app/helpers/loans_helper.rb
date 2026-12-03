@@ -42,4 +42,24 @@ module LoansHelper
 
     options << [ loan.rate_type.titleize, loan.rate_type ]
   end
+
+  # Fulas Bank: under a loan's name, as its mockup: the kind, the rate in
+  # force today with fixed or variable, the payment day and the asset it
+  # paid for, linked.
+  def loan_subtitle(account, as_of: Date.current)
+    loan = account.loan
+    rate = loan.current_variable_rate(as_of)
+    parts = [ account.short_subtype_label ]
+    if rate.present?
+      kind = loan.rate_type.present? ? t("loans.subtitle.rate_types.#{loan.rate_type}", default: loan.rate_type) : nil
+      parts << [ number_to_percentage(rate, precision: 2), kind ].compact.join(" ")
+    end
+    parts << t("loans.subtitle.payment_day", day: loan.payment_day) if loan.payment_day.present?
+    text = parts.compact.join(" · ")
+    return text if loan.asset_account.nil?
+
+    safe_join([ text, " · ", link_to(account_path(loan.asset_account), class: "inline-flex items-center gap-1 text-link hover:underline", data: { turbo_frame: :_top }) {
+      safe_join([ icon("link", size: "xs", color: "current"), loan.asset_account.name ])
+    } ])
+  end
 end

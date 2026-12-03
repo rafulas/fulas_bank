@@ -33,6 +33,26 @@ es:
       new_account: Nueva cuenta
   loans_overviews:
     show:
+      pending_count:
+        one: "Pendiente · 1 préstamo"
+        other: "Pendiente · %{count} préstamos"
+      of_borrowed: "de %{amount} prestados"
+      paid_note: del total
+      debt_free: Sin deudas
+      debt_free_note: según el plan
+      next_installment: Próxima cuota
+      loans: Préstamos
+      payroll_short: Nómina
+      instalment_short: "cuota %{amount}"
+      installments_past: Pagadas · la última de cada préstamo
+      installments_upcoming: Próximas
+      principal_interest: "%{principal} capital · %{interest} int."
+      months_saved:
+        one: 1 mes antes que solo con cuotas
+        other: "%{count} meses antes que solo con cuotas"
+      saved_interest: Ahorro en intereses
+      saved_interest_note: frente a pagar solo las cuotas
+      first_paid_off: Primera deuda saldada
       title: Préstamos
       subtitle: Lo que debes, lo que has devuelto y cuándo acaba cada préstamo.
       empty_title: Sin préstamos
@@ -65,7 +85,7 @@ es:
         payroll: Nómina
         unlinked: Sin vincular
         expected: Prevista
-      add: Añadir préstamo
+      add: Nuevo préstamo
       debt_plan: Plan de deuda
       paid_off:
         one: Pagado (1)

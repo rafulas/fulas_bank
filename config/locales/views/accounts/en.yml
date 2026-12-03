@@ -133,8 +133,11 @@ en:
         balance: Balance
         owed: Amount owed
       header:
+        prepay: Prepay
         complete_setup: Complete setup
       menu:
+        edit_loan: Edit loan
+        update_balance: Update balance
         update_value: Update value
         import_roadtrip: Import from RoadTrip
         confirm_accept: Delete "%{name}"

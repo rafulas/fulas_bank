@@ -9,6 +9,9 @@
     <% elsif vehicle? %>
       <%= render "vehicles/hero", account: account, logbook: vehicle_logbook %>
     <% else %>
+      <% if loan? %>
+        <%= render "loans/hero", account: account, as_of: as_of, projection: loan_projection %>
+      <% end %>
       <%= render UI::Account::Chart.new(account: account, period: chart_period, view: chart_view, loan_chart: loan_chart) %>
     <% end %>
 

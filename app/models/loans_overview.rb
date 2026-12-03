@@ -81,6 +81,30 @@ class LoansOverview
     end.sort_by { |installment| installment.payment.date }
   end
 
+  # Fulas Bank: what the family's debt plan says (as on its page), for the
+  # Préstamos card: when there are no debts left, the interest it saves
+  # against paying only the instalments, and the first loan it clears.
+  PlanSummary = Data.define(:payoff_date, :saved_interest, :months_saved, :first_paid_off)
+
+  def debt_plan_summary
+    return @debt_plan_summary if defined?(@debt_plan_summary)
+
+    plan = family.debt_plan || family.build_debt_plan
+    schedule = plan.schedule(user, today: today)
+    @debt_plan_summary = if schedule.loans.any?
+      baseline = plan.schedule(user, today: today, strategy: "no_snowball", with_extras: false)
+      PlanSummary.new(payoff_date: schedule.payoff_date,
+                      saved_interest: [ baseline.total_interest - schedule.total_interest, 0 ].max,
+                      months_saved: [ baseline.months.size - schedule.months.size, 0 ].max,
+                      first_paid_off: schedule.first_paid_off)
+    end
+  end
+
+  # The next instalment of any loan.
+  def next_installment
+    installments.find { |installment| installment.payment.date > today }
+  end
+
   # The strategy of the family's debt plan, the first one when there is none.
   def debt_plan_strategy
     family.debt_plan&.strategy || DebtPlan::Schedule::STRATEGIES.first
