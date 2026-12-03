@@ -1,69 +1,148 @@
+<%# Fulas Bank: as the Patrimonio mockup: one card with the net worth, its
+    change and chart in the chosen period, and under it what the family has,
+    owes, how much is its own and how much is in its accounts ready to use;
+    then what it has and what it owes side by side, each kind of account a
+    group with its share and its page, its accounts with their balance and
+    those at zero folded. %>
 <% content_for :page_header do %>
-  <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
-    <div class="space-y-1">
-      <h1 class="text-xl lg:text-3xl font-medium text-primary"><%= t(".title") %></h1>
-      <p class="text-sm lg:text-base text-secondary"><%= t(".subtitle") %></p>
+  <div class="mb-4 space-y-1">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-2xl lg:text-3xl font-semibold text-primary"><%= t(".title") %></h1>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= render DS::Link.new(text: t(".edit_balances"), icon: "pencil", variant: :outline, href: account_balances_path) %>
+        <%= render DS::Link.new(text: t(".new_account"), icon: "plus", href: new_account_path, frame: :modal) %>
+      </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <%= render DS::Link.new(text: t(".edit_balances"), icon: "pencil", variant: :outline, size: :sm, href: account_balances_path) %>
-      <%= render DS::Link.new(text: t(".new_account"), icon: "plus", size: :sm, href: new_account_path, frame: :modal) %>
-    </div>
+    <p class="text-sm text-secondary"><%= t(".subtitle") %></p>
   </div>
 <% end %>
 
 <% sheet = @balance_sheet %>
 <% assets = sheet.assets.total_money %>
 <% debts = sheet.liabilities.total_money %>
+<% series = sheet.net_worth_series(period: @period) %>
+<% cash = sheet.assets.account_groups.select { |group| group.accountable_type.to_s == "Depository" }.sum(Money.new(0, sheet.currency)) { |group| group.total_money } %>
+<% own = assets.amount.positive? ? ((assets.amount - debts.amount).clamp(0, assets.amount) / assets.amount * 100) : nil %>
+<% figure = "font-figure tabular-nums text-lg font-semibold leading-tight whitespace-nowrap privacy-sensitive" %>
+<% figure_title = "text-xs font-bold uppercase tracking-wider text-secondary" %>
 
-<div class="max-w-4xl space-y-4 pb-6">
-  <div class="flex items-center justify-end gap-2">
-    <%= render UI::PeriodPicker.new(selected: @period, url: net_worth_path, picker: true) %>
-  </div>
-
-  <%# The net worth and how it moved in the period (Inicio's chart). %>
-  <%= render DS::Card.new(class: "gap-3 px-0 border-t-4 border-t-brand") do %>
-    <h2 class="px-4 font-sans text-xs font-semibold uppercase tracking-wider text-secondary"><%= t(".net_worth") %></h2>
-    <%= render "pages/dashboard/net_worth_chart", balance_sheet: sheet, period: @period %>
-  <% end %>
-
-  <div class="@container">
-    <div class="grid grid-cols-2 gap-2">
-      <%= summary_card title: t(".assets"), tone: :positive do %>
-        <span class="whitespace-nowrap"><%= format_money(assets, precision: 0) %></span>
-      <% end %>
-      <%= summary_card title: t(".debts"), tone: :negative do %>
-        <span class="whitespace-nowrap"><%= format_money(debts, precision: 0) %></span>
+<div class="max-w-5xl space-y-4 pb-6">
+  <section class="rounded-xl bg-container shadow-border-xs border-t-4 border-t-brand px-5 pt-5 pb-2" aria-labelledby="net-worth-title" data-testid="net-worth-hero">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <h2 id="net-worth-title" class="<%= figure_title %>"><%= t(".net_worth") %></h2>
+      <%= render DS::SegmentedControl.new(aria_label: t(".period_aria")) do |control| %>
+        <% NetWorthsController::PERIODS.each do |range| %>
+          <% control.with_segment(t(".periods.#{range}"), href: net_worth_path(periodo: range), active: @range == range) %>
+        <% end %>
       <% end %>
     </div>
-  </div>
+    <p class="font-figure tabular-nums text-4xl lg:text-5xl font-semibold leading-tight text-primary whitespace-nowrap privacy-sensitive <%= "animate-pulse" if sheet.syncing? %>"><%= format_money(sheet.net_worth_money) %></p>
+    <% if series.trend.present? %>
+      <%= render partial: "shared/trend_change", locals: { trend: series.trend, comparison_label: @period.comparison_label } %>
+    <% end %>
 
-  <%# Fulas Bank: of everything the family has, how much is its own and how
-      much is still owed. %>
-  <% if assets.amount.positive? %>
-    <% own = ((assets.amount - debts.amount).clamp(0, assets.amount) / assets.amount * 100).round(1) %>
-    <%= render DS::Card.new(class: "gap-2") do %>
-      <div class="flex justify-between gap-3 text-sm font-medium">
-        <span class="text-success"><%= t(".own", percent: number_to_percentage(own, precision: 1)) %></span>
-        <span class="text-destructive"><%= t(".owed", percent: number_to_percentage(100 - own, precision: 1)) %></span>
+    <% if series.any? %>
+      <div id="netWorthChart" class="w-full h-52 mt-2 privacy-sensitive"
+           data-controller="time-series-chart"
+           data-time-series-chart-data-value="<%= series.to_json %>"
+           data-time-series-chart-selectable-value="true"
+           draggable="false"></div>
+    <% end %>
+
+    <dl class="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-x-5">
+      <div class="py-3 border-t border-divider">
+        <dt class="<%= figure_title %>"><%= t(".assets") %></dt>
+        <dd class="<%= figure %> text-success mt-1"><%= format_money(assets, precision: 0) %></dd>
       </div>
-      <div class="flex h-3 gap-0.5 rounded-full overflow-hidden" role="img" aria-label="<%= t(".own", percent: number_to_percentage(own, precision: 1)) %>">
-        <div class="h-full bg-success" style="width: <%= own %>%"></div>
+      <div class="py-3 border-t border-divider">
+        <dt class="<%= figure_title %>"><%= t(".debts") %></dt>
+        <dd class="<%= figure %> text-destructive mt-1"><%= format_money(debts, precision: 0) %></dd>
+      </div>
+      <div class="py-3 border-t border-divider">
+        <dt class="<%= figure_title %>"><%= t(".own_title") %></dt>
+        <dd class="font-figure tabular-nums text-lg font-semibold leading-tight text-primary mt-1"><%= own ? number_to_percentage(own, precision: 0) : "—" %></dd>
+        <dd class="text-xs text-secondary"><%= t(".own_note") %></dd>
+      </div>
+      <div class="py-3 border-t border-divider">
+        <dt class="<%= figure_title %>"><%= t(".cash") %></dt>
+        <dd class="<%= figure %> text-primary mt-1"><%= format_money(cash, precision: 0) %></dd>
+        <dd class="text-xs text-secondary"><%= t(".cash_note") %></dd>
+      </div>
+    </dl>
+    <%# Of everything the family has, how much is its own and how much is
+        still owed. %>
+    <% if own %>
+      <div class="mb-3 flex h-2 gap-0.5 rounded-full overflow-hidden" role="img" aria-label="<%= t(".own", percent: number_to_percentage(own, precision: 1)) %>">
+        <div class="h-full bg-success" style="width: <%= own.round(1) %>%"></div>
         <div class="h-full bg-destructive flex-1"></div>
       </div>
     <% end %>
-  <% end %>
+  </section>
 
-  <%# By kind of account, with each group's share; the screens that go into
-      each kind are a tap away. %>
-  <%= render DS::Card.new(class: "gap-4 px-0") do %>
-    <div class="flex flex-wrap items-center justify-between gap-2 px-4">
-      <h2 class="font-sans text-xs font-semibold uppercase tracking-wider text-secondary"><%= t(".by_kind") %></h2>
-      <div class="flex flex-wrap gap-2">
-        <%= render DS::Link.new(text: t(".loans"), icon: "landmark", variant: :ghost, size: :sm, href: loans_overview_path) %>
-        <%= render DS::Link.new(text: t(".investments"), icon: "line-chart", variant: :ghost, size: :sm, href: investments_overview_path) %>
-        <%= render DS::Link.new(text: t(".vehicles"), icon: "car", variant: :ghost, size: :sm, href: roadtrip_path) %>
-      </div>
+  <div class="@container">
+    <div class="grid grid-cols-1 @2xl:grid-cols-2 gap-4 items-start">
+      <% [ [ sheet.assets, "assets", "text-success" ], [ sheet.liabilities, "debts", "text-destructive" ] ].each do |classification, key, tone| %>
+        <section class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="net-worth-<%= key %>-title" data-testid="net-worth-<%= key %>">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <h2 id="net-worth-<%= key %>-title" class="text-base font-semibold text-primary"><%= t(".#{key}") %></h2>
+            <span class="font-figure tabular-nums text-sm font-semibold <%= tone %> privacy-sensitive"><%= format_money(classification.total_money, precision: 0) %></span>
+          </div>
+          <% groups = classification.account_groups.sort_by { |group| -group.total.to_d.abs } %>
+          <% if groups.empty? %>
+            <p class="py-2.5 border-t border-divider text-sm text-secondary"><%= t(".none") %></p>
+          <% end %>
+          <% groups.each do |group| %>
+            <% live, zero = group.accounts.partition { |account| account.converted_balance.to_d.nonzero? } %>
+            <% page = case group.accountable_type.to_s
+                      when "Loan" then loans_overview_path
+                      when "Investment", "Crypto" then investments_overview_path
+                      when "Vehicle" then roadtrip_path
+                      when "Property" then (account_path(group.accounts.first) if group.accounts.one?)
+                      end %>
+            <details class="group border-t border-divider" open data-testid="net-worth-group">
+              <summary class="flex cursor-pointer list-none flex-col gap-1.5 pt-2.5 pb-2">
+                <span class="flex items-center justify-between gap-2">
+                  <span class="flex items-center gap-1 text-sm font-semibold text-primary">
+                    <%= icon "chevron-right", size: "sm", class: "transition-transform group-open:rotate-90" %>
+                    <%= group.name %>
+                  </span>
+                  <span class="flex items-center gap-3">
+                    <% if page %>
+                      <%= link_to t(".see_page"), page, aria: { label: t(".see_page_label", name: group.name) }, class: "whitespace-nowrap text-xs text-secondary hover:text-primary hover:underline", data: { turbo_frame: :_top } %>
+                    <% end %>
+                    <span class="font-figure tabular-nums text-xs text-secondary whitespace-nowrap"><%= number_to_percentage(group.weight, precision: 0) %></span>
+                    <span class="font-figure tabular-nums text-sm font-semibold text-primary whitespace-nowrap privacy-sensitive"><%= format_money(group.total_money, precision: 0) %></span>
+                  </span>
+                </span>
+                <span class="block h-1 rounded-full bg-surface-inset overflow-hidden" aria-hidden="true">
+                  <span class="block h-full rounded-full" style="width: <%= group.weight.to_d.clamp(0, 100).round(1) %>%; background-color: <%= group.color %>"></span>
+                </span>
+              </summary>
+              <ul class="pb-1">
+                <% live.each do |account| %>
+                  <li class="flex items-center justify-between gap-3 py-2 pl-5 text-sm">
+                    <%= link_to account.name, account_path(account), class: "min-w-0 truncate text-primary hover:underline", data: { turbo_frame: :_top } %>
+                    <span class="font-figure tabular-nums text-primary whitespace-nowrap privacy-sensitive"><%= format_money(account.balance_money, precision: 0) %></span>
+                  </li>
+                <% end %>
+              </ul>
+              <% if zero.any? %>
+                <details class="pl-5 pb-2" data-testid="net-worth-zero">
+                  <summary class="cursor-pointer text-xs text-secondary"><%= t(".at_zero", count: zero.size) %></summary>
+                  <ul>
+                    <% zero.each do |account| %>
+                      <li class="flex items-center justify-between gap-3 py-1.5 text-sm">
+                        <%= link_to account.name, account_path(account), class: "min-w-0 truncate text-secondary hover:underline", data: { turbo_frame: :_top } %>
+                        <span class="font-figure tabular-nums text-secondary"><%= format_money(account.balance_money, precision: 0) %></span>
+                      </li>
+                    <% end %>
+                  </ul>
+                </details>
+              <% end %>
+            </details>
+          <% end %>
+        </section>
+      <% end %>
     </div>
-    <%= render "pages/dashboard/balance_sheet", balance_sheet: sheet %>
-  <% end %>
+  </div>
 </div>

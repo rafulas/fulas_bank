@@ -18,6 +18,21 @@ es:
         new_account: Nueva cuenta
   net_worths:
     show:
+      own_title: Tuyo
+      own_note: de lo que tienes
+      cash: Líquido
+      cash_note: en cuentas, sin casa ni inversiones
+      period_aria: Periodo
+      periods:
+        mes: Mes
+        ano: Año
+        todo: Todo
+      see_page: "Ver ›"
+      see_page_label: "Ver %{name}"
+      at_zero:
+        one: 1 a cero
+        other: "%{count} a cero"
+      none: Ninguna
       title: Patrimonio
       subtitle: Lo que tienes y lo que debes, y cómo ha cambiado.
       net_worth: Patrimonio neto

@@ -18,6 +18,21 @@ en:
         new_account: New account
   net_worths:
     show:
+      own_title: Yours
+      own_note: of what you have
+      cash: Cash
+      cash_note: in accounts, without the home or investments
+      period_aria: Period
+      periods:
+        mes: Month
+        ano: Year
+        todo: All
+      see_page: "See ›"
+      see_page_label: "See %{name}"
+      at_zero:
+        one: 1 at zero
+        other: "%{count} at zero"
+      none: None
       title: Net worth
       subtitle: What you have and what you owe, and how it changed.
       net_worth: Net worth
