@@ -24,6 +24,26 @@ class SubscriptionCostsControllerTest < ActionDispatch::IntegrationTest
     assert_includes @user.reload.preferences[SubscriptionsOverview::COULD_DROP_PREFERENCE], series.id
   end
 
+  # Fulas Bank: as the Suscripciones mockup: one card, each line with its
+  # «podría quitarla» to tap and its ⋯ with cancelling.
+  test "index shows the card, the lines and what marking one would save" do
+    series = recurring_transactions(:netflix_subscription)
+    series.update_columns(bill_type: "subscription", status: "active")
+
+    get subscription_costs_url
+    assert_response :success
+    assert_select "[data-testid='subscriptions-hero'] h2"
+    assert_select "[data-testid='subscriptions-hero'] dd", text: I18n.t("subscription_costs.index.mark_some")
+    assert_select "[data-testid='subscription-row'] form[action=?] input[name='could_drop'][value='1']", could_drop_subscription_cost_path(series)
+    assert_select "[data-testid='subscription-row-menu']", minimum: 1
+    assert_select "[data-testid='subscriptions-menu']"
+
+    patch could_drop_subscription_cost_url(series), params: { could_drop: "1" }
+    get subscription_costs_url
+    assert_select "[data-testid='subscription-row'] button[aria-pressed='true']", minimum: 1
+    assert_select "[data-testid='subscriptions-hero'] dd", text: I18n.t("subscription_costs.index.marked", count: 1)
+  end
+
   test "turns another recurring payment into a subscription" do
     series = recurring_transactions(:netflix_subscription)
     series.update_columns(bill_type: "bill")

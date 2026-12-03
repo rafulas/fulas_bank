@@ -2,6 +2,19 @@
 en:
   subscription_costs:
     index:
+      monthly_count:
+        one: A month · 1 subscription
+        other: "A month · %{count} subscriptions"
+      hint_short: at today's prices; a yearly one counts its share of each month
+      marked:
+        one: 1 marked to drop
+        other: "%{count} marked to drop"
+      mark_some: mark below the ones you could drop
+      order: most to least expensive
+      no_category: no category
+      could_drop_hint: Tap «could drop it» to add it to what you would save.
+      edit: Edit
+      movements: See its movements
       title: Subscriptions
       subtitle: What your subscriptions cost a month, a year and in five years.
       yearly: A year
@@ -14,7 +27,7 @@ en:
       list:
         one: 1 subscription
         other: "%{count} subscriptions"
-      could_drop: Could drop
+      could_drop: could drop it
       could_drop_label: "Could drop %{name}"
       empty: "No subscriptions yet. Open a charge (Netflix, Spotify, iCloud…) and choose \"Create subscription\", or mark one of your recurring payments below."
       last_paid: "last paid %{date}"

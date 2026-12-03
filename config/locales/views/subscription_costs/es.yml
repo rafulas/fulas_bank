@@ -2,6 +2,19 @@
 es:
   subscription_costs:
     index:
+      monthly_count:
+        one: Al mes · 1 suscripción
+        other: "Al mes · %{count} suscripciones"
+      hint_short: con los precios de hoy; una anual cuenta su parte de cada mes
+      marked:
+        one: 1 marcada para quitar
+        other: "%{count} marcadas para quitar"
+      mark_some: marca abajo las que podrías quitar
+      order: de más a menos cara
+      no_category: sin categoría
+      could_drop_hint: Toca «podría quitarla» para sumarla a lo que ahorrarías.
+      edit: Editar
+      movements: Ver sus movimientos
       title: Suscripciones
       subtitle: Lo que te cuestan tus suscripciones al mes, al año y en cinco años.
       yearly: Al año
@@ -14,7 +27,7 @@ es:
       list:
         one: 1 suscripción
         other: "%{count} suscripciones"
-      could_drop: Podría quitarla
+      could_drop: podría quitarla
       could_drop_label: "Podría quitar %{name}"
       empty: "Todavía no tienes suscripciones. Abre un cargo (Netflix, Spotify, iCloud…) y pulsa «Crear suscripción», o marca abajo alguno de tus recurrentes."
       last_paid: "último cobro %{date}"

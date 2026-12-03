@@ -1,8 +1,7 @@
 <%# locals: (series:) %>
 <% if series.merchant&.logo_url.present? %>
-  <%= image_tag Setting.transform_brand_fetch_url(series.merchant.logo_url), class: "w-9 h-9 rounded-full shrink-0", loading: "lazy", alt: "" %>
+  <%= image_tag Setting.transform_brand_fetch_url(series.merchant.logo_url), class: "w-8 h-8 rounded-full shrink-0", loading: "lazy", alt: "" %>
 <% else %>
-  <%# Fulas Bank: its category's icon, as on the transaction rows. %>
-  <%= render DS::ColorLabel.new(label: series.list_name.to_s, color: series.category&.color || Category::UNCATEGORIZED_COLOR,
-                                icon: series.category&.lucide_icon || "repeat", dashed: series.category.nil?, size: :lg, show_label: false) %>
+  <%# Fulas Bank: its initial in the colour of its category, as in Recurrentes. %>
+  <%= render DS::FilledIcon.new(text: series.list_name.to_s, hex_color: series.category&.color || Category::UNCATEGORIZED_COLOR, size: "md", rounded: true) %>
 <% end %>
