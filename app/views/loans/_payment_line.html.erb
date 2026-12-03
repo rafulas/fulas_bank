@@ -1,0 +1,30 @@
+<%# locals: (link:, can_unlink:) %>
+<%# Fulas Bank: one linked payment as a line: its date and account on the
+    left; what was paid, with the schedule's principal and interest for that
+    month, on the right; marked when it is the expected instalment, and an
+    icon to unlink it. %>
+<% scheduled = link.scheduled_payment %>
+<% entry = link.entry %>
+<li class="py-2.5 border-t border-divider" data-testid="loan-payment-line">
+  <div class="flex items-baseline justify-between gap-3">
+    <%= link_to l(entry.date, format: "%-d %b %Y"), transaction_path(entry), data: { turbo_frame: :drawer }, class: "min-w-0 truncate text-sm font-semibold text-primary hover:underline" %>
+    <p class="shrink-0 font-figure tabular-nums text-sm font-semibold text-primary whitespace-nowrap privacy-sensitive"><%= format_money(entry.amount_money.abs) %></p>
+  </div>
+  <div class="mt-0.5 flex items-center justify-between gap-2">
+    <p class="min-w-0 truncate text-xs text-secondary">
+      <%= entry.account.name %>
+      <% if scheduled %>
+        · <span class="font-figure tabular-nums privacy-sensitive"><%= t("loans.payment_line.split", principal: format_money(scheduled.principal, precision: 0), interest: format_money(scheduled.interest, precision: 0)) %></span>
+      <% end %>
+    </p>
+    <div class="flex shrink-0 items-center gap-1">
+      <% if scheduled && (entry.amount_money.abs - scheduled.payment).abs.amount < 1 %>
+        <%= render DS::Pill.new(label: t("loans.payment_line.expected"), tone: :success, marker: false, size: :sm) %>
+      <% end %>
+      <% if can_unlink %>
+        <%= render DS::Button.new(icon: "unlink", variant: :icon, size: :sm, href: loan_payment_link_path(link), method: :delete,
+                                  title: t("loans.payment_line.unlink"), aria: { label: t("loans.payment_line.unlink") }) %>
+      <% end %>
+    </div>
+  </div>
+</li>

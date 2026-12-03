@@ -1,43 +1,40 @@
-<%# Fulas Bank: one loan on the Préstamos screen, still being paid or paid off. %>
-<%= link_to account_path(row.account), class: "block rounded-xl bg-container shadow-border-xs p-5 space-y-3 hover:bg-container-hover" do %>
-  <div class="flex items-start justify-between gap-3">
-    <div class="min-w-0">
-      <p class="truncate font-display text-base font-semibold text-primary"><%= row.account.name %></p>
-      <p class="text-xs text-secondary">
-        <%= [ row.account.short_subtype_label.presence,
-              (t("loans_overviews.show.rate", rate: number_to_percentage(row.rate, precision: 2)) if row.rate),
-              (t("loans_overviews.show.property", name: row.property.name) if row.property) ].compact.join(" · ") %>
-      </p>
-    </div>
-    <div class="text-right shrink-0">
-      <p class="font-amount text-lg font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= format_money(row.pending) %></p>
-      <p class="text-xs text-secondary"><%= t("loans_overviews.show.pending_short") %></p>
-    </div>
-  </div>
-
+<%# locals: (row:) %>
+<%# Fulas Bank: one loan as a line of the Préstamos list: its kind, rate and
+    what it is tied to (a home or a vehicle) and whether it comes out of the
+    pay, on the left; what is pending, the instalment and when it ends on
+    the right; how much is repaid below. %>
+<%= link_to account_path(row.account), class: "block py-3 border-t border-divider first-of-type:border-t-0 hover:bg-container-hover rounded-lg", data: { testid: "loan-row" } do %>
+  <span class="flex items-start justify-between gap-3">
+    <span class="min-w-0">
+      <span class="block truncate text-sm font-semibold text-primary"><%= row.account.name %></span>
+      <span class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-secondary">
+        <span><%= [ row.account.short_subtype_label.presence,
+                    (number_to_percentage(row.rate, precision: 2) if row.rate) ].compact.join(" · ") %></span>
+        <% if (asset = row.property) %>
+          <%= render DS::Pill.new(label: asset.name, tone: :info, icon: "link", marker: false, size: :sm) %>
+        <% end %>
+        <% if row.payroll_deducted? %>
+          <%= render DS::Pill.new(label: t("loans_overviews.show.payroll_short"), tone: :violet, marker: false, size: :sm) %>
+        <% end %>
+      </span>
+    </span>
+    <span class="flex shrink-0 items-center gap-2">
+      <span class="text-right">
+        <span class="block font-figure tabular-nums text-sm font-semibold text-primary whitespace-nowrap privacy-sensitive"><%= format_money(row.pending) %></span>
+        <span class="block font-figure tabular-nums text-xs text-secondary whitespace-nowrap privacy-sensitive">
+          <%= [ (t("loans_overviews.show.instalment_short", amount: format_money(row.monthly_payment, precision: 0)) if row.monthly_payment),
+                (row.payoff_date ? l(row.payoff_date, format: "%b %Y") : (t("loans_overviews.show.remaining_months", count: row.remaining_months) if row.remaining_months)) ].compact.join(" · ") %>
+        </span>
+      </span>
+      <%= icon "chevron-right", size: "sm" %>
+    </span>
+  </span>
   <% if row.paid_ratio %>
-    <div class="h-2 rounded-full overflow-hidden bg-surface-inset" role="img" aria-label="<%= t("loans_overviews.show.paid_label", percent: number_to_percentage(row.paid_ratio * 100, precision: 0)) %>">
-      <div class="h-full rounded-full bg-success" style="width: <%= (row.paid_ratio * 100).round(1) %>%"></div>
-    </div>
+    <span class="mt-2 flex items-center gap-2" role="img" aria-label="<%= t("loans_overviews.show.paid_label", percent: number_to_percentage(row.paid_ratio * 100, precision: 0)) %>">
+      <span class="block h-1.5 flex-1 rounded-full overflow-hidden bg-surface-inset">
+        <span class="block h-full rounded-full bg-success" style="width: <%= (row.paid_ratio * 100).round(1) %>%"></span>
+      </span>
+      <span class="w-9 text-right font-figure tabular-nums text-xs text-secondary"><%= number_to_percentage(row.paid_ratio * 100, precision: 0) %></span>
+    </span>
   <% end %>
-
-  <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-secondary">
-    <% if row.borrowed %>
-      <span class="privacy-sensitive"><%= t("loans_overviews.show.borrowed_on", amount: format_money(row.borrowed, precision: 0)) %></span>
-    <% end %>
-    <% if row.paid_ratio %>
-      <span><%= t("loans_overviews.show.paid_percent", percent: number_to_percentage(row.paid_ratio * 100, precision: 0)) %></span>
-    <% end %>
-    <% if row.monthly_payment %>
-      <span class="privacy-sensitive"><%= t("loans_overviews.show.instalment", amount: format_money(row.monthly_payment)) %></span>
-    <% end %>
-    <% if row.payoff_date %>
-      <span><%= t("loans_overviews.show.ends_on", date: l(row.payoff_date, format: "%B %Y")) %></span>
-    <% elsif row.remaining_months %>
-      <span><%= t("loans_overviews.show.remaining_months", count: row.remaining_months) %></span>
-    <% end %>
-    <% if row.payroll_deducted? %>
-      <%= render DS::Pill.new(label: t("loans_overviews.show.payroll"), tone: :violet, marker: false, size: :sm) %>
-    <% end %>
-  </div>
 <% end %>

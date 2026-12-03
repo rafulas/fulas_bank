@@ -1,81 +1,139 @@
+<%# Fulas Bank: laid out as the Préstamos mockup, in the style of Inicio and
+    Inversiones: the title with «Plan de deuda» and «Nuevo préstamo»; one
+    card with what is owed and repaid, the instalments a month, when the
+    plan leaves no debts and the next instalment; the loans as a list; the
+    instalments paid and coming beside the debt plan; the paid-off loans
+    folded. %>
 <% content_for :page_header do %>
-  <div class="space-y-1 mb-6">
-    <h1 class="text-xl lg:text-3xl font-medium text-primary"><%= t(".title") %></h1>
-    <p class="text-sm lg:text-base text-secondary"><%= t(".subtitle") %></p>
+  <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+    <div class="min-w-0">
+      <h1 class="text-2xl lg:text-3xl font-semibold text-primary"><%= t(".title") %></h1>
+      <p class="text-sm text-secondary"><%= t(".subtitle") %></p>
+    </div>
+    <div class="flex items-center gap-2">
+      <%= render DS::Link.new(text: t(".debt_plan"), icon: "trending-down", variant: :outline, href: debt_plan_path) %>
+      <%= render DS::Link.new(text: t(".add"), icon: "plus", variant: :primary, href: new_loan_path, frame: :modal) %>
+    </div>
   </div>
 <% end %>
 
 <% overview = @overview %>
+<% figure = "font-figure tabular-nums text-lg font-semibold leading-tight whitespace-nowrap" %>
+<% figure_title = "text-xs font-bold uppercase tracking-wider text-secondary" %>
+<% plan = overview.debt_plan_summary if overview.rows.any? %>
 
-<div class="max-w-3xl space-y-4 pb-6">
+<div class="max-w-4xl space-y-4 pb-6">
   <% if overview.empty? %>
     <%= render DS::EmptyState.new(icon: "landmark", title: t(".empty_title"), description: t(".empty_description")) %>
   <% elsif overview.rows.any? %>
-    <div class="@container">
-      <div class="grid grid-cols-2 @2xl:grid-cols-4 gap-2">
-        <%= summary_card title: t(".pending"), tone: :negative do %>
-          <span class="whitespace-nowrap"><%= format_money(overview.total_pending, precision: 0) %></span>
-        <% end %>
-        <%= summary_card title: t(".borrowed") do %>
-          <span class="whitespace-nowrap"><%= format_money(overview.total_borrowed, precision: 0) %></span>
-        <% end %>
-        <%= summary_card title: t(".paid"), tone: :positive do %>
-          <%= overview.total_paid_ratio ? number_to_percentage(overview.total_paid_ratio * 100, precision: 0) : "—" %>
-        <% end %>
-        <%= summary_card title: t(".monthly_payment") do %>
-          <span class="whitespace-nowrap"><%= format_money(overview.total_monthly_payment) %></span>
-        <% end %>
-      </div>
-    </div>
+    <section class="rounded-xl bg-container shadow-border-xs border-t-4 border-t-brand px-5 pt-5 pb-2" aria-labelledby="loans-pending-title" data-testid="loans-hero">
+      <h2 id="loans-pending-title" class="<%= figure_title %>"><%= t(".pending_count", count: overview.rows.size) %></h2>
+      <p class="font-figure tabular-nums text-4xl lg:text-5xl font-semibold leading-tight text-destructive whitespace-nowrap privacy-sensitive mt-1.5"><%= format_money(overview.total_pending) %></p>
+      <% if overview.total_borrowed.amount.positive? %>
+        <p class="text-sm text-secondary privacy-sensitive"><%= t(".of_borrowed", amount: format_money(overview.total_borrowed)) %></p>
+      <% end %>
+      <% if (ratio = overview.total_paid_ratio) %>
+        <div class="mt-2 h-2 rounded-full bg-surface-inset overflow-hidden">
+          <div class="h-full rounded-full bg-success" style="width: <%= (ratio * 100).round(1) %>%"></div>
+        </div>
+      <% end %>
+      <dl class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-x-5">
+        <div class="py-3 border-t border-divider">
+          <dt class="<%= figure_title %>"><%= t(".paid") %></dt>
+          <dd class="<%= figure %> text-success mt-1"><%= ratio ? number_to_percentage(ratio * 100, precision: 0) : "—" %></dd>
+          <dd class="text-xs text-secondary"><%= t(".paid_note") %></dd>
+        </div>
+        <div class="py-3 border-t border-divider">
+          <dt class="<%= figure_title %>"><%= t(".monthly_payment") %></dt>
+          <dd class="<%= figure %> text-primary mt-1 privacy-sensitive"><%= format_money(overview.total_monthly_payment) %></dd>
+        </div>
+        <div class="py-3 border-t border-divider">
+          <dt class="<%= figure_title %>"><%= t(".debt_free") %></dt>
+          <dd class="<%= figure %> text-success mt-1"><%= plan&.payoff_date ? l(plan.payoff_date, format: "%b %Y") : "—" %></dd>
+          <dd class="text-xs text-secondary"><%= t(".debt_free_note") %></dd>
+        </div>
+        <div class="py-3 border-t border-divider min-w-0">
+          <dt class="<%= figure_title %>"><%= t(".next_installment") %></dt>
+          <% if (next_one = overview.next_installment) %>
+            <dd class="<%= figure %> text-primary mt-1"><%= l(next_one.payment.date, format: "%-d %b") %></dd>
+            <dd class="truncate text-xs text-secondary privacy-sensitive"><%= next_one.row.account.name %> · <%= format_money(next_one.payment.payment, precision: 0) %></dd>
+          <% else %>
+            <dd class="<%= figure %> text-primary mt-1">—</dd>
+          <% end %>
+        </div>
+      </dl>
+    </section>
 
-    <div class="space-y-2">
+    <section class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="loans-list-title" data-testid="loans-list">
+      <h2 id="loans-list-title" class="text-base font-semibold text-primary mb-1"><%= t(".loans") %></h2>
       <% overview.rows.each do |row| %>
         <%= render "loans_overviews/loan_card", row: row %>
       <% end %>
-    </div>
-  <% end %>
-
-  <% if overview.installments.any? %>
-    <%= render DS::Card.new(class: "gap-3") do %>
-      <h3 class="text-sm font-medium text-primary"><%= t(".installments") %></h3>
-      <%= render DS::Table.new(rows: overview.installments, inset: true, label: t(".installments")) do |table| %>
-        <% table.with_column(t(".installment_date"), class: "whitespace-nowrap") { |item| l(item.payment.date, format: "%d/%m/%y") } %>
-        <% table.with_column(t(".installment_loan")) do |item| %>
-          <span class="text-primary"><%= item.row.account.name %></span>
-          <%= render DS::Pill.new(label: t(".statuses.#{item.status}"), tone: { paid: :success, payroll: :violet, unlinked: :warning, expected: :neutral }[item.status], marker: false, size: :sm) %>
-        <% end %>
-        <% table.with_column(t(".installment_principal"), numeric: true, class: "privacy-sensitive") { |item| format_money(item.payment.principal) } %>
-        <% table.with_column(t(".installment_interest"), numeric: true, class: "text-secondary privacy-sensitive") { |item| format_money(item.payment.interest) } %>
-        <% table.with_column(t(".installment_total"), numeric: true, class: "privacy-sensitive font-medium") { |item| format_money(item.payment.payment) } %>
-      <% end %>
-    <% end %>
+    </section>
   <% end %>
 
   <% if overview.rows.any? %>
-    <%= render DS::Card.new(class: "gap-2") do %>
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="space-y-1">
-          <h3 class="text-sm font-medium text-primary"><%= t(".debt_plan") %></h3>
-          <p class="text-sm text-primary"><%= t("debt_plans.strategies.#{overview.debt_plan_strategy}.name") %></p>
-          <p class="text-xs text-secondary"><%= t("debt_plans.strategies.#{overview.debt_plan_strategy}.description") %></p>
-        </div>
-        <%= render DS::Link.new(text: t(".open_plan"), icon: "trending-down", variant: :outline, size: :sm, href: debt_plan_path) %>
+    <div class="@container">
+      <div class="grid gap-4 items-start @2xl:grid-cols-2">
+        <% if overview.installments.any? %>
+          <section class="min-w-0 rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="loans-installments-title" data-testid="loans-installments">
+            <h2 id="loans-installments-title" class="text-base font-semibold text-primary"><%= t(".installments") %></h2>
+            <% overview.installments.partition { |item| item.payment.date <= overview.today }.zip(%w[past upcoming]).each do |items, group| %>
+              <% next if items.empty? %>
+              <h3 class="pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-secondary"><%= t(".installments_#{group}") %></h3>
+              <% items.each do |item| %>
+                <%# The loan's name on its own line with the amount; the date, the
+                    principal and interest and the status under it, so a long
+                    name is not cut to a few letters beside the figures. %>
+                <div class="py-2.5 border-t border-divider">
+                  <div class="flex items-baseline justify-between gap-3">
+                    <p class="min-w-0 truncate text-sm font-semibold text-primary"><%= item.row.account.name %></p>
+                    <p class="shrink-0 font-figure tabular-nums text-sm font-semibold text-primary whitespace-nowrap privacy-sensitive"><%= format_money(item.payment.payment) %></p>
+                  </div>
+                  <div class="mt-0.5 flex items-center justify-between gap-3">
+                    <p class="min-w-0 truncate text-xs text-secondary">
+                      <%= l(item.payment.date, format: "%-d %b") %> ·
+                      <span class="font-figure tabular-nums privacy-sensitive"><%= t(".principal_interest", principal: format_money(item.payment.principal, precision: 0), interest: format_money(item.payment.interest, precision: 0)) %></span>
+                    </p>
+                    <%= render DS::Pill.new(label: t(".statuses.#{item.status}"), tone: { paid: :success, payroll: :violet, unlinked: :warning, expected: :neutral }[item.status], marker: false, size: :sm) %>
+                  </div>
+                </div>
+              <% end %>
+            <% end %>
+          </section>
+        <% end %>
+
+        <section class="min-w-0 rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="loans-plan-title" data-testid="loans-plan">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <h2 id="loans-plan-title" class="text-base font-semibold text-primary"><%= t(".debt_plan") %></h2>
+            <%= render DS::Link.new(text: t(".open_plan"), variant: :outline, size: :sm, href: debt_plan_path) %>
+          </div>
+          <p class="text-sm text-primary"><strong><%= t("debt_plans.strategies.#{overview.debt_plan_strategy}.name") %></strong></p>
+          <p class="text-xs text-secondary mb-2"><%= t("debt_plans.strategies.#{overview.debt_plan_strategy}.description") %></p>
+          <% if plan %>
+            <% if plan.payoff_date %>
+              <%= render "pages/dashboard/line", title: t(".debt_free"), subtitle: t(".months_saved", count: plan.months_saved),
+                    amount: l(plan.payoff_date, format: "%b %Y"), tone: :success %>
+            <% end %>
+            <%= render "pages/dashboard/line", title: t(".saved_interest"), subtitle: t(".saved_interest_note"),
+                  amount: format_money(Money.new(plan.saved_interest, overview.currency), precision: 0), tone: :success %>
+            <% if (first = plan.first_paid_off) %>
+              <%= render "pages/dashboard/line", title: t(".first_paid_off"), subtitle: first.loan.name, amount: l(first.paid_off_on, format: "%b %Y") %>
+            <% end %>
+          <% end %>
+        </section>
       </div>
-    <% end %>
+    </div>
   <% end %>
 
-  <%# Fulas Bank: paid-off loans, out of the way but still at hand. %>
+  <%# Paid-off loans, out of the way but still at hand. %>
   <% if overview.paid_off_rows.any? %>
     <%= render DS::Disclosure.new(title: t(".paid_off", count: overview.paid_off_rows.size), align: "left") do %>
-      <div class="space-y-2">
+      <section class="mt-2 rounded-xl bg-container shadow-border-xs px-5 py-2">
         <% overview.paid_off_rows.each do |row| %>
           <%= render "loans_overviews/loan_card", row: row %>
         <% end %>
-      </div>
+      </section>
     <% end %>
   <% end %>
-
-  <div class="flex flex-wrap gap-2">
-    <%= render DS::Link.new(text: t(".add"), icon: "plus", variant: :outline, href: new_loan_path, frame: :modal) %>
-  </div>
 </div>

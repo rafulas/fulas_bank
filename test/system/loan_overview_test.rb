@@ -16,21 +16,16 @@ class LoanOverviewTest < ApplicationSystemTestCase
     @account.update_column(:balance, 415_000)
   end
 
-  # The ring is the one part of this tab a request test cannot see. Its colours
-  # are CSS variables, and the donut controller passes a colour through to the
-  # SVG fill ONLY for the segment ids it is told to -- every other one goes
-  # through `d3.color()`, which returns null for `var(...)` and takes the whole
-  # chart down with it. The arc simply does not appear, and every server-side
-  # assertion still passes.
-  test "the repayment ring draws its arc" do
+  # Fulas Bank: the ring gave way to the card above the chart, as the loan's
+  # mockup: what is owed and how much of it is paid off, with its bar.
+  test "the loan card shows what is owed and how much is paid off" do
     visit account_url(@account)
-    click_on "Overview"
 
-    assert_text "Repaid"
-    assert_text "17%"
-
-    within "[data-controller='donut-chart']" do
-      assert_selector "svg path", minimum: 1, wait: 5
+    within "[data-testid='loan-hero']" do
+      assert_text(/outstanding/i)
+      assert_text "17% paid off"
+      assert_text "Next instalment"
     end
+    assert_selector "[data-testid='loan-details']", text: "30 years"
   end
 end

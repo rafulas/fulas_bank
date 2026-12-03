@@ -26,6 +26,17 @@ en:
     extra_payment:
       default_name: Extra contribution
     show:
+      months_saved_long:
+        one: 1 month earlier than instalments only
+        other: "%{count} months earlier than instalments only"
+      interest_note: in total, with the plan
+      savings_note: against instalments only
+      legend_plan: with the plan
+      legend_baseline: instalments only
+      strategy_title: Strategy
+      ends_interest: ends · interest
+      excluded_short: out of the plan
+      interest_short: "%{amount} interest"
       title: Debt plan
       subtitle: "How and when your loans are paid off with the strategy you choose, with extra contributions such as the bonus."
       empty_title: No loans

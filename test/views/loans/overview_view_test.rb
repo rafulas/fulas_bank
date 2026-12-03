@@ -18,12 +18,19 @@ class LoanOverviewViewTest < ActionView::TestCase
     )
   end
 
-  test "the current instalment is the one for the page's date, not the clock's" do
+  # Fulas Bank: the instalment moved to the loan's card above the chart,
+  # which takes the page's date like the tab did.
+  test "the next instalment is the one for the page's date, not the clock's" do
+    as_of = Date.new(2026, 4, 20)
+    expected = @account.loan.payment_breakdown(as_of: as_of)[:date]
+    clock = @account.loan.payment_breakdown(as_of: Date.new(2026, 9, 28))[:date]
+    assert_not_equal expected, clock, "precondition: the two dates must differ"
+
     travel_to Date.new(2026, 9, 28) do
-      render partial: "loans/tabs/overview", locals: { account: @account, as_of: Date.new(2026, 4, 20) }
+      render partial: "loans/hero", locals: { account: @account, as_of: as_of, projection: nil }
     end
 
-    assert_includes rendered, "Payment 4 ·", "the instalment on the page's date"
-    assert_not_includes rendered, "Payment 9 ·", "not the one the clock is on"
+    assert_includes rendered, I18n.l(expected, format: "%-d %b"), "the instalment on the page's date"
+    assert_not_includes rendered, I18n.l(clock, format: "%-d %b"), "not the one the clock is on"
   end
 end

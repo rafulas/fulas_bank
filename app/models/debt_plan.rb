@@ -23,9 +23,11 @@ class DebtPlan < ApplicationRecord
   validate :account_belongs_to_family
 
   # The loans the user can see, each with what the plan needs from it.
+  # Fulas Bank: those already paid off (nothing pending) have nothing to plan.
   def loan_accounts(user)
     family.accounts.accessible_by(user).visible.where(accountable_type: "Loan")
           .includes(:accountable).order(:created_at).to_a
+          .reject { |account| account.balance.to_d.zero? }
   end
 
   def setting(account, name)

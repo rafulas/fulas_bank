@@ -3,7 +3,14 @@
 <% permission = account.permission_for(Current.user) %>
 <%= render DS::Menu.new(testid: "account-menu") do |menu| %>
   <% if permission.in?([ :owner, :full_control ]) %>
-    <% menu.with_item(variant: "link", text: t(".edit"), href: edit_account_path(account), icon: "pencil-line", data: { turbo_frame: :modal }) %>
+    <%# Fulas Bank: a loan's own form holds the payroll, rate changes and
+        early repayments. %>
+    <% if account.accountable_type == "Loan" %>
+      <% menu.with_item(variant: "link", text: t(".edit_loan"), href: edit_loan_path(account), icon: "pencil-line", data: { turbo_frame: :modal }) %>
+      <% menu.with_item(variant: "link", text: t(".update_balance"), href: new_valuation_path(account_id: account.id), icon: "pencil", data: { turbo_frame: :modal }) %>
+    <% else %>
+      <% menu.with_item(variant: "link", text: t(".edit"), href: edit_account_path(account), icon: "pencil-line", data: { turbo_frame: :modal }) %>
+    <% end %>
   <% end %>
   <% menu.with_item(variant: "link", text: t(".sharing"), href: account_sharing_path(account), icon: "users", data: { turbo_frame: :modal }) %>
   <% menu.with_item(variant: "link", text: t(".statements"), href: account_path(account, tab: "statements"), icon: "archive") %>

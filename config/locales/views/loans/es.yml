@@ -1,6 +1,29 @@
 ---
 es:
   loans:
+    payment_line:
+      split: "%{principal} cap. · %{interest} int."
+      expected: prevista
+      unlink: Desvincular
+    hero:
+      pending: Pendiente
+      of_borrowed: "de %{amount}"
+      paid_off: "%{percent} amortizado"
+      ends: Termina
+      ends_on_schedule: Según lo previsto
+      ends_early:
+        one: "1 mes antes de lo previsto · %{amount} menos de intereses"
+        other: "%{count} meses antes de lo previsto · %{amount} menos de intereses"
+      next_installment: Próxima cuota
+      next_installment_note: "%{date} · %{principal} capital · %{interest} int."
+      interest_left: Intereses que quedan
+      interest_total: "de %{amount} en total"
+    subtitle:
+      payment_day: día %{day}
+      rate_types:
+        fixed: fijo
+        variable: variable
+        adjustable: variable
     payroll_deduction:
       income_name: "Nómina descontada · %{loan}"
     edit:
@@ -159,6 +182,17 @@ es:
         total_cost: Coste total
         total_interest: Intereses totales
       overview:
+        details: Ficha
+        edit: Editar
+        term_years:
+          one: 1 año
+          other: "%{count} años"
+        term_months:
+          one: 1 mes
+          other: "%{count} meses"
+        payments: Pagos
+        all_payments: Ver todos
+        no_payments: Aún no hay pagos vinculados. Vincúlalos en la pestaña Pagos.
         insurance_rate_only: "%{rate} anual"
         interest_rate: Tipo de interés
         leverage: Apalancamiento

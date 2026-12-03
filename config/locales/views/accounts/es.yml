@@ -133,8 +133,11 @@ es:
         balance: Saldo
         owed: Cantidad adeudada
       header:
+        prepay: Amortizar
         complete_setup: Completar configuración
       menu:
+        edit_loan: Editar préstamo
+        update_balance: Actualizar saldo
         update_value: Actualizar valor
         import_roadtrip: Importar de RoadTrip
         confirm_accept: Eliminar "%{name}"

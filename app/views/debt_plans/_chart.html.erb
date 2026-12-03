@@ -1,0 +1,32 @@
+<%# locals: (schedule:, baseline:) %>
+<%# Fulas Bank: the debt month by month with the plan (red) and paying only
+    the instalments (dashed), drawn on the server like the Forecast chart. %>
+<% today = Date.current %>
+<% plan_points = [ [ today, schedule.total_balance ] ] + schedule.months.map { |month| [ month.date, month.total_balance ] } %>
+<% base_points = [ [ today, baseline.total_balance ] ] + baseline.months.map { |month| [ month.date, month.total_balance ] } %>
+<% last_date = [ plan_points.last.first, base_points.last.first ].max %>
+<% top = [ plan_points.map(&:last).max, base_points.map(&:last).max, 1 ].max.to_d %>
+<% span = [ (last_date - today).to_f, 1 ].max %>
+<% width, height, left, bottom = 700, 220, 56, 196 %>
+<% x = ->(date) { (left + (date - today).to_f / span * (width - left - 10)).round(1) } %>
+<% y = ->(value) { (16 + (1 - value.to_d / top) * (bottom - 16)).round(1) } %>
+<% line = ->(points) { points.map { |date, value| "#{x.(date)},#{y.(value)}" }.join(" ") } %>
+<% years = (today.year..last_date.year).to_a %>
+<% step = [ (years.size / 6.0).ceil, 1 ].max %>
+<svg viewBox="0 0 <%= width %> <%= height + 14 %>" class="w-full h-auto privacy-sensitive" role="img" aria-label="<%= t("debt_plans.show.chart_title") %>">
+  <% [ 0, top / 2, top ].each do |tick| %>
+    <line x1="<%= left %>" x2="<%= width - 10 %>" y1="<%= y.(tick) %>" y2="<%= y.(tick) %>" class="stroke-current text-secondary" stroke-opacity="0.15" stroke-width="1" />
+    <text x="<%= left - 8 %>" y="<%= y.(tick) + 4 %>" text-anchor="end" class="fill-current text-secondary font-figure" font-size="11"><%= forecast_chart_tick_label(tick) %></text>
+  <% end %>
+  <% years.each_with_index do |year, index| %>
+    <% next unless (index % step).zero? %>
+    <% date = index.zero? ? today : Date.new(year, 1, 1) %>
+    <text x="<%= x.(date) %>" y="<%= height + 8 %>" text-anchor="middle" class="fill-current text-secondary" font-size="11"><%= year %></text>
+  <% end %>
+  <polyline points="<%= line.(base_points) %>" fill="none" class="stroke-current text-secondary" stroke-width="1.5" stroke-dasharray="5 4" />
+  <polyline points="<%= line.(plan_points) %>" fill="none" class="stroke-current text-destructive" stroke-width="2.5" stroke-linejoin="round" />
+</svg>
+<p class="mt-1 flex flex-wrap gap-x-4 text-xs text-secondary">
+  <span class="inline-flex items-center gap-1.5"><span class="inline-block w-3.5 h-0.5 bg-destructive"></span><%= t("debt_plans.show.legend_plan") %></span>
+  <span class="inline-flex items-center gap-1.5"><span class="inline-block w-3.5 border-t-2 border-dashed border-secondary"></span><%= t("debt_plans.show.legend_baseline") %></span>
+</p>

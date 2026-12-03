@@ -1,5 +1,10 @@
 <div id="<%= dom_id(account, :chart) %>" class="bg-container shadow-border-xs rounded-xl space-y-2">
-  <div class="flex justify-between flex-col-reverse lg:flex-row gap-2 px-4 pt-4 mb-2">
+  <div class="<%= class_names("flex justify-between gap-2 px-4 pt-4 mb-2", loan_chart? ? "flex-row items-center" : "flex-col-reverse lg:flex-row") %>">
+    <% if loan_chart? %>
+      <%# Fulas Bank: a loan's figures are in its card above; this one is the
+          chart and its period only. %>
+      <h2 class="min-w-0 text-base font-semibold text-primary"><%= title %></h2>
+    <% else %>
     <div class="space-y-2 w-full">
       <div class="flex items-center gap-1">
         <%= tag.p title, class: "text-sm font-medium text-secondary" %>
@@ -16,6 +21,7 @@
         <% end %>
       </div>
     </div>
+    <% end %>
 
     <div class="flex items-center gap-2">
       <% if account.supports_trades? %>
@@ -39,33 +45,23 @@
   </div>
 
   <%= turbo_frame_tag dom_id(@account, :chart_details) do %>
-    <div class="px-4">
-      <%= render partial: "shared/trend_change", locals: { trend: trend, comparison_label: comparison_label } %>
-    </div>
+    <% unless loan_chart? %>
+      <div class="px-4">
+        <%= render partial: "shared/trend_change", locals: { trend: trend, comparison_label: comparison_label } %>
+      </div>
+    <% end %>
 
     <% if loan_chart? %>
       <%# The loan balance chart: recorded balance, original schedule and
           projection on one axis, with the figures the projection produces beside
           it. Everything in this branch is loan-only; the else branch below is the
           chart every other account type has always had. %>
-      <div class="px-4 mb-2 grid grid-cols-2 gap-2">
-        <% if loan_projected_payoff_date %>
-          <%= render "accounts/summary_card", title: t("UI.account.chart.loan.projected_payoff"), content: capture { %>
-            <%= I18n.l(loan_projected_payoff_date, format: :long) %>
-            <span class="block text-xs text-secondary mt-1"><%= loan_schedule_comparison %></span>
-          <% } %>
-          <%= render "accounts/summary_card", title: t("UI.account.chart.loan.interest_saved"), content: capture { %>
-            <%= loan_interest_saved_money.format %>
-          <% } %>
-          <%# The basis of the comparison, beside the figures it governs: the
-              schedule's dates are anniversaries of origination, not the
-              lender's posting dates, so a payment posted before its date
-              reads as ahead until that date and one posted after as behind. %>
-          <p class="col-span-2 text-xs text-secondary"><%= t("UI.account.chart.loan.projection_basis") %></p>
-        <% elsif loan_projection_not_converged? %>
-          <p class="col-span-2 text-sm text-secondary"><%= t("UI.account.chart.loan.not_converged", balloon: loan_balloon_money.format) %></p>
-        <% end %>
-      </div>
+      <%# Fulas Bank: the projected end and the interest it saves are in the
+          loan's card above; a balance the instalments no longer clear says
+          so here. %>
+      <% if loan_projection_not_converged? %>
+        <p class="px-4 mb-2 text-sm text-secondary"><%= t("UI.account.chart.loan.not_converged", balloon: loan_balloon_money.format) %></p>
+      <% end %>
 
       <div class="h-64 px-4">
         <%# privacy-sensitive: the axis, the lines and the tooltip are all
@@ -90,6 +86,9 @@
           table of its own: the Schedule tab carries the figures. It quotes the
           balance, so it is privacy-sensitive like every other balance here. %>
       <p class="sr-only privacy-sensitive"><%= loan_chart[:aria_description] %></p>
+      <% if loan_projected_payoff_date %>
+        <p class="px-4 pb-4 -mt-2 text-xs text-secondary"><%= t("UI.account.chart.loan.projection_basis") %></p>
+      <% end %>
     <% else %>
       <div class="h-64 pb-4">
         <% if series.any? %>
