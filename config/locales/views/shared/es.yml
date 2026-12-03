@@ -40,6 +40,7 @@ es:
       prev_years: Años anteriores
       next_years: Años siguientes
     analysis_tabs:
+      summary: Resumen
       aria: Resumen, comparar o comercios
       month: Mes
       recaps: Resúmenes

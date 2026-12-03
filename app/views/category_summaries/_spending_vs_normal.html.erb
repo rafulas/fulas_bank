@@ -33,7 +33,7 @@
       <% [ [ :above, comparison.above ], [ :below, comparison.below ] ].each do |side, rows| %>
         <% next if rows.empty? %>
         <p class="px-5 pt-2 text-xs text-secondary"><%= t(".#{side}") %></p>
-        <ul class="divide-y divide-divider">
+        <ul class="[&>li]:border-t [&>li]:border-divider">
           <% rows.each do |row| %>
             <li class="flex items-center justify-between gap-4 px-5 py-2.5" data-vs-normal="<%= side %>">
               <div class="min-w-0">
@@ -44,7 +44,7 @@
                 </p>
               </div>
               <div class="shrink-0 text-right">
-                <p class="<%= class_names("font-amount text-base font-semibold whitespace-nowrap privacy-sensitive", side == :above ? "text-destructive" : "text-success") %>">
+                <p class="<%= class_names("font-figure tabular-nums text-base font-semibold whitespace-nowrap privacy-sensitive", side == :above ? "text-destructive" : "text-success") %>">
                   <%= side == :above ? "+" : "−" %><%= format_money(Money.new(row.difference.abs, currency), precision: 0) %>
                 </p>
                 <% if row.share %>

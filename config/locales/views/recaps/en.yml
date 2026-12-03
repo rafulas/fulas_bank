@@ -16,7 +16,33 @@ en:
       months: Months
       weeks: Weeks
       running: Running
+    overview:
+      result_month: Result of the month
+      result_week: Result of the week
+      spent: Spent
+      income: Earned
+      savings_rate: Saving
+      savings_rate_note: of what came in
+      daily: A day
+      daily_note:
+        one: "average · 1 day"
+        other: "average · %{count} days"
+      change: "%{sign}%{value} % against %{previous}"
+      categories: Where it went
+      spent_tab: Spending
+      income_tab: Income
+      none: Nothing in this period.
+      open_plan: See the plan ›
+      more: More detail
+      calendar: Calendar
+      last_months: Last 6 months
+      daily_average: Average daily spending
+      merchants: Merchants
     show:
+      closed: closed
+      today: Today
+      all_recaps: All recaps
+      other_period: Another period
       range: "From %{start} to %{end}"
       running: running
       previous: Previous

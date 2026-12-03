@@ -15,6 +15,11 @@ class RecapsController < ApplicationController
 
   def show
     @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("recaps.index.title"), recaps_path ], [ @recap.title, nil ] ]
+    # Fulas Bank: the rest of the Resumen around the recap (see
+    # CategorySummariesController, which opens on this page).
+    extras = CategorySummariesController.overview_extras(Current.family, user: Current.user, analysis: @recap.analysis,
+                                                         period: @recap.period, account_ids: @recap.account_ids)
+    @spending_split, @observations, @fixed_variable, @spending_vs_normal = extras.values_at(:spending_split, :observations, :fixed_variable, :spending_vs_normal)
   end
 
   def report

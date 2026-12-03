@@ -4,18 +4,33 @@
 class CategorySummariesController < ApplicationController
   include Periodable
 
+  # Fulas Bank: Mes and Resúmenes are one screen. Without a period it is the
+  # running month's recap (RecapsController#show); with one picked (a custom
+  # range, a quarter…), the same layout without what only weeks and months
+  # have (the report, the arrows, the close).
   def index
+    unless params[:period].present? || params[:start_date].present?
+      return redirect_to recap_path(Recap.for(Current.family, user: Current.user, kind: "month", date: Date.current))
+    end
+
     @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("category_summaries.index.title"), nil ] ]
     @summary = build_summary
     @analysis = Category::Analysis.new(Current.family, period: @period, account_ids: report_account_ids)
-    @spending_split = Category::SpendingSplit.new(Current.family, range: @analysis.start_date..@analysis.end_date,
-                                                 account_ids: report_account_ids,
-                                                 target: Category::SpendingSplit.target_for(Current.user))
-    @fixed_variable = Category::FixedVariable.new(Current.family, account_ids: report_account_ids)
-    savings_flow = SavingsFlow.new(Current.family, user: Current.user, period: @period, income: @analysis.income)
-    @observations = Category::Observations.new(@analysis, savings_flow: savings_flow)
-    @spending_vs_normal = Category::SpendingVsNormal.new(Current.family, account_ids: report_account_ids,
-                                                        month: @analysis.end_date)
+    extras = self.class.overview_extras(Current.family, user: Current.user, analysis: @analysis, period: @period, account_ids: report_account_ids)
+    @spending_split, @observations, @fixed_variable, @spending_vs_normal = extras.values_at(:spending_split, :observations, :fixed_variable, :spending_vs_normal)
+  end
+
+  # What the Resumen shows around a period's analysis, for this page and
+  # the recaps.
+  def self.overview_extras(family, user:, analysis:, period:, account_ids:)
+    savings_flow = SavingsFlow.new(family, user: user, period: period, income: analysis.income)
+    {
+      spending_split: Category::SpendingSplit.new(family, range: analysis.start_date..analysis.end_date, account_ids: account_ids,
+                                                  target: Category::SpendingSplit.target_for(user)),
+      fixed_variable: Category::FixedVariable.new(family, account_ids: account_ids),
+      observations: Category::Observations.new(analysis, savings_flow: savings_flow),
+      spending_vs_normal: Category::SpendingVsNormal.new(family, account_ids: account_ids, month: analysis.end_date)
+    }
   end
 
   def show
@@ -26,8 +41,6 @@ class CategorySummariesController < ApplicationController
   end
 
   private
-    # The Resumen opens on the current month; a period picked in it applies
-    # to that visit (and, as elsewhere, becomes the user's default period).
     def set_period
       if params[:period].blank? && params[:start_date].blank?
         @period = Period.current_month_for(Current.family)

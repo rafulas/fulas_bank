@@ -16,7 +16,33 @@ es:
       months: Meses
       weeks: Semanas
       running: En curso
+    overview:
+      result_month: Resultado del mes
+      result_week: Resultado de la semana
+      spent: Gastado
+      income: Ingresado
+      savings_rate: Ahorro
+      savings_rate_note: de lo ingresado
+      daily: Al día
+      daily_note:
+        one: "gasto medio · 1 día"
+        other: "gasto medio · %{count} días"
+      change: "%{sign}%{value} % frente a %{previous}"
+      categories: En qué se fue
+      spent_tab: Gastos
+      income_tab: Ingresos
+      none: Nada en este periodo.
+      open_plan: Ver el plan ›
+      more: Más detalle
+      calendar: Calendario
+      last_months: Últimos 6 meses
+      daily_average: Gasto medio diario
+      merchants: Comercios
     show:
+      closed: cerrado
+      today: Hoy
+      all_recaps: Todos los resúmenes
+      other_period: Otro periodo
       range: "Del %{start} al %{end}"
       running: en curso
       previous: Anterior
