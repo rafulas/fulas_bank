@@ -1,6 +1,8 @@
 ---
 en:
   insurances:
+    per_year_short: /yr
+    next_installment_short: "next %{date}: %{amount}"
     default_name: Insurance
     per_year: a year
     inactive: Cancelled
@@ -16,6 +18,7 @@ en:
       other: "%{count} instalments"
     next_installment: "next on %{date}: %{amount}"
     payments:
+      no_charge: No charge yet
       options_hint: "This charge could pay one of your insurance policies. Link it so the policy counts it as paid."
       link_insurance: "Link to %{name} · instalment of %{date} (%{amount})"
       title: Instalment charges
@@ -45,6 +48,7 @@ en:
         mark_paid: Instalment marked paid.
         clear: The instalment is unpaid again.
     installments:
+      total: Total a year
       title: Instalments
       hint: "Each payment with its date and amount. To fill them at once: how many, every how many days and how much; they start on the start date."
       count: Instalments
@@ -93,7 +97,37 @@ en:
       none: No insurance linked. Add one here or link one you already have from Insurance.
       assistance: "Assistance:"
       per_year: "%{amount} a year"
+    show:
+      edit: Edit
+      delete: Delete insurance
+      annual_cost: Yearly cost
+      charged_in: "charged to %{account}"
+      ends: Ends
+      ends_note: Not renewing
+      renews: Renews
+      renews_note: Flagged 30 days before
+      next_charge: Next charge
+      paid_this_year: "Paid in %{year}"
+      paid_count: "%{paid} of %{count} instalments"
+      details: Policy
     index:
+      annual_in_force:
+        one: "Yearly cost · 1 in force"
+        other: "Yearly cost · %{count} in force"
+      monthly_note: on average
+      next_ending: Ends
+      next_ending_note: "%{name} · not renewing"
+      pending_to_confirm: To confirm · the app found their charge
+      pending_to_come: Coming up
+      charge_found: "charge of %{date} in %{account}"
+      other: Other
+      policies: Policies
+      in_force: In force
+      none_in_force: No policies here.
+      groups:
+        assets: Vehicles and home
+        people: Life and health
+        other: Other
       title: Insurance
       subtitle: All your policies, what they cost and when they renew.
       empty_title: No insurance
@@ -110,7 +144,7 @@ en:
       insure: Add insurance
       add: Add insurance
       pending_title: Pending charges
-      pending_hint: The instalments of the next two months and those with no bank charge found yet. Tap a policy to confirm its charge.
+      pending_hint: "«Other» opens the policy to pick another charge or mark it paid."
       pending_policy: Policy
       pending_status: Status
       pending_amount: Amount

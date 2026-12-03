@@ -35,7 +35,7 @@
         <% @renewals.each_with_index do |insurance, index| %>
           <% renewal = insurance.next_renewal(today) %>
           <%= render "shared/ruler" unless index.zero? %>
-          <%= link_to edit_insurance_path(insurance), data: { turbo_frame: :modal }, class: "flex items-center gap-3 px-4 py-3 hover:bg-container-hover" do %>
+          <%= link_to insurance_path(insurance), data: { turbo_frame: :modal }, class: "flex items-center gap-3 px-4 py-3 hover:bg-container-hover" do %>
             <%= render DS::FilledIcon.new(variant: :inverse, icon: "shield", size: "md", rounded: true) %>
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium text-primary"><%= insurance.name %></p>

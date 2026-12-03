@@ -28,9 +28,38 @@ class InsurancesControllerTest < ActionDispatch::IntegrationTest
 
       assert_response :success
       assert_select "#pending_instalments", text: /Seguro Cupra/
-      assert_select "#pending_instalments tbody tr", minimum: 2
-      assert_select "#upcoming_months p.font-amount", count: 6
+      assert_select "#pending_instalments a[href=?]", insurance_path(@family.insurances.find_by!(name: "Seguro Cupra")), minimum: 2
+      assert_select "#upcoming_months span.text-secondary", count: 6
     end
+  end
+
+  # Fulas Bank: a policy opens to what it costs and its instalments; the
+  # form is behind «Editar»; one found in the bank is confirmed from the list.
+  test "a policy opens to its figures and instalments, and a found charge is confirmed from the list" do
+    due = Date.current - 3
+    insurance = @family.insurances.create!(name: "Seguro Cupra", kind: "car", payment_frequency: "custom", account: @vehicle,
+                                           installments: [ { "date" => due.iso8601, "amount" => "150" } ])
+    charge = accounts(:depository).entries.create!(name: "MAPFRE", date: due, amount: 150, currency: "USD", entryable: Transaction.new)
+    insurance.insurance_payments.create!(due_on: due, entry: charge, suggested: true)
+
+    get insurance_url(insurance)
+
+    assert_response :success
+    assert_select "a[href=?]", edit_insurance_path(insurance)
+    assert_select "##{ActionView::RecordIdentifier.dom_id(insurance, :payments)}", text: /150/
+
+    get insurances_url
+
+    assert_select "#pending_instalments form[action=?]", confirm_insurance_payment_path(insurance, due.iso8601)
+    assert_select "##{ActionView::RecordIdentifier.dom_id(insurance)}[href=?]", insurance_path(insurance)
+  end
+
+  test "Fulas Bank: a policy with no renewal date offers the start day's next anniversary" do
+    insurance = @family.insurances.create!(name: "Seguro Cupra", kind: "car", premium: 300, start_date: Date.current - 100)
+
+    get edit_insurance_url(insurance)
+
+    assert_select "input[name='insurance[renewal_date]'][value=?]", (Date.current - 100).advance(years: 1).iso8601
   end
 
   test "adds a policy tied to a vehicle, edits and deletes it" do

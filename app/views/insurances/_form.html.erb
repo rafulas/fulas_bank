@@ -33,7 +33,10 @@
     </div>
     <div class="grid grid-cols-2 gap-2">
       <%= form.date_field :start_date, label: t(".start_date"), data: { insurance_installments_target: "startDate" } %>
-      <%= form.date_field :renewal_date, label: t(".renewal_date") %>
+      <%# Fulas Bank: with no renewal date typed, the start day's next
+          anniversary, as the hint says it renews. %>
+      <%= form.date_field :renewal_date, label: t(".renewal_date"),
+            value: insurance.renewal_date || insurance_default_renewal(insurance) %>
     </div>
     <p class="text-xs text-secondary"><%= t(".renewal_hint") %></p>
 
@@ -74,10 +77,6 @@
   </div>
 
   <%= form.submit t(".submit") %>
-<% end %>
-
-<% if insurance.persisted? %>
-  <%= render "insurances/payments", insurance: insurance %>
 <% end %>
 
 <% if insurance.persisted? %>

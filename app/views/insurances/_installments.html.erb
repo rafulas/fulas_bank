@@ -13,19 +13,19 @@
     <div class="form-field">
       <div class="form-field__body">
         <label class="form-field__label"><%= t("insurances.installments.count") %></label>
-        <input type="number" min="1" max="<%= Insurance::MAX_INSTALLMENTS %>" value="3" class="form-field__input" data-insurance-installments-target="count">
+        <input type="number" autocomplete="off" min="1" max="<%= Insurance::MAX_INSTALLMENTS %>" value="3" class="form-field__input" data-insurance-installments-target="count">
       </div>
     </div>
     <div class="form-field">
       <div class="form-field__body">
         <label class="form-field__label"><%= t("insurances.installments.every_days") %></label>
-        <input type="number" min="1" value="45" class="form-field__input" data-insurance-installments-target="every">
+        <input type="number" autocomplete="off" min="1" value="45" class="form-field__input" data-insurance-installments-target="every">
       </div>
     </div>
     <div class="form-field">
       <div class="form-field__body">
         <label class="form-field__label"><%= t("insurances.installments.each_amount") %></label>
-        <input type="number" min="0" step="0.01" class="form-field__input" data-insurance-installments-target="amount">
+        <input type="number" autocomplete="off" min="0" step="0.01" class="form-field__input" data-insurance-installments-target="amount">
       </div>
     </div>
   </div>
@@ -43,6 +43,12 @@
       <%= render "insurances/installment_row", date: row["date"], amount: row["amount"] %>
     <% end %>
   </div>
+
+  <%# Fulas Bank: what the instalments add up to: the policy's yearly cost. %>
+  <p class="flex items-center justify-between gap-2 border-t border-divider pt-2 text-sm">
+    <span class="text-secondary"><%= t("insurances.installments.total") %></span>
+    <span class="font-figure tabular-nums font-semibold text-primary"><span data-insurance-installments-target="total">0,00</span> <%= Money::Currency.new(insurance.currency || "EUR").symbol %></span>
+  </p>
 
   <template data-insurance-installments-target="template">
     <%= render "insurances/installment_row" %>

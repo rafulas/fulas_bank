@@ -21,7 +21,7 @@
       <% insurances.each do |insurance| %>
         <li class="flex items-start justify-between gap-3 py-2 text-sm">
           <div class="min-w-0">
-            <%= link_to insurance.name, edit_insurance_path(insurance, return_to_account: account.id), data: { turbo_frame: :modal }, class: "text-primary hover:underline" %>
+            <%= link_to insurance.name, insurance_path(insurance, return_to_account: account.id), data: { turbo_frame: :modal }, class: "text-primary hover:underline" %>
             <p class="text-secondary">
               <%= [ insurance.insurer, insurance.coverage ].compact.join(" · ").presence || t("insurances.kinds.#{insurance.kind}") %>
             </p>

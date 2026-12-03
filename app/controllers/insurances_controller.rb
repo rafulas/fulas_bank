@@ -3,13 +3,18 @@
 # property it insures; the form is also opened from that asset's page, with
 # the asset already chosen.
 class InsurancesController < ApplicationController
-  before_action :set_insurance, only: %i[edit update destroy]
+  before_action :set_insurance, only: %i[show edit update destroy]
 
   def index
     # Fulas Bank: a policy not renewed is no longer in force from its end.
     Current.family.insurances.expire_ended!
     @overview = Insurance::Overview.new(Current.family, assets: insurable_assets)
     @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t(".title"), nil ] ]
+  end
+
+  # Fulas Bank: a policy opens to what it costs, its instalments with their
+  # bank charges, and its details and files; «Editar» opens the form.
+  def show
   end
 
   def new

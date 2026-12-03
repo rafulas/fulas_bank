@@ -41,8 +41,37 @@ class Insurance::Overview
     active.select { |insurance| insurance.renews_soon?(today) }.sort_by { |insurance| insurance.next_renewal(today) }
   end
 
+  # Fulas Bank: the next policy that renews; one that will not be renewed
+  # is not renewing, it ends (see #next_ending).
   def next_renewal
-    active.select(&:renewal_date).min_by { |insurance| insurance.next_renewal(today) }
+    active.select { |insurance| insurance.renewal_date && insurance.ends_on.nil? }.min_by { |insurance| insurance.next_renewal(today) }
+  end
+
+  # Fulas Bank: the next policy in force that ends without renewing.
+  def next_ending
+    active.select(&:ends_on).min_by(&:ends_on)
+  end
+
+  # Fulas Bank: the policies of a list grouped as the page shows them:
+  # vehicles and home, life and health, then the rest. [[group, [insurances]]].
+  GROUPS = {
+    "assets" => %w[car motorcycle home],
+    "people" => %w[life health accident burial]
+  }.freeze
+
+  def grouped(list)
+    list.group_by { |insurance| GROUPS.find { |_, kinds| kinds.include?(insurance.kind) }&.first || "other" }
+        .sort_by { |group, _| (GROUPS.keys + [ "other" ]).index(group) }
+  end
+
+  # Fulas Bank: the pending instalments whose bank charge the app found, to
+  # confirm; and the rest, still to come or not yet found.
+  def instalments_to_confirm
+    pending_instalments.select { |_, instalment| instalment.status(today) == :suggested }
+  end
+
+  def instalments_to_come
+    pending_instalments.reject { |_, instalment| instalment.status(today) == :suggested }
   end
 
   # The vehicles and properties with no policy in force tied to them.

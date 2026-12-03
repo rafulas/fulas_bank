@@ -4,57 +4,52 @@
     place (Insurances::PaymentsController), so the form stays open. %>
 <% instalments = insurance.recent_instalments(today) %>
 
+<%# Fulas Bank: one line per instalment: its number and day, the charge that
+    paid it under them; its amount, status and the action at hand on the
+    right (↶ undoes a link). %>
 <% if instalments.any? %>
-  <%= render DS::Card.new(id: dom_id(insurance, :payments), class: "gap-3") do %>
-    <div class="space-y-1">
-      <h3 class="text-sm font-medium text-primary"><%= t("insurances.payments.title") %></h3>
-      <p class="text-xs text-secondary"><%= t("insurances.payments.hint") %></p>
-    </div>
-
-    <ul class="divide-y divide-subdued">
+  <section id="<%= dom_id(insurance, :payments) %>" class="rounded-xl bg-container shadow-border-xs px-5 py-4">
+    <h3 class="text-base font-semibold text-primary"><%= t("insurances.payments.title") %></h3>
+    <ul class="mt-1">
       <% instalments.each do |instalment| %>
         <% due = instalment.date.iso8601 %>
         <% status = instalment.status(today) %>
-        <li class="py-2 space-y-2 text-sm">
-          <div class="flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <p class="text-primary"><%= t("insurances.payments.instalment", number: instalment.number, count: instalment.count, date: l(instalment.date, format: "%d/%m/%Y")) %></p>
-              <% if (charge = instalment.payment&.entry) %>
-                <p class="text-xs text-secondary truncate">
-                  <%= link_to charge.name, transaction_path(charge), data: { turbo_frame: :drawer }, class: "underline" %>
-                  · <%= charge.account.name %> · <%= l(charge.date, format: "%d/%m/%Y") %>
-                </p>
-              <% end %>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="privacy-sensitive whitespace-nowrap"><%= format_money(instalment.amount) %></span>
-              <%= render DS::Pill.new(label: t("insurances.payments.statuses.#{status}"), tone: insurance_payment_tone(status), marker: false, size: :sm) %>
-            </div>
+        <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3 border-t border-divider text-sm">
+          <div class="min-w-0">
+            <p class="font-semibold text-primary"><%= t("insurances.payments.instalment", number: instalment.number, count: instalment.count, date: l(instalment.date, format: "%-d %b %Y")) %></p>
+            <% if (charge = instalment.payment&.entry) %>
+              <p class="truncate text-xs text-secondary">
+                <%= link_to charge.name, transaction_path(charge), data: { turbo_frame: :drawer }, class: "underline" %>
+                · <%= charge.account.name %> · <%= l(charge.date, format: "%-d %b") %>
+              </p>
+            <% elsif status != :paid %>
+              <p class="text-xs text-secondary"><%= t("insurances.payments.no_charge") %></p>
+            <% end %>
           </div>
-
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            <span class="font-figure tabular-nums font-semibold text-primary whitespace-nowrap privacy-sensitive"><%= format_money(instalment.amount) %></span>
+            <%= render DS::Pill.new(label: t("insurances.payments.statuses.#{status}"), tone: insurance_payment_tone(status), marker: false, size: :sm) %>
             <% case status %>
             <% when :suggested %>
               <%= render DS::Button.new(text: t("insurances.payments.confirm"), icon: "check", variant: :primary, size: :sm, href: confirm_insurance_payment_path(insurance, due, from: "policy"), method: :patch) %>
               <%= render DS::Button.new(text: t("insurances.payments.reject"), icon: "x", variant: :outline, size: :sm, href: reject_insurance_payment_path(insurance, due, from: "policy"), method: :delete) %>
             <% when :paid %>
-              <%= render DS::Button.new(text: t("insurances.payments.clear"), icon: "undo-2", variant: :ghost, size: :sm, href: clear_insurance_payment_path(insurance, due, from: "policy"), method: :delete) %>
+              <%= render DS::Button.new(icon: "undo-2", variant: :icon, size: :sm, href: clear_insurance_payment_path(insurance, due, from: "policy"), method: :delete,
+                    aria: { label: t("insurances.payments.clear") }, title: t("insurances.payments.clear")) %>
             <% else %>
               <% insurance.payment_candidates(instalment.date, instalment.amount).each do |candidate| %>
                 <%= render DS::Button.new(
                       text: t("insurances.payments.link_to", date: l(candidate.date, format: "%d/%m"), amount: format_money(candidate.amount_money)),
-                      icon: "link",
-                      variant: :outline,
-                      size: :sm,
-                      href: link_insurance_payment_path(insurance, due, entry_id: candidate.id, from: "policy"),
-                      method: :post
+                      icon: "link", variant: :outline, size: :sm,
+                      href: link_insurance_payment_path(insurance, due, entry_id: candidate.id, from: "policy"), method: :post
                     ) %>
               <% end %>
-              <%= render DS::Button.new(text: t("insurances.payments.mark_paid"), icon: "check", variant: :ghost, size: :sm, href: mark_paid_insurance_payment_path(insurance, due, from: "policy"), method: :post) %>
+              <%= render DS::Button.new(text: t("insurances.payments.mark_paid"), icon: "check", variant: :outline, size: :sm, href: mark_paid_insurance_payment_path(insurance, due, from: "policy"), method: :post) %>
             <% end %>
           </div>
         </li>
       <% end %>
     </ul>
-  <% end %>
+    <p class="mt-2 text-xs text-secondary"><%= t("insurances.payments.hint") %></p>
+  </section>
 <% end %>

@@ -17,10 +17,29 @@ export default class extends Controller {
     "template",
     "row",
     "fillError",
+    "total",
   ];
 
   connect() {
     this.toggle();
+    this.sum();
+  }
+
+  // Fulas Bank: the total of the instalments, under them: what the policy
+  // costs a year.
+  sum() {
+    if (!this.hasTotalTarget) return;
+
+    const total = this.rowTargets.reduce((acc, row) => {
+      const value = Number.parseFloat(
+        row.querySelector("input[type='number']")?.value || "0",
+      );
+      return acc + (Number.isNaN(value) ? 0 : value);
+    }, 0);
+    this.totalTarget.textContent = new Intl.NumberFormat(
+      document.documentElement.lang || "es",
+      { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+    ).format(total);
   }
 
   toggle() {
@@ -43,6 +62,7 @@ export default class extends Controller {
     event.currentTarget
       .closest("[data-insurance-installments-target='row']")
       ?.remove();
+    this.sum();
   }
 
   fill(event) {
@@ -66,6 +86,7 @@ export default class extends Controller {
       row.querySelector("input[type='date']").value = this.isoDate(date);
       row.querySelector("input[type='number']").value = this.amountTarget.value;
     }
+    this.sum();
   }
 
   isoDate(date) {
