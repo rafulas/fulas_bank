@@ -100,6 +100,8 @@ en:
       lowest: Lowest point
     empty: No data for the ticked accounts.
     options:
+      summary_title: Period, accounts and sections
+      summary_line: "%{period} · %{accounts} of %{total} accounts · %{sections} sections"
       label: What goes in the report
       presets: Saved configurations
       period: Income and spending period

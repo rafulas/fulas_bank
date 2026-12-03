@@ -1,137 +1,44 @@
-<%# Fulas Bank: the columns follow the width the page actually has (with
-    the side panels open or closed), not the window's, and figures never
-    break across lines. %>
-<div class="@container">
-<div class="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-3">
-  <%# Total Income Card %>
-  <div class="bg-container rounded-xl shadow-border-xs px-5 py-4">
-    <div class="flex items-start justify-between mb-3">
-      <div class="flex items-center gap-2">
-        <%= icon("trending-up", size: "sm") %>
-        <h3 class="font-sans text-xs font-semibold uppercase tracking-wider text-secondary truncate">
-          <%= t("reports.summary.total_income") %>
-        </h3>
-      </div>
+<%# Fulas Bank: the period's figures in one card, as in the rest of the app:
+    what was saved in large; income and spending against the period before,
+    and how much of the budget was used. %>
+<% figure = "font-figure tabular-nums text-lg font-semibold leading-tight whitespace-nowrap privacy-sensitive" %>
+<% figure_title = "text-xs font-bold uppercase tracking-wider text-secondary" %>
+<% change = ->(value, good_when) do %>
+  <% if value %>
+    <% good = good_when == :up ? value >= 0 : value <= 0 %>
+    <dd class="<%= class_names("text-xs privacy-sensitive", good ? "text-success" : "text-destructive") %>">
+      <%= value >= 0 ? "+" : "" %><%= format_percent(value) %> <%= t("reports.summary.vs_previous") %>
+    </dd>
+  <% end %>
+<% end %>
+<section class="rounded-xl bg-container shadow-border-xs border-t-4 border-t-brand px-5 pt-5 pb-2" data-testid="reports-summary">
+  <h2 class="<%= figure_title %>"><%= t("reports.summary.net_savings") %> · <%= t("reports.summary.income_minus_expenses") %></h2>
+  <p class="<%= class_names("font-figure tabular-nums text-4xl lg:text-5xl font-semibold leading-tight whitespace-nowrap privacy-sensitive mt-1.5", metrics[:net_savings] >= 0 ? "text-success" : "text-destructive") %>">
+    <%= metrics[:net_savings].format %>
+  </p>
+  <dl class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-x-5">
+    <div class="py-3 border-t border-divider">
+      <dt class="<%= figure_title %>"><%= t("reports.summary.total_income") %></dt>
+      <dd class="<%= figure %> text-success mt-1"><%= metrics[:current_income].format %></dd>
+      <% change.call(metrics[:income_change], :up) %>
     </div>
-
-    <div class="space-y-2">
-      <p class="font-amount text-xl font-semibold whitespace-nowrap text-primary privacy-sensitive">
-        <%= metrics[:current_income].format %>
-      </p>
-
-      <% if metrics[:income_change] %>
-        <div class="flex flex-wrap items-center gap-x-1.5 privacy-sensitive">
-          <% if metrics[:income_change] >= 0 %>
-            <%= icon("arrow-up", size: "sm") %>
-            <span class="text-sm font-medium text-success">
-              +<%= format_percent(metrics[:income_change]) %>
-            </span>
-          <% else %>
-            <%= icon("arrow-down", size: "sm") %>
-            <span class="text-sm font-medium text-destructive">
-              <%= format_percent(metrics[:income_change]) %>
-            </span>
-          <% end %>
-          <span class="text-sm text-subdued whitespace-nowrap">
-            <%= t("reports.summary.vs_previous") %>
-          </span>
-        </div>
-      <% end %>
+    <div class="py-3 border-t border-divider">
+      <dt class="<%= figure_title %>"><%= t("reports.summary.total_expenses") %></dt>
+      <dd class="<%= figure %> text-destructive mt-1"><%= metrics[:current_expenses].format %></dd>
+      <% change.call(metrics[:expense_change], :down) %>
     </div>
-  </div>
-
-  <%# Total Expenses Card %>
-  <div class="bg-container rounded-xl shadow-border-xs px-5 py-4">
-    <div class="flex items-start justify-between mb-3">
-      <div class="flex items-center gap-2">
-        <%= icon("trending-down", class: "w-5 h-5") %>
-        <h3 class="font-sans text-xs font-semibold uppercase tracking-wider text-secondary truncate">
-          <%= t("reports.summary.total_expenses") %>
-        </h3>
-      </div>
-    </div>
-
-    <div class="space-y-2">
-      <p class="font-amount text-xl font-semibold whitespace-nowrap text-primary privacy-sensitive">
-        <%= metrics[:current_expenses].format %>
-      </p>
-
-      <% if metrics[:expense_change] %>
-        <div class="flex flex-wrap items-center gap-x-1.5 privacy-sensitive">
-          <% if metrics[:expense_change] >= 0 %>
-            <%= icon("arrow-up", class: "w-4 h-4 text-destructive") %>
-            <span class="text-sm font-medium text-destructive">
-              +<%= format_percent(metrics[:expense_change]) %>
-            </span>
-          <% else %>
-            <%= icon("arrow-down", class: "w-4 h-4 text-success") %>
-            <span class="text-sm font-medium text-success">
-              <%= format_percent(metrics[:expense_change]) %>
-            </span>
-          <% end %>
-          <span class="text-sm text-subdued whitespace-nowrap">
-            <%= t("reports.summary.vs_previous") %>
-          </span>
-        </div>
-      <% end %>
-    </div>
-  </div>
-
-  <%# Net Savings Card %>
-  <div class="bg-container rounded-xl shadow-border-xs px-5 py-4">
-    <div class="flex items-start justify-between mb-3">
-      <div class="flex items-center gap-2">
-        <%= icon("piggy-bank", class: "w-5 h-5") %>
-        <h3 class="font-sans text-xs font-semibold uppercase tracking-wider text-secondary truncate">
-          <%= t("reports.summary.net_savings") %>
-        </h3>
-      </div>
-    </div>
-
-    <div class="space-y-2">
-      <p class="font-amount text-xl font-semibold whitespace-nowrap privacy-sensitive <%= metrics[:net_savings] >= 0 ? "text-success" : "text-destructive" %>">
-        <%= metrics[:net_savings].format %>
-      </p>
-
-      <p class="text-sm text-subdued">
-        <%= t("reports.summary.income_minus_expenses") %>
-      </p>
-    </div>
-  </div>
-
-  <%# Budget Performance Card %>
-  <div class="bg-container rounded-xl shadow-border-xs px-5 py-4">
-    <div class="flex items-start justify-between mb-3">
-      <div class="flex items-center gap-2">
-        <%= icon("gauge", class: "w-5 h-5") %>
-        <h3 class="font-sans text-xs font-semibold uppercase tracking-wider text-secondary truncate">
-          <%= t("reports.summary.budget_performance") %>
-        </h3>
-      </div>
-    </div>
-
-    <div class="space-y-2">
+    <div class="py-3 border-t border-divider">
+      <dt class="<%= figure_title %>"><%= t("reports.summary.budget_performance") %></dt>
       <% if metrics[:budget_percent] %>
-        <p class="font-amount text-xl font-semibold whitespace-nowrap text-primary privacy-sensitive">
-          <%= format_percent(metrics[:budget_percent]) %>
-        </p>
-
-        <div class="space-y-1.5">
-          <div class="h-2 bg-surface-inset rounded-full overflow-hidden">
-            <div class="h-full <%= metrics[:budget_percent] >= 100 ? "bg-destructive" : metrics[:budget_percent] >= 80 ? "bg-warning" : "bg-success" %> rounded-full transition-all"
-                 style="width: <%= [metrics[:budget_percent], 100].min %>%"></div>
-          </div>
-
-          <p class="text-sm text-subdued">
-            <%= t("reports.summary.of_budget_used") %>
-          </p>
-        </div>
+        <dd class="<%= figure %> text-primary mt-1"><%= format_percent(metrics[:budget_percent]) %></dd>
+        <dd class="mt-1.5 h-1.5 rounded-full bg-surface-inset overflow-hidden">
+          <span class="block h-full rounded-full <%= metrics[:budget_percent] >= 100 ? "bg-destructive" : metrics[:budget_percent] >= 80 ? "bg-warning" : "bg-success" %>"
+                style="width: <%= [ metrics[:budget_percent], 100 ].min %>%"></span>
+        </dd>
+        <dd class="text-xs text-secondary mt-1"><%= t("reports.summary.of_budget_used") %></dd>
       <% else %>
-        <p class="text-base text-subdued">
-          <%= t("reports.summary.no_budget_data") %>
-        </p>
+        <dd class="text-sm text-secondary mt-1"><%= t("reports.summary.no_budget_data") %></dd>
       <% end %>
     </div>
-  </div>
-</div>
-</div>
+  </dl>
+</section>

@@ -100,6 +100,8 @@ es:
       lowest: Punto más bajo
     empty: No hay datos para las cuentas marcadas.
     options:
+      summary_title: Periodo, cuentas y secciones
+      summary_line: "%{period} · %{accounts} de %{total} cuentas · %{sections} secciones"
       label: Qué entra en el informe
       presets: Configuraciones guardadas
       period: Periodo de ingresos y gastos

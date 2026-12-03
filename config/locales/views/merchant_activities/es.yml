@@ -2,6 +2,9 @@
 es:
   merchant_activities:
     index:
+      merchants_count:
+        one: "1 comercio"
+        other: "%{count} comercios"
       title: Comercios
       subtitle: Lo que has gastado en cada comercio en el periodo. Los movimientos sin comercio cuentan con su propio nombre.
       search_placeholder: Buscar comercio

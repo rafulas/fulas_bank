@@ -46,4 +46,13 @@ class StatusReportsControllerTest < ActionDispatch::IntegrationTest
       delete report_preset_url(preset)
     end
   end
+
+  # Fulas Bank: what the Informe covers is one folded line on top, so the
+  # report shows first on the iPad.
+  test "the choices are folded into one line above the report" do
+    get status_report_url
+
+    assert_response :success
+    assert_select "details[data-testid='report-options']:not([open]) summary", text: /#{I18n.t("status_reports.options.summary_title")}/
+  end
 end

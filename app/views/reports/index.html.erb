@@ -3,7 +3,7 @@
     <%= render "shared/analysis_tabs" %>
     <header class="flex justify-between items-center text-primary font-medium gap-4">
       <div class="space-y-1">
-        <h1 class="text-xl lg:text-3xl font-medium text-primary">
+        <h1 class="text-2xl lg:text-3xl font-semibold text-primary">
           <%= t("reports.index.title") %>
         </h1>
         <p class="text-sm lg:text-base text-secondary">
@@ -189,6 +189,26 @@
         </section>
       <% end %>
     </div>
+
+    <%# Fulas Bank: net worth and investments, on their own pages. %>
+    <section class="rounded-xl bg-container shadow-border-xs px-5 py-2" aria-label="<%= t("reports.index.elsewhere") %>" data-testid="reports-elsewhere">
+      <% [ [ "landmark", t("reports.net_worth.title"), t("reports.index.net_worth_hint"), net_worth_path, "net_worth" ],
+           [ "line-chart", t("reports.investment_performance.title"), t("reports.index.investments_hint"), investments_overview_path, "investments" ] ].each do |icon_name, title, hint, href, key| %>
+        <div class="flex items-center justify-between gap-3 py-3 border-t border-divider first:border-t-0">
+          <%= link_to href, class: "flex min-w-0 flex-1 items-center gap-3 hover:underline" do %>
+            <%= icon icon_name, size: "sm" %>
+            <span class="min-w-0">
+              <span class="block text-sm font-semibold text-primary"><%= title %></span>
+              <span class="block truncate text-xs text-secondary"><%= hint %></span>
+            </span>
+          <% end %>
+          <% shown = params[:show] == key %>
+          <%= render DS::Link.new(text: t(shown ? "reports.index.hide_here" : "reports.index.show_here"), variant: :ghost, size: :sm,
+                href: reports_path(request.query_parameters.except("show").merge(shown ? {} : { show: key }))) %>
+          <%= link_to href, aria: { label: title } do %><%= icon "chevron-right", size: "sm" %><% end %>
+        </div>
+      <% end %>
+    </section>
   <% else %>
     <%# Empty State %>
     <section>
