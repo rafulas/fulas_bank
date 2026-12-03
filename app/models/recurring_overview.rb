@@ -17,9 +17,15 @@ class RecurringOverview
   # What a series' kind is called here.
   TAB_FOR_KIND = { "fixed" => "fixed", "bill" => "bills", "subscription" => "subscriptions" }.freeze
 
-  Row = Data.define(:series, :kind, :amount, :monthly, :next_date, :price_change) do
+  Row = Data.define(:series, :kind, :amount, :monthly, :next_date, :price_change, :today) do
     def name
       series.display_name
+    end
+
+    # Fulas Bank: a payment whose day went by without its charge: said in
+    # red instead of passing for the next one.
+    def overdue?
+      next_date.present? && next_date < today
     end
 
     def income?
@@ -53,13 +59,67 @@ class RecurringOverview
     TAB_FOR_KIND.fetch(series.fulas_kind)
   end
 
+  # Every active series but those of the loans taken out of the pay.
   def rows
-    @rows ||= series_list.map { |series| build_row(series) }
-                         .sort_by { |row| [ row.next_date || Date::Infinity.new, row.name.to_s ] }
+    @rows ||= all_rows.reject { |row| payroll?(row.series) }
   end
 
   def rows_for(tab)
     tab == "all" ? rows : rows.select { |row| row.kind == tab }
+  end
+
+  # Fulas Bank: a loan taken out of the pay never touches a bank account: its
+  # instalment and the pay that covers it are both booked in the loan
+  # (Loan::PayrollDeduction), so they come in and go out alike. Shown in one
+  # folded line, out of every total, instead of pairs that only inflated
+  # what comes in and what goes out.
+  def payroll_rows
+    @payroll_rows ||= all_rows.select { |row| payroll?(row.series) }
+  end
+
+  # What the loans taken out of the pay take every month.
+  def payroll_monthly
+    Money.new(payroll_rows.reject(&:income?).sum(0.to_d) { |row| row.monthly.amount }, currency)
+  end
+
+  def payroll_net
+    Money.new(payroll_rows.sum(0.to_d) { |row| row.income? ? row.monthly.amount : -row.monthly.amount }, currency)
+  end
+
+  def payroll_loans_count
+    payroll_rows.map { |row| row.series.loan_account_id || row.series.account_id }.uniq.size
+  end
+
+  # Fulas Bank: the list in groups, as its mockup: what comes in, then what
+  # goes out by kind, each with what it adds up to a month. A tab keeps the
+  # groups of its kind.
+  Group = Data.define(:key, :rows, :monthly)
+
+  def groups(tab)
+    list = rows_for(tab)
+    incoming = list.select(&:income?)
+    result = []
+    result << Group.new(key: "income", rows: incoming, monthly: sum_monthly(incoming)) if incoming.any?
+    (tab == "all" ? KINDS : [ tab ]).each do |kind|
+      outgoing = list.select { |row| row.kind == kind && !row.income? }
+      result << Group.new(key: kind, rows: outgoing, monthly: sum_monthly(outgoing)) if outgoing.any? || (kind == "fixed" && payroll_rows.any?)
+    end
+    result
+  end
+
+  # Whether the loans taken out of the pay show in this tab.
+  def payroll_in?(tab)
+    payroll_rows.any? && tab.in?(%w[all fixed])
+  end
+
+  # What goes out every month for everything recurring, how many series that
+  # is, what comes in, and what is left.
+  def outgoing_count
+    rows.count { |row| !row.income? }
+  end
+
+  def monthly_free
+    monthly_income - fixed_costs
   end
 
   def count(tab)
@@ -91,6 +151,25 @@ class RecurringOverview
   end
 
   private
+    def all_rows
+      @all_rows ||= series_list.map { |series| build_row(series) }
+                               .sort_by { |row| [ row.next_date || Date::Infinity.new, row.name.to_s ] }
+    end
+
+    def sum_monthly(list)
+      Money.new(list.sum(0.to_d) { |row| row.monthly.amount }, currency)
+    end
+
+    def payroll?(series)
+      payroll_loan_account_ids.include?(series.account_id) || payroll_loan_account_ids.include?(series.loan_account_id)
+    end
+
+    def payroll_loan_account_ids
+      @payroll_loan_account_ids ||= family.accounts.where(accountable_type: "Loan")
+                                          .joins("INNER JOIN loans ON loans.id = accounts.accountable_id")
+                                          .where(loans: { payroll_deducted: true }).pluck(:id).to_set
+    end
+
     def series_list
       family.recurring_transactions.accessible_by(user).active
             .includes(:merchant, :recurrence_rules, :recurring_price_changes, category: :parent, destination_account: :accountable)
@@ -104,7 +183,8 @@ class RecurringOverview
         amount: to_family_currency(series.amount_money.abs),
         monthly: to_family_currency(series.monthly_equivalent_amount.abs),
         next_date: series.next_due_date,
-        price_change: series.recent_price_changes(1).first&.then { |change| change if change.effective_on >= today << PRICE_CHANGE_MONTHS }
+        price_change: series.recent_price_changes(1).first&.then { |change| change if change.effective_on >= today << PRICE_CHANGE_MONTHS },
+        today: today
       )
     end
 
