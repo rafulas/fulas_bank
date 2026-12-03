@@ -17,6 +17,7 @@ es:
       one: "%{amount} · 1 movimiento"
       other: "%{amount} · %{count} movimientos"
     index:
+      this_month: Este mes
       spent: Gastado
       income: Ingresado
       fixed_variable: Fijos y variables, últimos 12 meses

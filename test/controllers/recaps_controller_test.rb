@@ -39,7 +39,7 @@ class RecapsControllerTest < ActionDispatch::IntegrationTest
     get report_recap_path(recap)
 
     assert_response :ok
-    assert_select "turbo-frame#recap_report h2"
+    assert_select "turbo-frame#recap_report p.font-semibold"
   end
 
   test "an unknown or future period is not found" do

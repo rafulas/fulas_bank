@@ -9,6 +9,7 @@ class SpendingSplitsControllerTest < ActionDispatch::IntegrationTest
 
   test "the Resumen shows the split and the settings save the target and the classes" do
     get category_summaries_url
+    follow_redirect!
     assert_response :success
     assert_select "a[href=?]", edit_spending_split_path
 

@@ -1,0 +1,265 @@
+<%# locals: (analysis:, summary:, period:, spending_split:, observations:, fixed_variable:, spending_vs_normal: nil, recap: nil) %>
+<%# Fulas Bank: the Resumen, as its mockup (Mes and Resúmenes in one): one card
+    with the result, what was spent and earned (against the period before
+    when it is a week or a month), the saving and the daily average, the
+    written report and the month's close; the month against what is normal
+    beside where the money went; the biggest expenses beside the recurring
+    payments and tags; the 50/30/20 split; and, folded, the calendar, the
+    last months, the daily average, the merchants and fixed against
+    variable. %>
+<% currency = analysis.currency %>
+<% figure = "font-figure tabular-nums text-lg font-semibold leading-tight whitespace-nowrap privacy-sensitive" %>
+<% figure_title = "text-xs font-bold uppercase tracking-wider text-secondary" %>
+<% change_line = ->(change, good_when) do %>
+  <% if change %>
+    <% rounded = change.round %>
+    <% good = good_when == :up ? rounded >= 0 : rounded <= 0 %>
+    <dd class="<%= class_names("text-xs privacy-sensitive", good ? "text-success" : "text-destructive") %>">
+      <%= t("recaps.overview.change", sign: (rounded.negative? ? "−" : "+"), value: rounded.abs, previous: recap.previous_period_name) %>
+    </dd>
+  <% end %>
+<% end %>
+
+<div class="space-y-4">
+  <section class="rounded-xl bg-container shadow-border-xs border-t-4 border-t-brand px-5 pt-5 pb-3" aria-labelledby="recap-result-title" data-testid="recap-hero">
+    <h2 id="recap-result-title" class="<%= figure_title %>"><%= recap ? t("recaps.overview.result_#{recap.kind}") : category_summary_total_label(period) %></h2>
+    <p class="<%= class_names("font-figure tabular-nums text-4xl lg:text-5xl font-semibold leading-tight whitespace-nowrap privacy-sensitive mt-1.5", analysis.net.negative? ? "text-destructive" : "text-success") %>">
+      <%= format_money(analysis.net, precision: 0) %>
+    </p>
+    <dl class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-x-5">
+      <div class="py-3 border-t border-divider">
+        <dt class="<%= figure_title %>"><%= t("recaps.overview.spent") %></dt>
+        <dd class="<%= figure %> text-destructive mt-1"><%= format_money(analysis.spent, precision: 0) %></dd>
+        <% change_line.call(recap.spent_change, :down) if recap %>
+      </div>
+      <div class="py-3 border-t border-divider">
+        <dt class="<%= figure_title %>"><%= t("recaps.overview.income") %></dt>
+        <dd class="<%= figure %> text-success mt-1"><%= format_money(analysis.income, precision: 0) %></dd>
+        <% change_line.call(recap.income_change, :up) if recap %>
+      </div>
+      <div class="py-3 border-t border-divider">
+        <dt class="<%= figure_title %>"><%= t("recaps.overview.savings_rate") %></dt>
+        <dd class="<%= figure %> text-primary mt-1"><%= format_percent(analysis.savings_rate) %></dd>
+        <dd class="text-xs text-secondary"><%= t("recaps.overview.savings_rate_note") %></dd>
+      </div>
+      <div class="py-3 border-t border-divider">
+        <dt class="<%= figure_title %>"><%= t("recaps.overview.daily") %></dt>
+        <dd class="<%= figure %> text-primary mt-1"><%= format_money(analysis.daily_average, precision: 0) %></dd>
+        <dd class="text-xs text-secondary"><%= t("recaps.overview.daily_note", count: analysis.days_elapsed) %></dd>
+      </div>
+    </dl>
+
+    <% if recap && (plan = recap.month_plan) && plan.budget_total.amount.positive? %>
+      <% over = plan.budget_spent.amount > plan.budget_total.amount %>
+      <div class="flex items-center justify-between gap-3 py-2.5 border-t border-divider text-sm">
+        <span class="text-secondary"><%= t(over ? "recaps.show.over_budget" : "recaps.show.under_budget") %></span>
+        <span class="<%= class_names("font-figure tabular-nums font-semibold privacy-sensitive whitespace-nowrap", over ? "text-destructive" : "text-success") %>">
+          <%= format_money(Money.new((plan.budget_total.amount - plan.budget_spent.amount).abs, currency), precision: 0) %>
+        </span>
+      </div>
+    <% end %>
+
+    <% if recap %>
+      <%# The written report, loaded apart: it may wait on the LLM. %>
+      <div class="border-t border-divider py-3">
+        <%= turbo_frame_tag "recap_report", src: report_recap_path(recap), loading: :lazy do %>
+          <div class="flex items-center gap-2 text-sm text-secondary" aria-busy="true">
+            <%= icon "loader-circle", size: "sm", class: "animate-spin" %>
+            <span><%= t("recaps.show.report_loading") %></span>
+          </div>
+        <% end %>
+      </div>
+
+      <% if recap.month? && recap.closed? %>
+        <% month_close = MonthClose.new(recap) %>
+        <%= link_to month_close_path(month_close), class: "flex items-center gap-3 border-t border-divider py-3 text-sm text-primary hover:underline" do %>
+          <%= icon(month_close.done? ? "circle-check" : "list-checks", size: "sm") %>
+          <span class="min-w-0 flex-1"><%= month_close.done? ? t("recaps.show.close_done") : t("recaps.show.close_pending", count: month_close.pending_steps.size) %></span>
+          <%= icon "chevron-right", size: "sm" %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <%# The month against what is normal, beside where the money went. %>
+  <div class="@container">
+    <div class="grid gap-4 items-start @2xl:grid-cols-2">
+      <% if spending_vs_normal %>
+        <div class="min-w-0"><%= render "category_summaries/spending_vs_normal", comparison: spending_vs_normal %></div>
+      <% end %>
+
+      <% rows = summary.visible_rows %>
+      <% expense_rows = rows.select { |row| row.total.negative? && !row.transfers? && !row.excluded? } %>
+      <% income_rows = rows.select { |row| row.total.positive? && !row.transfers? && !row.excluded? } %>
+      <% other_rows = rows - expense_rows - income_rows %>
+      <section class="min-w-0 rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="recap-categories-title" data-testid="recap-categories">
+        <h2 id="recap-categories-title" class="text-base font-semibold text-primary leading-9"><%= t("recaps.overview.categories") %></h2>
+        <%= render DS::Tabs.new(active_tab: "spent") do |tabs| %>
+          <%# Gastos / Ingresos, at the right of the title. %>
+          <%= tabs.with_nav(classes: "!mb-0 w-48 ml-auto -mt-9") do |nav| %>
+            <%= nav.with_btn(id: "spent", label: t("recaps.overview.spent_tab")) %>
+            <%= nav.with_btn(id: "income", label: t("recaps.overview.income_tab")) %>
+          <% end %>
+          <% { "spent" => [ expense_rows, analysis.spent ], "income" => [ income_rows, analysis.income ] }.each do |tab, (list, total)| %>
+            <%= tabs.with_panel(tab_id: tab) do %>
+              <% top = total.amount.abs %>
+              <% list.each do |row| %>
+                <% share = top.positive? ? (row.total.abs / top * 100) : 0 %>
+                <%= link_to category_summary_root_path(row, period), data: { turbo_frame: "_top" }, class: "block py-2.5 border-t border-divider first:border-t-0 mt-2 first:mt-3 hover:bg-container-hover rounded-lg" do %>
+                  <span class="flex items-center justify-between gap-3 text-sm">
+                    <span class="flex min-w-0 items-center gap-2">
+                      <span class="size-2 shrink-0 rounded-full" style="background-color: <%= row.category.color %>"></span>
+                      <span class="truncate font-semibold text-primary"><%= row.category.display_name %></span>
+                    </span>
+                    <span class="shrink-0 font-figure tabular-nums font-semibold text-primary whitespace-nowrap privacy-sensitive">
+                      <%= format_money(Money.new(row.total.abs, currency), precision: 0) %>
+                      <span class="font-normal text-secondary"><%= number_to_percentage(share, precision: 0) %></span>
+                    </span>
+                  </span>
+                  <span class="mt-1.5 block h-1.5 rounded-full bg-surface-inset overflow-hidden">
+                    <span class="block h-full rounded-full" style="width: <%= share.round(1) %>%; background-color: <%= row.category.color %>"></span>
+                  </span>
+                <% end %>
+              <% end %>
+              <% if list.empty? %>
+                <p class="py-3 text-sm text-secondary"><%= t("recaps.overview.none") %></p>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+        <%# Transfers and excluded, apart: they are not spending. %>
+        <% other_rows.each do |row| %>
+          <%= link_to category_summary_root_path(row, period), data: { turbo_frame: "_top" },
+                class: "flex items-center justify-between gap-3 border-t border-divider pt-2.5 mt-1 text-xs text-secondary hover:text-primary" do %>
+            <span class="flex items-center gap-1.5"><%= icon(row.transfers? ? "arrow-left-right" : "eye-off", size: "xs") %><%= row.category.display_name %></span>
+            <span class="font-figure tabular-nums privacy-sensitive"><%= category_summary_value(row, summary) %></span>
+          <% end %>
+        <% end %>
+        <div class="mt-2 flex justify-end">
+          <%= render DS::Link.new(text: t("category_summaries.index.edit_categories"), icon: "folder-pen", variant: :ghost, size: :sm, href: categories_path) %>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <%# The biggest expenses beside the recurring payments and the tags. %>
+  <div class="@container">
+    <div class="grid gap-4 items-start @2xl:grid-cols-2">
+      <% biggest = recap ? recap.biggest_expenses : analysis.biggest_expenses %>
+      <% if biggest.any? %>
+        <section class="min-w-0 rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="recap-biggest-title">
+          <h2 id="recap-biggest-title" class="text-base font-semibold text-primary mb-1"><%= t("recaps.show.biggest_expenses") %></h2>
+          <% biggest.each do |entry| %>
+            <% category = entry.entryable.category %>
+            <%= link_to entry_path(entry), data: { turbo_frame: "drawer", turbo_prefetch: false }, class: "flex items-center justify-between gap-3 py-2.5 border-t border-divider hover:bg-container-hover rounded-lg" do %>
+              <span class="flex min-w-0 items-center gap-2.5">
+                <span class="size-2 shrink-0 rounded-full" style="background-color: <%= category&.color || Category::UNCATEGORIZED_COLOR %>"></span>
+                <span class="min-w-0">
+                  <span class="block truncate text-sm font-semibold text-primary"><%= entry.name %></span>
+                  <span class="block truncate text-xs text-secondary"><%= l(entry.date, format: "%-d %b") %><% if category %> · <%= category.display_name %><% end %></span>
+                </span>
+              </span>
+              <span class="shrink-0 font-figure tabular-nums text-sm font-semibold text-primary whitespace-nowrap privacy-sensitive"><%= format_money(entry.amount_money.abs) %></span>
+            <% end %>
+          <% end %>
+        </section>
+      <% end %>
+
+      <div class="min-w-0 space-y-4">
+        <% if recap && (plan = recap.month_plan) && plan.payments.any? %>
+          <section class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="recap-recurring-title">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h2 id="recap-recurring-title" class="text-base font-semibold text-primary"><%= t("recaps.show.recurring") %></h2>
+              <%= link_to t("recaps.overview.open_plan"), month_plan_path(month: plan.month.strftime("%Y-%m")), class: "text-xs text-secondary hover:text-primary" %>
+            </div>
+            <div class="flex items-center justify-between gap-3 text-sm">
+              <span><strong class="font-figure tabular-nums privacy-sensitive"><%= format_money(plan.paid_total, precision: 0) %></strong> <span class="text-secondary"><%= t("recaps.show.paid") %></span></span>
+              <span><strong class="font-figure tabular-nums privacy-sensitive"><%= format_money(plan.pending_total, precision: 0) %></strong> <span class="text-secondary"><%= t("recaps.show.unpaid") %></span></span>
+            </div>
+            <div class="mt-2 h-2 rounded-full bg-surface-inset overflow-hidden">
+              <div class="h-full rounded-full bg-success" style="width: <%= plan.paid_share.to_f.clamp(0, 100) %>%"></div>
+            </div>
+          </section>
+        <% end %>
+        <%= render "category_summaries/analysis_tags", analysis: analysis, period: period %>
+        <%= render "category_summaries/observations", observations: observations %>
+      </div>
+    </div>
+  </div>
+
+  <% if recap && recap.category_changes.any? %>
+    <section class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="recap-changes-title">
+      <h2 id="recap-changes-title" class="text-base font-semibold text-primary mb-1"><%= t("recaps.show.changes", previous: recap.previous_period_name) %></h2>
+      <% recap.category_changes.each do |change| %>
+        <div class="flex items-center justify-between gap-3 py-2.5 border-t border-divider">
+          <span class="flex min-w-0 items-center gap-2.5">
+            <span class="size-2 shrink-0 rounded-full" style="background-color: <%= change.color %>"></span>
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-semibold text-primary"><%= change.name %></span>
+              <span class="block text-xs text-secondary privacy-sensitive"><%= t("recaps.show.before", amount: format_money(Money.new(change.previous, currency), precision: 0), previous: recap.previous_period_name) %></span>
+            </span>
+          </span>
+          <span class="<%= class_names("shrink-0 font-figure tabular-nums text-sm font-semibold whitespace-nowrap privacy-sensitive", change.up? ? "text-destructive" : "text-success") %>">
+            <%= change.up? ? "+" : "−" %><%= format_money(Money.new(change.delta.abs, currency), precision: 0) %>
+          </span>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if recap && (coming = recap.coming_payments).any? %>
+    <section class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="recap-coming-title">
+      <h2 id="recap-coming-title" class="text-base font-semibold text-primary mb-1"><%= t("recaps.show.coming") %></h2>
+      <% coming.each do |payment| %>
+        <div class="border-t border-divider"><%= render "month_plans/payment_line", payment: payment, currency: currency %></div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if recap && (plan = recap.month_plan) && plan.budget_rows.any? %>
+    <section class="rounded-xl bg-container shadow-border-xs px-5 py-4" aria-labelledby="recap-budgets-title">
+      <h2 id="recap-budgets-title" class="text-base font-semibold text-primary mb-1"><%= t("recaps.show.budgets") %></h2>
+      <% plan.budget_rows.each do |row| %>
+        <%= link_to month_plan_budget_group_path(row.group, month: plan.month.strftime("%Y-%m")), class: "block py-2.5 border-t border-divider hover:bg-container-hover rounded-lg" do %>
+          <%= render "month_plans/budget_row", plan: plan, row: row, currency: currency %>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <%# The 50/30/20 split; folded when the period had no income. %>
+  <% if spending_split.any? %>
+    <%= render "category_summaries/spending_split", split: spending_split %>
+  <% else %>
+    <%= render DS::Disclosure.new(title: t("category_summaries.spending_split.title"), align: "left") do %>
+      <%= render "category_summaries/spending_split", split: spending_split %>
+    <% end %>
+  <% end %>
+
+  <%# The rest of the detail, folded. %>
+  <section class="rounded-xl bg-container shadow-border-xs px-5 py-2" aria-labelledby="recap-more-title" data-testid="recap-more">
+    <h2 id="recap-more-title" class="sr-only"><%= t("recaps.overview.more") %></h2>
+    <% if (series = recap&.balance_series).present? %>
+      <%= render DS::Disclosure.new(title: t("recaps.show.balance", period: recap.period_name), align: "left") do %>
+        <div class="w-full h-40 privacy-sensitive mt-2" data-controller="time-series-chart" data-time-series-chart-data-value="<%= series.to_json %>"></div>
+      <% end %>
+    <% end %>
+    <%= render DS::Disclosure.new(title: t("recaps.overview.calendar"), align: "left") do %>
+      <div class="mt-2"><%= render "category_summaries/analysis_calendar", analysis: analysis, period: period %></div>
+    <% end %>
+    <%= render DS::Disclosure.new(title: t("recaps.overview.last_months"), align: "left") do %>
+      <div class="mt-2"><%= render "category_summaries/analysis_last_months", analysis: analysis, period: period %></div>
+    <% end %>
+    <%= render DS::Disclosure.new(title: t("recaps.overview.daily_average"), align: "left") do %>
+      <div class="mt-2"><%= render "category_summaries/analysis_daily_average", analysis: analysis, period: period %></div>
+    <% end %>
+    <%= render DS::Disclosure.new(title: t("recaps.overview.merchants"), align: "left") do %>
+      <div class="mt-2"><%= render "category_summaries/analysis_merchants", analysis: analysis, period: period, open: true %></div>
+    <% end %>
+    <% if fixed_variable.any? %>
+      <%= render DS::Disclosure.new(title: t("category_summaries.index.fixed_variable"), align: "left") do %>
+        <div class="mt-2"><%= render "category_summaries/fixed_variable", fixed_variable: fixed_variable %></div>
+      <% end %>
+    <% end %>
+  </section>
+</div>
