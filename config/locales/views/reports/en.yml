@@ -2,8 +2,13 @@
 en:
   reports:
     index:
-      title: Reports
-      subtitle: Comprehensive insights into your financial health
+      show_here: Show here
+      hide_here: Hide
+      elsewhere: On their own pages
+      net_worth_hint: Net worth, assets and debts, in Net worth
+      investments_hint: Returns, contributions and positions, in Investments
+      title: Compare
+      subtitle: Income, spending and where it went, period by period
       export: Export CSV
       print_report: Print Report
       drag_to_reorder: "Drag to reorder section"

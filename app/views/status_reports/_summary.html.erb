@@ -10,23 +10,27 @@
       <%= render "status_reports/copy_button", text: block.to_tsv(header: false), label: t("status_reports.copy.history_row"), tab: t("status_reports.tabs.history") %>
     </div>
   </div>
-  <div class="@container">
-    <div class="grid grid-cols-2 @2xl:grid-cols-4 gap-2">
-      <%= summary_card title: t("status_reports.summary.net_worth"), tone: :brand do %>
-        <span class="whitespace-nowrap"><%= status_report_money(totals.net_worth) %></span>
-        <span class="block text-xs font-normal text-secondary">
-          <%= t("status_reports.summary.change", amount: status_report_money(change)) %>
-        </span>
-      <% end %>
-      <%= summary_card title: t("status_reports.summary.liquidity") do %>
-        <span class="whitespace-nowrap"><%= status_report_money(totals.liquidity) %></span>
-      <% end %>
-      <%= summary_card title: t("status_reports.summary.investments") do %>
-        <span class="whitespace-nowrap"><%= status_report_money(totals.investments) %></span>
-      <% end %>
-      <%= summary_card title: t("status_reports.summary.debt"), tone: :negative do %>
-        <span class="whitespace-nowrap"><%= status_report_money(totals.debt) %></span>
-      <% end %>
-    </div>
+  <%# Fulas Bank: one headline like the rest of the app: net worth in large,
+      liquidity, investments and debt under it. %>
+  <% figure = "font-figure tabular-nums text-lg font-semibold leading-tight whitespace-nowrap privacy-sensitive" %>
+  <% figure_title = "text-xs font-bold uppercase tracking-wider text-secondary" %>
+  <div class="border-t-4 border-t-brand -mx-4 px-4 pt-3 rounded-t-lg">
+    <p class="<%= figure_title %>"><%= t("status_reports.summary.net_worth") %></p>
+    <p class="font-figure tabular-nums text-4xl font-semibold leading-tight text-primary whitespace-nowrap privacy-sensitive mt-1"><%= status_report_money(totals.net_worth) %></p>
+    <p class="text-sm text-secondary privacy-sensitive"><%= t("status_reports.summary.change", amount: status_report_money(change)) %></p>
+    <dl class="mt-3 grid grid-cols-3 gap-x-5">
+      <div class="py-3 border-t border-divider">
+        <dt class="<%= figure_title %>"><%= t("status_reports.summary.liquidity") %></dt>
+        <dd class="<%= figure %> text-primary mt-1"><%= status_report_money(totals.liquidity) %></dd>
+      </div>
+      <div class="py-3 border-t border-divider">
+        <dt class="<%= figure_title %>"><%= t("status_reports.summary.investments") %></dt>
+        <dd class="<%= figure %> text-primary mt-1"><%= status_report_money(totals.investments) %></dd>
+      </div>
+      <div class="py-3 border-t border-divider">
+        <dt class="<%= figure_title %>"><%= t("status_reports.summary.debt") %></dt>
+        <dd class="<%= figure %> text-destructive mt-1"><%= status_report_money(totals.debt) %></dd>
+      </div>
+    </dl>
   </div>
 <% end %>

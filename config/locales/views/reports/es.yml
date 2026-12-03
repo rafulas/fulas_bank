@@ -2,8 +2,13 @@
 es:
   reports:
     index:
-      title: Informes
-      subtitle: Información completa sobre tu salud financiera
+      show_here: Ver aquí
+      hide_here: Ocultar
+      elsewhere: En sus páginas
+      net_worth_hint: El patrimonio neto, los activos y las deudas, en Patrimonio
+      investments_hint: La rentabilidad, las aportaciones y las posiciones, en Inversiones
+      title: Comparar
+      subtitle: Ingresos, gastos y en qué se fue, periodo a periodo
       export: Exportar CSV
       print_report: Imprimir informe
       drag_to_reorder: Arrastra para reordenar la sección

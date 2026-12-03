@@ -151,6 +151,10 @@ class ReportsController < ApplicationController
       end
     end
 
+    def shown_here?(key)
+      params[:show] == key
+    end
+
     def build_reports_sections
       all_sections = [
         {
@@ -158,7 +162,10 @@ class ReportsController < ApplicationController
           title: "reports.net_worth.title",
           partial: "reports/net_worth",
           locals: { net_worth_metrics: @net_worth_metrics },
-          visible: accessible_accounts.any?,
+          # Fulas Bank: net worth and investments have their own pages
+          # (Patrimonio, Inversiones); Comparar links to them, and shows
+          # them here only when asked («Ver aquí», ?show=).
+          visible: accessible_accounts.any? && shown_here?("net_worth"),
           collapsible: true
         },
         {
@@ -174,7 +181,7 @@ class ReportsController < ApplicationController
           title: "reports.investment_performance.title",
           partial: "reports/investment_performance",
           locals: { investment_metrics: @investment_metrics },
-          visible: @investment_metrics[:has_investments],
+          visible: @investment_metrics[:has_investments] && shown_here?("investments"),
           collapsible: true
         },
         {
@@ -182,7 +189,8 @@ class ReportsController < ApplicationController
           title: "reports.investment_flows.title",
           partial: "reports/investment_flows",
           locals: { investment_flows: @investment_flows },
-          visible: @investment_metrics[:has_investments] && (@investment_flows.contributions.amount > 0 || @investment_flows.withdrawals.amount > 0),
+          visible: @investment_metrics[:has_investments] && shown_here?("investments") &&
+                   (@investment_flows.contributions.amount > 0 || @investment_flows.withdrawals.amount > 0),
           collapsible: true
         },
         {

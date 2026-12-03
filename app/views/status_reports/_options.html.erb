@@ -1,8 +1,24 @@
 <%# locals: (report:, presets:, preset:, accounts:) %>
 <%# Fulas Bank: what the Informe covers. Every change reloads it; «Guardar»
     keeps the current choices with a name. %>
-<aside class="flex-[1_1_16rem] max-w-sm space-y-4" aria-label="<%= t("status_reports.options.label") %>">
-  <%= render DS::Card.new(class: "gap-4") do %>
+<%# Fulas Bank: one line on top with what the Informe covers (period, how
+    many accounts and sections), opening to the choices in columns; it
+    used to take two screens of the iPad before the report. Open when
+    nothing is chosen. %>
+<aside class="w-full" aria-label="<%= t("status_reports.options.label") %>">
+  <details class="group rounded-xl bg-container shadow-border-xs" data-testid="report-options" <%= "open" if report.sections.empty? || report.accounts.empty? %>>
+    <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5">
+      <span class="min-w-0">
+        <span class="block text-sm font-semibold text-primary"><%= t("status_reports.options.summary_title") %></span>
+        <span class="block truncate text-xs text-secondary">
+          <%= t("status_reports.options.summary_line", period: t("status_reports.periods.#{report.period_key}"),
+                accounts: report.accounts.size, total: accounts.size, sections: report.sections.size) %>
+          <% if preset %> · <%= preset.name %><% end %>
+        </span>
+      </span>
+      <%= icon "chevron-down", size: "sm", class: "shrink-0 group-open:rotate-180" %>
+    </summary>
+  <div class="space-y-4 border-t border-divider px-5 py-4">
     <% if presets.any? %>
       <div class="space-y-2">
         <h2 class="text-xs font-semibold uppercase tracking-wider text-secondary"><%= t("status_reports.options.presets") %></h2>
@@ -15,7 +31,7 @@
       </div>
     <% end %>
 
-    <%= form_with url: status_report_path, method: :get, class: "space-y-4",
+    <%= form_with url: status_report_path, method: :get, class: "grid gap-x-8 gap-y-4 sm:grid-cols-2",
                   data: { controller: "auto-submit-form", auto_submit_form_trigger_event_value: "change", turbo_action: "replace" } do |form| %>
       <%= hidden_field_tag "preset_id", preset&.id if preset %>
       <div class="space-y-1">
@@ -25,7 +41,7 @@
                        data: { auto_submit_form_target: "auto" } %>
       </div>
 
-      <fieldset class="space-y-1">
+      <fieldset class="space-y-1 sm:row-span-2">
         <legend class="text-xs font-semibold uppercase tracking-wider text-secondary mb-1"><%= t("status_reports.options.accounts") %></legend>
         <%= hidden_field_tag "account_ids[]", "", id: nil %>
         <% chosen = report.accounts.map(&:id) %>
@@ -52,7 +68,7 @@
       </fieldset>
     <% end %>
 
-    <%= form_with url: report_presets_path, scope: :report_preset, class: "space-y-2 border-t border-secondary pt-4" do |form| %>
+    <%= form_with url: report_presets_path, scope: :report_preset, class: "space-y-2 border-t border-divider pt-4 max-w-md" do |form| %>
       <% report.accounts.each do |account| %>
         <%= hidden_field_tag "report_preset[account_ids][]", account.id, id: nil %>
       <% end %>
@@ -62,7 +78,7 @@
       <%= hidden_field_tag "report_preset[period]", report.period_key, id: nil %>
       <%= label_tag "report_preset_name", t("status_reports.options.save_label"), class: "text-xs font-semibold uppercase tracking-wider text-secondary" %>
       <div class="flex gap-2">
-        <%= text_field_tag "report_preset[name]", preset&.name, id: "report_preset_name", required: true, maxlength: 60,
+        <%= text_field_tag "report_preset[name]", preset&.name, id: "report_preset_name", required: true, maxlength: 60, autocomplete: "off",
                            placeholder: t("status_reports.options.save_placeholder"),
                            class: "form-field__input flex-1 min-w-0 rounded-md border border-secondary bg-container px-3 py-2 text-sm" %>
         <%= render DS::Button.new(text: t("status_reports.options.save"), variant: :secondary, size: :sm) %>
@@ -74,5 +90,6 @@
                                 href: report_preset_path(preset), method: :delete,
                                 confirm: CustomConfirm.for_resource_deletion(t("status_reports.options.resource"))) %>
     <% end %>
-  <% end %>
+  </div>
+  </details>
 </aside>

@@ -51,33 +51,20 @@
           </div>
         </div>
 
-        <%# Trend Insights %>
-        <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-          <% avg_income = trends_data.sum { |t| t[:income] } / trends_data.length %>
-          <% avg_expenses = trends_data.sum { |t| t[:expenses] } / trends_data.length %>
-          <% avg_net = trends_data.sum { |t| t[:net] } / trends_data.length %>
-
-          <div class="p-4 bg-surface-inset rounded-lg">
-            <p class="text-sm text-secondary mb-1"><%= t("reports.trends.avg_monthly_income") %></p>
-            <p class="text-lg text-success privacy-sensitive font-amount font-semibold whitespace-nowrap">
-              <%= Money.new(avg_income, Current.family.currency).format %>
-            </p>
-          </div>
-
-          <div class="p-4 bg-surface-inset rounded-lg">
-            <p class="text-sm text-secondary mb-1"><%= t("reports.trends.avg_monthly_expenses") %></p>
-            <p class="text-lg text-primary privacy-sensitive font-amount font-semibold whitespace-nowrap">
-              <%= Money.new(avg_expenses, Current.family.currency).format %>
-            </p>
-          </div>
-
-          <div class="p-4 bg-surface-inset rounded-lg">
-            <p class="text-sm text-secondary mb-1"><%= t("reports.trends.avg_monthly_savings") %></p>
-            <p class="text-lg font-semibold privacy-sensitive <%= avg_net >= 0 ? "text-success" : "text-destructive" %>">
-              <%= Money.new(avg_net, Current.family.currency).format %>
-            </p>
-          </div>
-        </div>
+        <%# Fulas Bank: the monthly averages in one row, as the figures elsewhere. %>
+        <% avg_income = trends_data.sum { |t| t[:income] } / trends_data.length %>
+        <% avg_expenses = trends_data.sum { |t| t[:expenses] } / trends_data.length %>
+        <% avg_net = trends_data.sum { |t| t[:net] } / trends_data.length %>
+        <dl class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-x-5" data-testid="trend-averages">
+          <% [ [ "reports.trends.avg_monthly_income", avg_income, "text-success" ],
+               [ "reports.trends.avg_monthly_expenses", avg_expenses, "text-primary" ],
+               [ "reports.trends.avg_monthly_savings", avg_net, (avg_net >= 0 ? "text-success" : "text-destructive") ] ].each do |key, value, tone| %>
+            <div class="py-3 border-t border-divider">
+              <dt class="text-xs font-bold uppercase tracking-wider text-secondary"><%= t(key) %></dt>
+              <dd class="<%= class_names("font-figure tabular-nums text-lg font-semibold mt-1 whitespace-nowrap privacy-sensitive", tone) %>"><%= Money.new(value, Current.family.currency).format %></dd>
+            </div>
+          <% end %>
+        </dl>
       <% else %>
         <div class="text-center py-8 text-subdued">
           <%= t("reports.trends.no_data") %>

@@ -2,6 +2,9 @@
 en:
   merchant_activities:
     index:
+      merchants_count:
+        one: "1 merchant"
+        other: "%{count} merchants"
       title: Merchants
       subtitle: What you spent at each merchant in the period. Movements without a merchant count under their own name.
       search_placeholder: Search merchant

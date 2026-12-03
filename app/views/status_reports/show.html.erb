@@ -1,16 +1,16 @@
 <% content_for :page_header do %>
   <div class="mb-4"><%= render "shared/analysis_tabs" %></div>
-  <div class="space-y-1 mb-6">
-    <h1 class="text-xl lg:text-3xl font-medium text-primary"><%= t(".title") %></h1>
-    <p class="text-sm lg:text-base text-secondary"><%= t(".subtitle") %></p>
+  <div class="space-y-1 mb-4">
+    <h1 class="text-2xl lg:text-3xl font-semibold text-primary"><%= t(".title") %></h1>
+    <p class="text-sm text-secondary"><%= t(".subtitle") %></p>
   </div>
 <% end %>
 
 <% report = @report %>
-<div class="flex flex-wrap items-start gap-6 pb-6 lg:pb-12">
+<div class="max-w-4xl space-y-4 pb-6 lg:pb-12">
   <%= render "status_reports/options", report: report, presets: @presets, preset: @preset, accounts: @available_accounts %>
 
-  <div class="flex-[999_1_40rem] min-w-0 space-y-4">
+  <div class="min-w-0 space-y-4">
     <p class="text-sm text-secondary">
       <%= t(".as_of", date: l(report.today, format: "%-d de %B de %Y"), period: report.period.label,
             preset: @preset&.name || t(".custom")) %>

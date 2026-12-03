@@ -32,7 +32,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
                              amount: BigDecimal(750), currency: "EUR", cost_basis: 100)
     create_trade(security, account: account, qty: -2, date: date, price: 150, currency: "EUR")
 
-    get reports_path
+    get reports_path(show: "investments")
     assert_response :ok
 
     line = css_select("[data-testid='realized-gain-line']").map(&:text)
@@ -63,7 +63,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
                              amount: BigDecimal(750), currency: "GBP", cost_basis: 100)
     create_trade(security, account: account, qty: -2, date: date, price: 150, currency: "EUR")
 
-    get reports_path
+    get reports_path(show: "investments")
     assert_response :ok
 
     line = css_select("[data-testid='realized-gain-line']").map(&:text)
@@ -210,12 +210,20 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
+  # Fulas Bank: net worth and investments are links to their pages, and show
+  # here only when asked.
+  test "net worth and investments are links that open here on demand" do
+    get reports_path
+    assert_select "[data-testid='reports-elsewhere'] a[href=?]", net_worth_path
+    assert_select "[data-testid='reports-elsewhere'] a[href=?]", reports_path(show: "net_worth")
+  end
+
   test "index calculates summary metrics correctly" do
     get reports_path(period_type: :monthly)
     assert_response :ok
-    assert_select "h3", text: I18n.t("reports.summary.total_income")
-    assert_select "h3", text: I18n.t("reports.summary.total_expenses")
-    assert_select "h3", text: I18n.t("reports.summary.net_savings")
+    assert_select "[data-testid='reports-summary'] dt", text: I18n.t("reports.summary.total_income")
+    assert_select "[data-testid='reports-summary'] dt", text: I18n.t("reports.summary.total_expenses")
+    assert_select "[data-testid='reports-summary'] h2", text: /#{I18n.t("reports.summary.net_savings")}/
   end
 
   test "index builds trends data" do
@@ -734,7 +742,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     # `period_type`, not `period` — the controller reads the former, so the
     # latter silently fell back to the current month and the trades dated
     # three days ago dropped out of range on the 1st to the 3rd.
-    get reports_path(period_type: :custom, start_date: 30.days.ago.to_date, end_date: Date.current)
+    get reports_path(period_type: :custom, start_date: 30.days.ago.to_date, end_date: Date.current, show: "investments")
     assert_response :success
 
     # A transfer out carries the same negative quantity as a sale. Counting it
