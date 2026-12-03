@@ -136,6 +136,7 @@ es:
     new:
       title: Añadir un recibo
       income_title: Añadir ingreso
+      subscription_title: Añadir suscripción
       start_from_title: Partir de un cargo recurrente detectado
       start_from_income_title: Partir de un ingreso recurrente detectado
       start_from_hint: Opcional. Elegir uno solo rellena el formulario; puedes cambiar lo que quieras.

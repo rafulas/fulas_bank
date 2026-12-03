@@ -136,6 +136,7 @@ en:
     new:
       title: Add a bill
       income_title: Add income
+      subscription_title: Add subscription
       start_from_title: Start from a recurring charge we spotted
       start_from_income_title: Start from a recurring deposit we spotted
       start_from_hint: Optional. Picking one just fills in the form; you can still change anything.
