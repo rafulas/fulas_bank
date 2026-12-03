@@ -7,40 +7,63 @@
 <% currency = overview.currency %>
 
 <% content_for :page_header do %>
-  <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
-    <div class="space-y-1">
-      <h1 class="text-xl lg:text-3xl font-medium text-primary"><%= t(".title") %></h1>
-      <p class="text-sm lg:text-base text-secondary"><%= t(".subtitle") %></p>
-    </div>
-    <% unless @family.recurring_transactions_disabled? %>
-      <div class="flex items-center gap-2">
-        <%= render DS::Link.new(
-              text: t("recurring_transactions.identify_patterns"),
-              icon: "search",
-              variant: "outline",
-              href: identify_recurring_transactions_path,
-              method: :post
-            ) %>
-        <%= render DS::Menu.new do |menu| %>
-          <% menu.with_item(
-              variant: "button",
-              text: t("recurring_transactions.cleanup_stale"),
-              href: cleanup_recurring_transactions_path,
-              method: :post,
-              icon: "trash-2") %>
+  <div class="mb-4 space-y-1">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl lg:text-3xl font-semibold text-primary"><%= t(".title") %></h1>
+    <div class="flex items-center gap-2">
+      <%# Fulas Bank: finding and cleaning up recurrings, and switching the
+          detection, are in ⋯; a new one at hand. %>
+      <%= render DS::Menu.new(testid: "recurring-menu") do |menu| %>
+        <% unless @family.recurring_transactions_disabled? %>
+          <% menu.with_item(variant: "button", text: t("recurring_transactions.identify_patterns"), href: identify_recurring_transactions_path, method: :post, icon: "search") %>
+          <% menu.with_item(variant: "button", text: t("recurring_transactions.cleanup_stale"), href: cleanup_recurring_transactions_path, method: :post, icon: "trash-2") %>
         <% end %>
-      </div>
-    <% end %>
+        <% menu.with_item(variant: "button", text: @family.recurring_transactions_disabled? ? t(".detection_on") : t(".detection_off"),
+              href: update_settings_recurring_transactions_path(recurring_transactions_disabled: !@family.recurring_transactions_disabled?), method: :patch, icon: "radar") %>
+      <% end %>
+      <%= render DS::Link.new(text: t(".new"), icon: "plus", href: new_recurring_transaction_path, frame: :modal) %>
+    </div>
+  </div>
+  <p class="text-sm text-secondary"><%= t(".subtitle") %></p>
   </div>
 <% end %>
 
-<div class="max-w-4xl space-y-6 pb-6">
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-    <%= summary_card(title: t(".totals.fixed"), tone: :negative) do %><%= format_money(overview.monthly_total("fixed")) %><% end %>
-    <%= summary_card(title: t(".totals.bills")) do %><%= format_money(overview.monthly_total("bills")) %><% end %>
-    <%= summary_card(title: t(".totals.subscriptions")) do %><%= format_money(overview.monthly_total("subscriptions")) %><% end %>
-    <%= summary_card(title: t(".totals.income"), tone: :positive) do %><%= format_money(overview.monthly_income) %><% end %>
-  </div>
+<div class="max-w-4xl space-y-4 pb-6">
+  <%# Fulas Bank: one card, as the Recurrentes mockup: what goes out every
+      month in large, what comes in beside it, and under them each kind and
+      what is left. The loans taken out of the pay are out of every figure:
+      they come in and go out alike. %>
+  <% figure = "font-figure tabular-nums text-lg font-semibold leading-tight whitespace-nowrap privacy-sensitive" %>
+  <% figure_title = "text-xs font-bold uppercase tracking-wider text-secondary" %>
+  <section class="rounded-xl bg-container shadow-border-xs border-t-4 border-t-brand px-5 pt-5 pb-2" aria-labelledby="recurring-out-title" data-testid="recurring-hero">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="min-w-0">
+        <h2 id="recurring-out-title" class="<%= figure_title %>"><%= t(".totals.out") %></h2>
+        <p class="font-figure tabular-nums text-4xl lg:text-5xl font-semibold leading-tight text-destructive whitespace-nowrap privacy-sensitive mt-1.5"><%= format_money(overview.fixed_costs) %></p>
+        <p class="text-sm text-secondary">
+          <%= t(".totals.out_note", count: overview.outgoing_count) %><% if overview.payroll_rows.any? %> · <%= t(".totals.without_payroll") %><% end %>
+        </p>
+      </div>
+      <div class="text-right">
+        <p class="text-xs text-secondary"><%= t(".totals.income") %></p>
+        <p class="font-figure tabular-nums text-2xl font-semibold text-success whitespace-nowrap privacy-sensitive"><%= format_money(overview.monthly_income) %></p>
+      </div>
+    </div>
+    <dl class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-x-5">
+      <% RecurringOverview::KINDS.each do |kind| %>
+        <div class="py-3 border-t border-divider">
+          <dt class="<%= figure_title %>"><%= t(".totals.#{kind}") %></dt>
+          <dd class="<%= figure %> text-primary mt-1"><%= format_money(overview.monthly_total(kind)) %></dd>
+          <dd class="text-xs text-secondary"><%= t(".totals.count", count: overview.rows_for(kind).count { |row| !row.income? }) %></dd>
+        </div>
+      <% end %>
+      <div class="py-3 border-t border-divider">
+        <dt class="<%= figure_title %>"><%= t(".totals.free") %></dt>
+        <dd class="<%= figure %> mt-1 <%= overview.monthly_free.negative? ? "text-destructive" : "text-success" %>"><%= format_money(overview.monthly_free) %></dd>
+        <dd class="text-xs text-secondary"><%= t(".totals.free_note") %></dd>
+      </div>
+    </dl>
+  </section>
 
   <% if @suggested.any? && !@family.recurring_transactions_disabled? %>
     <%= render "recurring_transactions/suggested_series", suggested: @suggested, lookalikes: @lookalikes %>
@@ -54,44 +77,46 @@
       <% end %>
     <% end %>
 
-    <% rows = overview.rows_for(@tab) %>
-    <% if rows.any? %>
-      <div class="rounded-xl bg-container shadow-border-xs overflow-hidden divide-y divide-divider" id="recurring-rows">
-        <% rows.each do |row| %>
-          <% series = row.series %>
-          <div class="flex items-center gap-3 px-4 py-3">
-            <%= render DS::FilledIcon.new(variant: :solid, icon: series.category&.lucide_icon || "repeat", hex_color: series.category&.color || Category::UNCATEGORIZED_COLOR, size: "sm", rounded: true) %>
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-sm font-medium text-primary"><%= row.name %></p>
-              <p class="truncate text-xs text-secondary">
-                <%= [ series.category&.name, frequency_label(series) ].compact_blank.join(" · ") %>
-              </p>
-            </div>
-            <% if @tab == "all" %>
-              <span class="hidden md:inline-flex">
-                <%= render DS::Pill.new(label: t(".kinds.#{row.kind}"), tone: { "fixed" => :info, "subscriptions" => :violet }.fetch(row.kind, :neutral), marker: false) %>
-              </span>
-            <% end %>
-            <div class="hidden sm:block w-28 shrink-0 text-right">
-              <p class="text-xs text-secondary"><%= t(".next") %></p>
-              <p class="text-sm text-primary"><%= row.next_date ? l(row.next_date, format: t("month_plans.show.long_date")) : "—" %></p>
-            </div>
-            <div class="w-32 shrink-0 text-right">
-              <p class="<%= class_names("font-amount text-sm font-semibold privacy-sensitive whitespace-nowrap", row.income? ? "text-success" : "text-primary") %>">
-                <%= row.income? ? "+" : "−" %><%= format_money(row.amount) %>
-              </p>
-              <% if (change = row.price_change) %>
-                <p class="<%= class_names("text-xs privacy-sensitive whitespace-nowrap", row.price_up? && !row.income? ? "text-destructive" : "text-success") %>">
-                  <%= row.price_up? ? "↑" : "↓" %> <%= t(".before", amount: format_money(Money.new(change.previous_amount.abs, change.currency))) %>
-                </p>
-              <% end %>
-            </div>
-            <% if row.switchable? %>
-              <%= render DS::Button.new(text: t(".switch_off"), variant: :ghost, size: :sm, href: toggle_status_recurring_transaction_path(series), method: :post,
-                    confirm: CustomConfirm.new(title: t(".switch_off_title", name: row.name), body: t(".switch_off_body"), btn_text: t(".switch_off"))) %>
-            <% end %>
-            <%= render DS::Link.new(icon: "pencil", variant: :icon, href: edit_recurring_transaction_path(series), frame: :modal, aria: { label: t(".edit", name: row.name) }) %>
+    <%# Fulas Bank: in groups, as the mockup: what comes in, then what goes
+        out by kind, each with its total a month. %>
+    <% groups = overview.groups(@tab) %>
+    <% if groups.any? %>
+      <div class="rounded-xl bg-container shadow-border-xs px-5 pb-2" id="recurring-rows">
+        <% groups.each do |group| %>
+          <div class="flex items-center justify-between gap-2 pt-4 pb-1.5" data-testid="recurring-group-<%= group.key %>">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-secondary"><%= t(".groups.#{group.key}") %> · <%= group.rows.size %></h3>
+            <span class="font-figure tabular-nums text-xs text-secondary privacy-sensitive"><%= t(".per_month", amount: "#{group.key == "income" ? "+" : "−"}#{format_money(group.monthly)}") %></span>
           </div>
+          <% group.rows.each do |row| %>
+            <%= render "recurring_transactions/row", row: row %>
+          <% end %>
+          <% if group.key == "fixed" && overview.payroll_in?(@tab) %>
+            <%# The loans taken out of the pay: one folded line, out of the
+                totals, with each of its recurrings inside. %>
+            <details class="group border-t border-divider" data-testid="recurring-payroll">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-3 py-2.5">
+                <div class="flex min-w-0 items-center gap-3">
+                  <%= render DS::FilledIcon.new(icon: "arrow-left-right", hex_color: Category::UNCATEGORIZED_COLOR, size: "md", rounded: true) %>
+                  <div class="min-w-0">
+                    <p class="flex items-center gap-1 text-sm font-semibold text-primary">
+                      <%= icon "chevron-right", size: "sm", class: "transition-transform group-open:rotate-90" %>
+                      <%= t(".payroll.title") %>
+                    </p>
+                    <p class="text-xs text-secondary"><%= t(".payroll.note", count: overview.payroll_loans_count) %></p>
+                  </div>
+                </div>
+                <div class="shrink-0 text-right">
+                  <p class="font-figure tabular-nums text-sm font-semibold text-primary whitespace-nowrap privacy-sensitive"><%= format_money(overview.payroll_monthly) %></p>
+                  <p class="text-xs text-secondary whitespace-nowrap privacy-sensitive"><%= t(".payroll.net", amount: format_money(overview.payroll_net)) %></p>
+                </div>
+              </summary>
+              <div class="pl-6">
+                <% overview.payroll_rows.each do |row| %>
+                  <%= render "recurring_transactions/row", row: row %>
+                <% end %>
+              </div>
+            </details>
+          <% end %>
         <% end %>
       </div>
     <% else %>
@@ -102,7 +127,7 @@
   <% switched_off = overview.switched_off(@tab) %>
   <% if switched_off.any? %>
     <details class="rounded-xl bg-container shadow-border-xs" id="recurring-switched-off">
-      <summary class="cursor-pointer px-4 py-3 text-sm text-primary"><%= t(".switched_off", count: switched_off.size) %></summary>
+      <summary class="cursor-pointer px-5 py-3 text-sm font-semibold text-primary"><%= t(".switched_off", count: switched_off.size) %></summary>
       <div class="divide-y divide-divider">
         <% switched_off.each do |series| %>
           <div class="flex items-center gap-3 px-4 py-2.5">
@@ -122,54 +147,32 @@
     </details>
   <% end %>
 
-  <%= render DS::Disclosure.new(title: t(".detection"), align: "left") do %>
-    <div class="space-y-4 pt-2">
-      <div class="bg-container rounded-xl shadow-border-xs p-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm font-medium text-primary"><%= t("recurring_transactions.settings.enable_label") %></p>
-            <p class="text-xs text-secondary"><%= t("recurring_transactions.settings.enable_description") %></p>
-          </div>
-          <%= form_with url: update_settings_recurring_transactions_path, method: :patch, data: { turbo_frame: "_top", controller: "auto-submit-form" } do |f| %>
-            <%= f.hidden_field :recurring_transactions_disabled, value: @family.recurring_transactions_disabled? ? "false" : "true" %>
-            <%= render DS::Toggle.new(
-              id: "recurring_transactions_enabled",
-              name: "toggle_display",
-              checked: !@family.recurring_transactions_disabled?,
-              data: { auto_submit_form_target: "auto" }
-            ) %>
-          <% end %>
-        </div>
+  <%# Fulas Bank: the detection in one line with its switch, as the mockup. %>
+  <div class="rounded-xl bg-container shadow-border-xs px-5 py-3 flex items-center justify-between gap-4" data-testid="recurring-detection">
+    <div>
+      <p class="text-sm font-semibold text-primary"><%= t(".detection") %></p>
+      <p class="text-xs text-secondary"><%= t(".detection_hint") %></p>
+    </div>
+    <%= form_with url: update_settings_recurring_transactions_path, method: :patch, data: { turbo_frame: "_top", controller: "auto-submit-form" } do |f| %>
+      <%= f.hidden_field :recurring_transactions_disabled, value: @family.recurring_transactions_disabled? ? "false" : "true" %>
+      <%= render DS::Toggle.new(
+        id: "recurring_transactions_enabled",
+        name: "toggle_display",
+        checked: !@family.recurring_transactions_disabled?,
+        data: { auto_submit_form_target: "auto" }
+      ) %>
+    <% end %>
+  </div>
+
+  <%# The Bills workspace is preview-gated, so the card that leads into it
+      only renders for opted-in users. %>
+  <% if preview_features_enabled? && !@family.recurring_transactions_disabled? %>
+    <div class="bg-container rounded-xl shadow-border-xs px-5 py-3 flex items-center justify-between gap-4">
+      <div>
+        <p class="text-sm font-semibold text-primary"><%= t("recurring_transactions.manage.title") %></p>
+        <p class="text-xs text-secondary"><%= t("recurring_transactions.manage.description") %></p>
       </div>
-
-      <% unless @family.recurring_transactions_disabled? %>
-        <%= render DS::Alert.new(title: t("recurring_transactions.info.title"), variant: :info) do %>
-          <p><%= t("recurring_transactions.info.manual_description") %></p>
-          <p><%= t("recurring_transactions.info.automatic_description") %></p>
-          <ul class="list-disc list-inside space-y-0.5">
-            <% t("recurring_transactions.info.triggers").each do |trigger| %>
-              <li><%= trigger %></li>
-            <% end %>
-          </ul>
-        <% end %>
-
-        <%# The Bills workspace is preview-gated, so the card that leads into it
-            only renders for opted-in users. %>
-        <% if preview_features_enabled? %>
-          <div class="bg-container rounded-xl shadow-border-xs p-4 flex items-center justify-between gap-4">
-            <div>
-              <p class="text-sm font-medium text-primary"><%= t("recurring_transactions.manage.title") %></p>
-              <p class="text-xs text-secondary"><%= t("recurring_transactions.manage.description") %></p>
-            </div>
-            <%= render DS::Link.new(
-                  text: t("recurring_transactions.manage.cta"),
-                  icon: "receipt",
-                  variant: "outline",
-                  href: bills_path(view: "all")
-                ) %>
-          </div>
-        <% end %>
-      <% end %>
+      <%= render DS::Link.new(text: t("recurring_transactions.manage.cta"), icon: "receipt", variant: "outline", href: bills_path(view: "all")) %>
     </div>
   <% end %>
 </div>

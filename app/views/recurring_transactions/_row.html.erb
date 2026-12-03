@@ -1,0 +1,47 @@
+<%# locals: (row:) %>
+<%# Fulas Bank: one recurring as a line, as the Recurrentes mockup: its
+    initial in the colour of its category, the whole name with the category
+    and how often under it (or that it has none); on the right what it costs
+    and when it is due next, in red when that day went by. Tapping it edits
+    it; its ⋯ has the rest. %>
+<% series = row.series %>
+<% category = series.category %>
+<div class="flex items-center justify-between gap-3 py-2.5 border-t border-divider" data-testid="recurring-row">
+  <%= link_to edit_recurring_transaction_path(series), data: { turbo_frame: :modal }, class: "flex min-w-0 flex-1 items-center gap-3 group", aria: { label: t("recurring_transactions.index.edit", name: row.name) } do %>
+    <%= render DS::FilledIcon.new(text: row.name, hex_color: category&.color || Category::UNCATEGORIZED_COLOR, size: "md", rounded: true) %>
+    <div class="min-w-0">
+      <p class="text-sm font-semibold text-primary group-hover:underline"><%= row.name %></p>
+      <p class="text-xs text-secondary">
+        <%= [ category&.name, frequency_label(series) ].compact_blank.join(" · ") %>
+        <% if category.nil? %>
+          · <span class="text-warning"><%= t("recurring_transactions.index.no_category") %></span>
+        <% end %>
+      </p>
+    </div>
+  <% end %>
+  <div class="flex shrink-0 items-center gap-1">
+    <div class="text-right">
+      <p class="<%= class_names("font-figure tabular-nums text-sm font-semibold privacy-sensitive whitespace-nowrap", row.income? ? "text-success" : "text-primary") %>">
+        <%= row.income? ? "+" : "−" %><%= format_money(row.amount) %>
+      </p>
+      <% if (change = row.price_change) %>
+        <p class="<%= class_names("text-xs privacy-sensitive whitespace-nowrap", row.price_up? && !row.income? ? "text-destructive" : "text-success") %>">
+          <%= row.price_up? ? "↑" : "↓" %> <%= t("recurring_transactions.index.before", amount: format_money(Money.new(change.previous_amount.abs, change.currency))) %>
+        </p>
+      <% end %>
+      <% if row.next_date %>
+        <p class="<%= class_names("text-xs whitespace-nowrap", row.overdue? ? "text-destructive" : "text-secondary") %>">
+          <%= row.overdue? ? t("recurring_transactions.index.overdue", date: l(row.next_date, format: "%-d %b")) : l(row.next_date, format: "%-d %b") %>
+        </p>
+      <% end %>
+    </div>
+    <%= render DS::Menu.new(testid: "recurring-row-menu") do |menu| %>
+      <% menu.with_item(variant: "link", text: t("recurring_transactions.index.edit_short"), href: edit_recurring_transaction_path(series), icon: "pencil", data: { turbo_frame: :modal }) %>
+      <% menu.with_item(variant: "link", text: t("recurring_transactions.index.movements"), href: transactions_path(q: { search: series.merchant&.name.presence || series.name }), icon: "list", data: { turbo_frame: :_top }) %>
+      <% if row.switchable? %>
+        <% menu.with_item(variant: "button", text: t("recurring_transactions.index.switch_off"), href: toggle_status_recurring_transaction_path(series), method: :post, icon: "pause",
+              confirm: CustomConfirm.new(title: t("recurring_transactions.index.switch_off_title", name: row.name), body: t("recurring_transactions.index.switch_off_body"), btn_text: t("recurring_transactions.index.switch_off"))) %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

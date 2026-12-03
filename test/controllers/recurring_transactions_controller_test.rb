@@ -1165,6 +1165,22 @@ class RecurringTransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#recurring-rows", text: /Netflix/, count: 0
   end
 
+  # Fulas Bank: as the Recurrentes mockup: one card with what goes out and
+  # comes in; the list in groups with their totals; each line opens its
+  # edit and has its ⋯ with the movements and switching it off.
+  test "index shows the card, the groups and each line's menu" do
+    get recurring_transactions_url
+
+    assert_response :success
+    assert_select "[data-testid='recurring-hero'] h2", text: I18n.t("recurring_transactions.index.totals.out")
+    assert_select "[data-testid='recurring-hero'] dt", text: I18n.t("recurring_transactions.index.totals.free")
+    assert_select "[data-testid^='recurring-group-']", minimum: 1
+    assert_select "[data-testid='recurring-row'] a[href=?]", edit_recurring_transaction_path(@recurring_transaction)
+    assert_select "[data-testid='recurring-row-menu']", minimum: 1
+    assert_select "[data-testid='recurring-detection']"
+    assert_select "[data-testid='recurring-menu']"
+  end
+
   # Sharing is per account: a read-only share may SEE the series everywhere the
   # app lists it, and must not be able to change or remove it. Mirrors
   # RecurringOccurrencesController#ensure_series_writable.

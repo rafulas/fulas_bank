@@ -17,6 +17,26 @@ es:
       end_after_count_label: Número de pagos
       end_hint: Un préstamo termina tras su último pago; a partir de ahí deja de contar en Planes y en el Forecast.
     index:
+      new: Nuevo recurrente
+      detection_on: Activar la detección automática
+      detection_off: Desactivar la detección automática
+      detection_hint: Busca recurrentes nuevos al importar extractos
+      per_month: "%{amount} al mes"
+      groups:
+        income: Entradas
+        fixed: Fijos
+        bills: Recibos
+        subscriptions: Suscripciones
+      payroll:
+        title: Descontado de la nómina
+        note:
+          one: 1 préstamo · entra y sale lo mismo · fuera de los totales
+          other: "%{count} préstamos · entra y sale lo mismo · fuera de los totales"
+        net: "neto %{amount}"
+      no_category: sin categoría
+      overdue: "vencía el %{date}"
+      edit_short: Editar
+      movements: Ver sus movimientos
       title: Recurrentes
       subtitle: Fijos (hipoteca, préstamos, nómina), recibos y suscripciones, con lo que suman al mes.
       list_title: Movimientos recurrentes
@@ -31,10 +51,20 @@ es:
         bills: Recibo
         subscriptions: Suscripción
       totals:
-        fixed: Fijos al mes
-        bills: Recibos al mes
-        subscriptions: Suscripciones al mes
-        income: Ingresos fijos al mes
+        out: Salen al mes
+        out_note:
+          one: 1 recurrente
+          other: "%{count} recurrentes"
+        without_payroll: sin lo descontado de la nómina
+        income: Entran al mes
+        fixed: Fijos
+        bills: Recibos
+        subscriptions: Suscripciones
+        count:
+          one: 1 al mes
+          other: "%{count} al mes"
+        free: Libre tras recurrentes
+        free_note: entra − sale
       switch_off: Desactivar
       switch_off_title: "¿Desactivar %{name}?"
       switch_off_body: Deja de contar desde hoy en Planes y en el Forecast. Puedes volver a activarlo cuando quieras, por ejemplo si cambias de compañía y luego vuelves.
