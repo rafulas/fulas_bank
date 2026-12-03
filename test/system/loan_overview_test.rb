@@ -22,7 +22,7 @@ class LoanOverviewTest < ApplicationSystemTestCase
     visit account_url(@account)
 
     within "[data-testid='loan-hero']" do
-      assert_text "Outstanding"
+      assert_text(/outstanding/i)
       assert_text "17% paid off"
       assert_text "Next instalment"
     end
