@@ -52,8 +52,10 @@ class BalanceSheet::AccountTotals
     end
 
     # Wraps each account in an AccountRow with its converted balance and sync status.
+    # Fulas Bank: without the accounts closed before today and left at zero
+    # (see Account#current?); their history stays in the net worth series.
     def account_rows
-      @account_rows ||= accounts.map do |account|
+      @account_rows ||= accounts.select(&:current?).map do |account|
         AccountRow.new(
           account: account,
           converted_balance: converted_balance_for(account),

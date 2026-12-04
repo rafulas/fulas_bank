@@ -6,6 +6,12 @@ en:
         success: "Entry deleted successfully."
   accounts:
     not_authorized: "You don't have permission to manage this account"
+    closed:
+      label: "Closed since %{date}"
+      with_balance: Closed · balance left
+      not_on_date: "%{name} was closed on %{date}: it only takes movements up to that date"
+    picker_name:
+      closed: "%{name} · closed"
     account:
       complete_setup: Complete setup
       edit: Edit
@@ -40,7 +46,7 @@ en:
       no_accounts: No accounts yet
     form:
       closed_on_label: Closing date
-      closed_on_hint: "If you no longer use this account (an old bank, a motorbike sold, a loan paid off). It keeps its history, but goes to the end of the list when entering a movement."
+      closed_on_hint: "If you no longer use this account (an old bank, a motorbike sold, a loan paid off). It keeps its history and movements, but from the next day it leaves the accounts panel, Net worth and Edit balances (unless a balance is left), and only takes movements dated up to its closing."
       balance: "Balance on date:"
       since_label: Counts since
       since_hint: "The day it starts counting in your net worth: when you bought the house or the car, or signed the loan. Adding it late then does not look like a jump this month."

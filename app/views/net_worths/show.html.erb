@@ -121,7 +121,12 @@
               <ul class="pb-1">
                 <% live.each do |account| %>
                   <li class="flex items-center justify-between gap-3 py-2 pl-5 text-sm">
-                    <%= link_to account.name, account_path(account), class: "min-w-0 truncate text-primary hover:underline", data: { turbo_frame: :_top } %>
+                    <span class="flex min-w-0 items-center gap-2">
+                      <%= link_to account.name, account_path(account), class: "min-w-0 truncate text-primary hover:underline", data: { turbo_frame: :_top } %>
+                      <% if account.closed_with_balance? %>
+                        <%= render DS::Pill.new(label: t("accounts.closed.with_balance"), tone: :warning, marker: false, size: :sm) %>
+                      <% end %>
+                    </span>
                     <span class="font-figure tabular-nums text-primary whitespace-nowrap privacy-sensitive"><%= format_money(account.balance_money, precision: 0) %></span>
                   </li>
                 <% end %>

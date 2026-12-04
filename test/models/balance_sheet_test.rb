@@ -60,6 +60,21 @@ class BalanceSheetTest < ActiveSupport::TestCase
     assert_equal 1000, BalanceSheet.new(@family).liabilities.total
   end
 
+  test "accounts closed before today and left at zero are not listed" do
+    open_card = create_account(balance: 100, accountable: CreditCard.new)
+    closed_card = create_account(balance: 0, accountable: CreditCard.new)
+    closed_card.update!(closed_on: 1.month.ago.to_date)
+    owing_card = create_account(balance: 50, accountable: CreditCard.new)
+    owing_card.update!(closed_on: 1.month.ago.to_date)
+
+    listed = BalanceSheet.new(@family).liabilities.account_groups.flat_map(&:accounts).map(&:id)
+
+    assert_includes listed, open_card.id
+    assert_includes listed, owing_card.id
+    assert_not_includes listed, closed_card.id
+    assert_equal 150, BalanceSheet.new(@family).liabilities.total
+  end
+
   test "excluded accounts still have their own balance in account groups" do
     create_account(balance: 1000, accountable: Depository.new)
     excluded_asset = create_account(balance: 5000, accountable: Depository.new)

@@ -31,6 +31,23 @@ class TransfersControllerTest < ActionDispatch::IntegrationTest
     assert_no_match disabled_account.name, response.body
   end
 
+  test "does not create a transfer dated after an account's closing day" do
+    accounts(:credit_card).update!(closed_on: 1.month.ago.to_date)
+
+    assert_no_difference "Transfer.count" do
+      post transfers_url, params: {
+        transfer: {
+          from_account_id: accounts(:depository).id,
+          to_account_id: accounts(:credit_card).id,
+          date: Date.current,
+          amount: 100
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+  end
+
   test "can create transfers" do
     assert_difference "Transfer.count", 1 do
       post transfers_url, params: {

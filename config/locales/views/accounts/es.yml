@@ -6,6 +6,12 @@ es:
         success: Registro eliminado correctamente.
   accounts:
     not_authorized: No tienes permiso para gestionar esta cuenta
+    closed:
+      label: "De baja desde el %{date}"
+      with_balance: De baja · con saldo
+      not_on_date: "%{name} está dada de baja desde el %{date}: solo admite movimientos hasta esa fecha"
+    picker_name:
+      closed: "%{name} · de baja"
     account:
       complete_setup: Completar configuración
       edit: Editar
@@ -40,7 +46,7 @@ es:
       no_accounts: Aún no hay cuentas
     form:
       closed_on_label: Fecha de baja
-      closed_on_hint: "Si ya no usas esta cuenta (un banco antiguo, una moto vendida, un préstamo pagado). Conserva su historial, pero al apuntar un movimiento sale al final de la lista."
+      closed_on_hint: "Si ya no usas esta cuenta (un banco antiguo, una moto vendida, un préstamo pagado). Conserva su historial y sus movimientos, pero desde el día siguiente deja de salir en el panel de cuentas, Patrimonio y Editar saldos (salvo que le quede saldo), y solo admite movimientos con fecha hasta la baja."
       balance: Saldo actual
       since_label: Cuenta desde
       since_hint: "El día desde el que cuenta en tu patrimonio: cuando compraste la casa o el coche, o firmaste el préstamo. Así darla de alta tarde no parece una subida de este mes."

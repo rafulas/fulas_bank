@@ -51,6 +51,12 @@ class Entry < ApplicationRecord
 
   validate :cannot_unexclude_split_parent
   validate :split_child_date_matches_parent
+  validate :account_takes_movements_on_date, if: :entered_by_hand
+
+  # Fulas Bank: set by the forms where a movement is entered by hand, so a
+  # closed account only takes movements up to its closing day (imports and
+  # syncs keep their own rules).
+  attr_accessor :entered_by_hand
 
   before_destroy :prevent_individual_child_deletion, if: :split_child?
 
@@ -669,6 +675,13 @@ class Entry < ApplicationRecord
       return unless excluded_changed?(from: true, to: false) && split_parent?
 
       errors.add(:excluded, "cannot be toggled off for a split transaction")
+    end
+
+    def account_takes_movements_on_date
+      return unless account && (new_record? || date_changed? || account_id_changed?)
+      return if account.accepts_movements_on?(date)
+
+      errors.add(:base, I18n.t("accounts.closed.not_on_date", name: account.name, date: I18n.l(account.closed_on)))
     end
 
     def split_child_date_matches_parent

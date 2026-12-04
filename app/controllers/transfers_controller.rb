@@ -40,11 +40,23 @@ class TransfersController < ApplicationController
     return unless require_account_permission!(source_account, redirect_path: transactions_path)
     return unless require_account_permission!(destination_account, redirect_path: transactions_path)
 
+    # Fulas Bank: a closed account only takes movements up to its closing day.
+    transfer_date = transfer_params[:date].present? ? Date.parse(transfer_params[:date]) : Date.current
+    if (closed = [ source_account, destination_account ].find { |account| !account.accepts_movements_on?(transfer_date) })
+      @transfer = Transfer.new
+      @transfer.tag_ids = transfer_params[:tag_ids]
+      @transfer.errors.add(:base, t("accounts.closed.not_on_date", name: closed.name, date: l(closed.closed_on)))
+      @from_account_id = transfer_params[:from_account_id]
+      @tags = Current.family.tags.alphabetically
+      render :new, status: :unprocessable_entity
+      return
+    end
+
     @transfer = Transfer::Creator.new(
       family: Current.family,
       source_account_id: source_account.id,
       destination_account_id: destination_account.id,
-      date: transfer_params[:date].present? ? Date.parse(transfer_params[:date]) : Date.current,
+      date: transfer_date,
       amount: transfer_params[:amount].to_d,
       exchange_rate: transfer_params[:exchange_rate].presence&.to_d,
       source_fee_amount: transfer_params[:source_fee_amount],
