@@ -93,6 +93,18 @@ class CreditCardsControllerTest < ActionDispatch::IntegrationTest
     assert_enqueued_with(job: SyncJob)
   end
 
+  # Fulas Bank: the card's own colour, in hexadecimal, from its form.
+  test "saves the card's colour in hexadecimal" do
+    get edit_credit_card_path(@account)
+    assert_select "[data-testid='card-color'] input[name='account[accountable_attributes][display_color]']"
+
+    patch credit_card_path(@account), params: { account: { accountable_type: "CreditCard",
+      accountable_attributes: { id: @account.accountable_id, display_color: "1E90FF" } } }
+
+    assert_equal "#1e90ff", @account.reload.accountable.display_color
+    assert_equal "#1e90ff", @account.accountable.shown_color
+  end
+
   test "updates enable banking balance interpretation flag when linked" do
     enable_banking_account = create_linked_enable_banking_account
 
