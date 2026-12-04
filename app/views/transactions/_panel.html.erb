@@ -9,7 +9,7 @@
     <div class="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:items-center">
       <div class="flex-1 min-w-0">
         <p class="text-xs text-secondary"><%= t(".strip_balance") %></p>
-        <p class="font-figure tabular-nums text-lg font-semibold text-success privacy-sensitive whitespace-nowrap"><%= format_money(panel.accounts_total) %></p>
+        <p class="font-figure tabular-nums text-lg font-semibold <%= panel.accounts_total.negative? ? "text-destructive" : "text-success" %> privacy-sensitive whitespace-nowrap"><%= format_money(panel.accounts_total) %></p>
         <p class="text-xs text-secondary"><%= t("pages.dashboard.home.accounts", count: panel.accounts.size) %></p>
       </div>
       <span class="hidden sm:block self-stretch w-px bg-divider" aria-hidden="true"></span>
