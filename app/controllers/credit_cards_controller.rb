@@ -11,7 +11,8 @@ class CreditCardsController < ApplicationController
     :statement_closing_day,
     :payment_day,
     :payment_account_id,
-    :consolidation_days
+    :consolidation_days,
+    :display_color
   )
 
   def update

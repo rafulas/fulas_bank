@@ -56,6 +56,30 @@
                                         min: 0, max: 10 %>
       </div>
       <p class="text-xs text-secondary"><%= t("credit_cards.form.consolidation_hint") %></p>
+
+      <%# Fulas Bank: the card's colour in «Próximos extractos»: one of the
+          palette, or any in hexadecimal. %>
+      <%= render "shared/ruler", classes: "my-4" %>
+      <% current_color = account.accountable&.display_color %>
+      <p class="text-sm font-medium text-primary"><%= t("credit_cards.form.color_title") %></p>
+      <p class="text-xs text-secondary"><%= t("credit_cards.form.color_hint") %></p>
+      <div class="flex flex-wrap items-center gap-2" data-testid="card-color" data-controller="card-color">
+        <% CreditCard::COLORS.each do |color| %>
+          <label class="cursor-pointer" title="<%= color %>">
+            <%= radio_button_tag "credit_card_color_preset", color, current_color == color, class: "sr-only peer", id: nil,
+                  data: { action: "card-color#pick", card_color_color_param: color } %>
+            <span class="block rounded-full border-2 border-transparent p-0.5 peer-checked:border-primary">
+              <span class="block w-6 h-6 rounded-full" style="background-color: <%= color %>"></span>
+            </span>
+            <span class="sr-only"><%= color %></span>
+          </label>
+        <% end %>
+        <div class="w-36">
+          <%= credit_card_form.text_field :display_color, label: t("credit_cards.form.color"), placeholder: "#2563eb",
+                                          pattern: "^#?[0-9A-Fa-f]{6}$", autocomplete: "off", maxlength: 7,
+                                          data: { card_color_target: "input" } %>
+        </div>
+      </div>
     <% end %>
 
     <% enable_banking_account = account.provider_account_for("EnableBankingAccount") if account.persisted? %>

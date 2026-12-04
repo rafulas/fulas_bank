@@ -6,6 +6,9 @@ es:
     form:
       annual_fee: Cuota anual
       annual_fee_placeholder: '99'
+      color_title: Color
+      color_hint: "El de la tarjeta en «Próximos extractos». Elige uno o escribe el tuyo en hexadecimal (#2563eb)."
+      color: Hexadecimal
       statement_title: Extracto mensual
       statement_hint: "Con el día de cierre y el de cobro, la app sabe en qué extracto va cada gasto, cuánto te cobrarán y cuándo. Si no los pones, la tarjeta funciona como siempre."
       statement_closing_day: Día de cierre (31 = último del mes)

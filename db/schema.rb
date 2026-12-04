@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -661,6 +661,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.check_constraint "consolidation_days >= 0 AND consolidation_days <= 10", name: "chk_credit_cards_consolidation_days"
     t.check_constraint "payment_day >= 1 AND payment_day <= 31", name: "chk_credit_cards_payment_day"
     t.check_constraint "statement_closing_day >= 1 AND statement_closing_day <= 31", name: "chk_credit_cards_closing_day"
+    t.string "display_color"
   end
 
   create_table "cryptos", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

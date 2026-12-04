@@ -11,8 +11,14 @@
   </div>
   <% panel.upcoming_statements.each do |upcoming| %>
     <% currency = upcoming.account.currency %>
-    <div class="flex items-center justify-between gap-3 pt-4 pb-1.5 border-t border-divider">
-      <%= link_to upcoming.account.name, account_path(upcoming.account), class: "truncate text-xs font-semibold uppercase tracking-wider text-secondary hover:underline", data: { turbo_frame: :_top } %>
+    <%# Fulas Bank: each card in its colour (chosen in its form): a dot and its
+        name, and its open statement. %>
+    <% card_color = upcoming.account.accountable.try(:shown_color) %>
+    <div class="flex items-center justify-between gap-3 pt-4 pb-1.5 border-t border-divider" data-testid="statement-card">
+      <%= link_to account_path(upcoming.account), class: "flex min-w-0 items-center gap-2 text-xs font-bold uppercase tracking-wider hover:underline", style: ("color: #{card_color}" if card_color), data: { turbo_frame: :_top } do %>
+        <span class="size-2 shrink-0 rounded-full" style="background-color: <%= card_color %>" aria-hidden="true"></span>
+        <span class="truncate"><%= upcoming.account.name %></span>
+      <% end %>
       <% if (charge = upcoming.next_charge) %>
         <span class="shrink-0 text-xs text-secondary"><%= t("pages.dashboard.card_statements.charged_on", date: l(charge.charged_on, format: "%-d %b")) %></span>
       <% end %>
@@ -38,7 +44,8 @@
               title: t("pages.dashboard.card_statements.current_title"),
               subtitle: t("pages.dashboard.card_statements.current_detail", closes: l(current.closes_on, format: "%-d %b"), date: l(current.charged_on, format: "%-d %b")),
               amount: format_money(current.amount_money),
-              tone: upcoming.pending ? :secondary : :primary %>
+              tone: upcoming.pending || current.amount_money.zero? ? :secondary : :primary,
+              color: card_color %>
       <% end %>
       <% if upcoming.pending_financed.positive? %>
         <%= render "pages/dashboard/line",
