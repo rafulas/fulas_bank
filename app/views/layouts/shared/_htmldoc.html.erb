@@ -8,7 +8,7 @@
   data-theme="<%= theme %>"
   data-controller="theme"
   data-theme-user-preference-value="<%= Current.user&.theme || "system" %>"
-  class="h-dvh text-primary bg-surface overflow-hidden overscroll-none font-sans <%= @os %>">
+  class="h-dvh [@media(display-mode:standalone)]:h-screen text-primary bg-surface overflow-hidden overscroll-none font-sans <%= @os %>">
   <head>
     <%= render "layouts/shared/head" %>
     <%= yield :head %>
@@ -19,8 +19,14 @@
       It used to be measured once in JavaScript (window.innerHeight), and the
       iPad app on the home screen sometimes got a figure taller than the
       screen: the end of each page stayed hidden under the bottom bar until
-      the iPad was turned. %>
-  <body class="h-dvh overflow-hidden antialiased"<% if sidebar_aware %> data-controller="notification-tray"<% end %>>
+      the iPad was turned.
+      As an app on the home screen, though, WebKit measures 100dvh without the
+      home indicator's strip, so the page ended above it and the bottom bar
+      left a band of empty screen under it on the iPhone. There the page is
+      the whole screen (100vh), which in that mode does include the strip
+      (WebKit bug 254868); the bar's own padding keeps it clear of the
+      indicator. %>
+  <body class="h-dvh [@media(display-mode:standalone)]:h-screen overflow-hidden antialiased"<% if sidebar_aware %> data-controller="notification-tray"<% end %>>
     <% if Rails.env.development? %>
       <button hidden data-controller="hotkey" data-hotkey="t t /" data-action="theme#toggle"></button>
     <% end %>
