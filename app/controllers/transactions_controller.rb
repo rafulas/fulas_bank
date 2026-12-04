@@ -83,6 +83,9 @@ class TransactionsController < ApplicationController
     prefill_params_from_duplicate!
     super
     apply_duplicate_attributes!
+    # Fulas Bank: a copy may go to another account or card, so the picker is
+    # shown with the source's one selected.
+    @choose_account = duplicate_source.present?
     set_new_transaction_form_options
   end
 
@@ -273,6 +276,8 @@ class TransactionsController < ApplicationController
       return
     end
 
+    # Fulas Bank: a form sent back with errors keeps the account picker.
+    @choose_account = params[:choose_account].present?
     @entry = account.entries.new(entry_params_with_idempotency_key(idempotency_key))
     @entry.entered_by_hand = true
 
