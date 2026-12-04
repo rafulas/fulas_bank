@@ -25,6 +25,15 @@ class CardFinancingTest < ActiveSupport::TestCase
                  @financing.charges.map(&:date)
   end
 
+  # Its instalment is paid by the same bank charge as the others due that day.
+  test "an own day on a weekend is charged the working day before, month by month" do
+    @financing.update!(first_installment_on: Date.new(2026, 12, 5))
+
+    assert_equal [ Date.new(2026, 12, 4), Date.new(2027, 1, 5), Date.new(2027, 2, 5), Date.new(2027, 3, 5) ],
+                 @financing.charges.select { |charge| charge.kind == :installment }.map(&:date)
+    assert_equal 1, @financing.paid_installments(today: Date.new(2026, 12, 4))
+  end
+
   test "paid off early, what was left is charged that day and no instalment after it" do
     @financing.update!(paid_off_on: Date.new(2027, 3, 5))
 
