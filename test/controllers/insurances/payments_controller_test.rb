@@ -51,4 +51,22 @@ class Insurances::PaymentsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+
+  test "an insurance charge with a surcharge can be linked from the movement" do
+    category = @family.categories.create!(name: "Seguros", color: "#000000", lucide_icon: "shield")
+    surcharged = @checking.entries.create!(name: "ESTARSEGURO", date: @due, amount: 232, currency: "USD",
+      entryable: Transaction.new(category: category))
+
+    get transaction_path(surcharged)
+
+    assert_select "form[action=?]", link_insurance_payment_path(@insurance, @due.iso8601, entry_id: surcharged.id, from: "movement")
+  end
+
+  test "another charge of a very different amount is not offered" do
+    other = @checking.entries.create!(name: "SUPER", date: @due, amount: 232, currency: "USD", entryable: Transaction.new)
+
+    get transaction_path(other)
+
+    assert_select "form[action=?]", link_insurance_payment_path(@insurance, @due.iso8601, entry_id: other.id, from: "movement"), count: 0
+  end
 end

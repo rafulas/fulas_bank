@@ -274,21 +274,43 @@ class Insurance < ApplicationRecord
   # amount first. Each is [Insurance, Date, Money].
   #
   # Only instalments within `tolerance` of the charge's amount: a policy paid
-  # every month has an instalment near any charge.
+  # every month has an instalment near any charge. With no tolerance, any
+  # amount counts (a surcharge changes it), for insurance charges; when the
+  # charge is linked to an insured asset, only that asset's policies.
   def self.instalments_for_charge(family, entry, window: 15.days, tolerance: BigDecimal("0.10"))
     charged = entry.amount.to_d
     return [] unless charged.positive?
 
     range = (entry.date - window)..(entry.date + window)
-    family.insurances.active.includes(:insurance_payments).flat_map do |insurance|
+    policies = family.insurances.active.includes(:insurance_payments).to_a
+    if tolerance.nil? && (asset = insured_asset_of(entry))
+      policies = policies.select { |insurance| insurance.account_id == asset.id }.presence || policies
+    end
+
+    policies.flat_map do |insurance|
       payments = insurance.insurance_payments.index_by(&:due_on)
       insurance.charges_between(range).filter_map do |date, amount, _, _|
         next if payments[date]&.paid?
-        next if (amount.amount.to_d - charged).abs > amount.amount.to_d * tolerance
+        next if tolerance && (amount.amount.to_d - charged).abs > amount.amount.to_d * tolerance
 
         [ insurance, date, amount ]
       end
     end.sort_by { |_, date, amount| [ (amount.amount.to_d - entry.amount.to_d).abs, (date - entry.date).abs ] }
+  end
+
+  # Fulas Bank: a charge that is plainly an insurance one: in a «Seguro…»
+  # category, or linked to a vehicle or a home as its insurance.
+  def self.insurance_charge?(entry)
+    category = entry.transaction.category
+    return true if [ category, category&.parent ].compact.any? { |c| c.name.match?(/seguro|insurance/i) }
+
+    insured_asset_of(entry).present?
+  end
+
+  # The vehicle or home whose insurance this charge is already linked to.
+  def self.insured_asset_of(entry)
+    record = AssetLink.for_entry(entry)
+    record.asset_account if record.try(:kind) == "insurance"
   end
 
   # The next instalment to be charged, as [Date, Money], for a policy paid in
