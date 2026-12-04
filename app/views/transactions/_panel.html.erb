@@ -5,25 +5,26 @@
 <% days = panel.last_days %>
 <details id="transactions-panel" class="group/analysis rounded-xl bg-container shadow-border-xs">
   <summary class="list-none cursor-pointer px-5 py-4 [&::-webkit-details-marker]:hidden">
-    <div class="flex items-center gap-4">
+    <%# Two by two on the phone: three figures in a line do not fit. %>
+    <div class="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:items-center">
       <div class="flex-1 min-w-0">
         <p class="text-xs text-secondary"><%= t(".strip_balance") %></p>
-        <p class="font-figure tabular-nums text-lg font-semibold text-success privacy-sensitive whitespace-nowrap"><%= format_money(panel.accounts_total) %></p>
+        <p class="font-figure tabular-nums text-lg font-semibold <%= panel.accounts_total.negative? ? "text-destructive" : "text-success" %> privacy-sensitive whitespace-nowrap"><%= format_money(panel.accounts_total) %></p>
         <p class="text-xs text-secondary"><%= t("pages.dashboard.home.accounts", count: panel.accounts.size) %></p>
       </div>
-      <span class="self-stretch w-px bg-divider" aria-hidden="true"></span>
+      <span class="hidden sm:block self-stretch w-px bg-divider" aria-hidden="true"></span>
       <div class="flex-1 min-w-0">
         <p class="text-xs text-secondary"><%= t(".strip_spent") %></p>
         <p class="font-figure tabular-nums text-lg font-semibold text-destructive privacy-sensitive whitespace-nowrap"><%= format_money(@period_spent) if @period_spent %></p>
         <p class="text-xs text-secondary privacy-sensitive truncate"><%= t(".strip_spent_detail", amount: format_money(@period_income)) if @period_income %></p>
       </div>
-      <span class="self-stretch w-px bg-divider" aria-hidden="true"></span>
+      <span class="hidden sm:block self-stretch w-px bg-divider" aria-hidden="true"></span>
       <div class="flex-1 min-w-0">
         <p class="text-xs text-secondary"><%= t("pages.dashboard.home.last_days.title") %></p>
         <p class="font-figure tabular-nums text-lg font-semibold text-primary privacy-sensitive whitespace-nowrap"><%= format_money(Money.new(panel.last_days_total, panel.currency)) %></p>
         <p class="text-xs text-secondary privacy-sensitive"><%= t(".per_day", amount: format_money(Money.new(panel.last_days_total / days.size, panel.currency))) %></p>
       </div>
-      <span class="shrink-0 flex items-center gap-1 text-sm font-semibold text-link">
+      <span class="shrink-0 self-end justify-self-end sm:self-auto flex items-center gap-1 text-sm font-semibold text-link">
         <%= t(".analysis_short") %>
         <%= icon("chevron-right", size: "sm", color: "current", class: "transition-transform group-open/analysis:rotate-90") %>
       </span>

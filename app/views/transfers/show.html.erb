@@ -97,6 +97,7 @@
               update_url: tags_transfer_path(@transfer)
             ) %>
         <%= f.text_area :notes,
+                  value: @transfer.display_notes,
                   label: t(".note_label"),
                   placeholder: t(".note_placeholder"),
                   rows: 5,

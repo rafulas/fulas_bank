@@ -57,6 +57,8 @@ class TransactionImport < Import
           if transfer_duplicate
             claimed_entry_ids.add(transfer_duplicate.id)
             skipped_transfers += 1
+            # Its note is still worth keeping, if it had none.
+            transfer_duplicate.update!(notes: row.notes) if row.notes.present? && transfer_duplicate.notes.blank?
             next
           end
         end
