@@ -20,7 +20,9 @@
 
 <div id="forecast-ledger-list">
   <% if groups %>
-    <div class="flex items-center justify-end gap-2 px-1 pb-1 text-xs font-semibold uppercase tracking-wider text-secondary">
+    <%# The column titles stay on screen while the list scrolls (under the
+        page's own sticky bar on a wide screen). %>
+    <div class="sticky top-0 lg:top-[4.6rem] z-[5] -mx-1 bg-container flex items-center justify-end gap-2 px-2 py-2 border-b border-divider text-xs font-semibold uppercase tracking-wider text-secondary" data-testid="forecast-ledger-head">
       <span class="w-32 text-right"><%= t("forecasts.table.amount") %></span>
       <span class="w-24 sm:w-28 text-right"><%= t("forecasts.table.cash_short") %></span>
       <span class="w-24 sm:w-28 text-right"><%= t("forecasts.table.investment_short") %></span>
@@ -93,9 +95,11 @@
           </div>
           <div class="shrink-0 text-right <%= "w-32" if groups %>">
             <% if other %>
-              <p class="<%= figure %> text-sm text-secondary">⇄ <%= format_money(amount.abs) %></p>
+              <p class="font-figure tabular-nums privacy-sensitive whitespace-nowrap text-sm text-secondary">⇄ <%= format_money(amount.abs) %></p>
             <% else %>
-              <p class="<%= figure %> text-sm <%= amount.negative? ? "text-primary" : "text-success" %>"><%= forecast_signed_amount(amount.amount, forecast.currency) %></p>
+              <%# What goes out in red and what comes in green, at normal
+                  weight: the balance after it is what stands out. %>
+              <p class="font-figure tabular-nums privacy-sensitive whitespace-nowrap text-sm <%= amount.negative? ? "text-destructive" : "text-success" %>"><%= forecast_signed_amount(amount.amount, forecast.currency) %></p>
             <% end %>
             <p class="font-figure tabular-nums text-xs text-secondary privacy-sensitive whitespace-nowrap"><%= t("forecasts.table.balance_after", amount: format_money(balance)) %></p>
           </div>
