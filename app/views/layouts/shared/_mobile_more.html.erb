@@ -17,7 +17,7 @@
     </div>
   </summary>
 
-  <div class="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-20 max-h-[70vh] overflow-y-auto rounded-xl bg-container p-3 shadow-border-lg space-y-3">
+  <div class="fixed inset-x-3 bottom-[calc(min(env(safe-area-inset-bottom),1.25rem)+4.5rem)] z-20 max-h-[70vh] overflow-y-auto rounded-xl bg-container p-3 shadow-border-lg space-y-3">
     <% groups.each do |group| %>
       <div class="space-y-1">
         <% if group[:title] %>

@@ -6,7 +6,7 @@
       id: dom_id(insurance),
       data: { turbo_frame: :modal },
       class: class_names("flex items-center justify-between gap-3 px-1 py-3 border-t border-divider hover:bg-container-hover rounded-lg", "opacity-60": !insurance.active?) do %>
-  <div class="flex min-w-0 items-center gap-3">
+  <div class="flex min-w-0 flex-1 items-center gap-3">
     <% if (asset = insurance.account&.accountable) %>
       <%= render DS::FilledIcon.new(icon: insurance.icon, hex_color: asset.class.color, size: "md") %>
     <% else %>
@@ -33,12 +33,14 @@
       </div>
     </div>
   </div>
-  <div class="flex shrink-0 items-center gap-2">
-    <div class="text-right">
+  <%# On a phone the right side wraps rather than squeezing the name to a
+      letter: the instalments note goes on two lines if it must. %>
+  <div class="flex shrink-0 max-w-[45%] items-center gap-2">
+    <div class="min-w-0 text-right">
       <p class="font-figure tabular-nums text-sm font-semibold text-primary whitespace-nowrap privacy-sensitive">
         <%= insurance.annual_cost ? format_money(insurance.annual_cost) : "—" %><span class="font-sans text-xs font-normal text-secondary"> <%= t("insurances.per_year_short") %></span>
       </p>
-      <p class="font-figure tabular-nums text-xs text-secondary whitespace-nowrap privacy-sensitive">
+      <p class="font-figure tabular-nums text-xs text-secondary privacy-sensitive">
         <% if insurance.custom_payments? %>
           <%= insurance_installments_label(insurance, today: today, short: true) %>
         <% elsif insurance.premium && insurance.payment_frequency != "annual" %>
