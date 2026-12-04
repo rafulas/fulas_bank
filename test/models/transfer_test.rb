@@ -218,4 +218,16 @@ class TransferTest < ActiveSupport::TestCase
     transfer.fee_transactions << entry1.entryable << entry2.entryable
     assert_equal 5, transfer.total_fee
   end
+
+  test "shows the notes of its movements until one is written for the transfer" do
+    transfer = transfers(:one)
+    transfer.update!(notes: nil)
+    transfer.outflow_transaction.entry.update!(notes: "ADEUDO MENSUAL")
+    transfer.inflow_transaction.entry.update!(notes: "ADEUDO MENSUAL")
+
+    assert_equal "ADEUDO MENSUAL", transfer.display_notes
+
+    transfer.update!(notes: "")
+    assert_equal "", transfer.display_notes
+  end
 end

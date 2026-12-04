@@ -22,6 +22,15 @@ class Transfer < ApplicationRecord
 
   after_create :categorize_investment_withdrawal
 
+  # Fulas Bank: the transfer's own note or, while none has been written, what
+  # its movements brought (the bank's wording from an imported file). A note
+  # cleared by hand stays empty.
+  def display_notes
+    return notes unless notes.nil?
+
+    [ outflow_transaction, inflow_transaction ].filter_map { |t| t.entry.notes.presence }.uniq.join("\n\n").presence
+  end
+
   # Runs on every destroy, including the cascade when one leg's transaction
   # (or its entry) is deleted, so the surviving leg never keeps a transfer
   # kind without a transfer (idea from Sure #4158). Before, only destroy!

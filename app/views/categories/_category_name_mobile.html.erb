@@ -1,7 +1,15 @@
-<span id="category_name_mobile_<%= transaction.id %>" class="text-secondary min-w-0 truncate">
-  <% if transaction.transfer&.categorizable? || transaction.transfer.nil? %>
-    <%= transaction.category&.display_name || Category.uncategorized.display_name %>
-  <% else %>
-    <%= transaction.transfer&.payment? ? payment_category.display_name :  transfer_category.display_name %>
-  <% end %>
+<%# Fulas Bank: on the phone too, the category as a soft pill of its colour
+    (without its group, which does not fit). %>
+<% category = if transaction.transfer&.categorizable? || transaction.transfer.nil?
+     transaction.category || Category.uncategorized
+   else
+     transaction.transfer&.payment? ? payment_category : transfer_category
+   end %>
+<span id="category_name_mobile_<%= transaction.id %>" class="flex min-w-0">
+  <%= render DS::ColorLabel.new(
+        label: category.display_name,
+        color: category.color,
+        mark: :none,
+        tinted: true,
+        size: :sm) %>
 </span>

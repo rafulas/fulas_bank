@@ -433,8 +433,8 @@ class TransactionImportTest < ActiveSupport::TestCase
 
     @import.update!(
       account: account,
-      raw_file_str: "date,name,amount,category\n01/01/2024,Traspaso programa Tu Cuenta,21,#{traspasos.name}\n01/01/2024,Bar,21,\n",
-      date_col_label: "date", amount_col_label: "amount", name_col_label: "name", category_col_label: "category",
+      raw_file_str: "date,name,amount,category,notes\n01/01/2024,Traspaso programa Tu Cuenta,21,#{traspasos.name},TRASPASO PROGRAMA\n01/01/2024,Bar,21,,\n",
+      date_col_label: "date", amount_col_label: "amount", name_col_label: "name", category_col_label: "category", notes_col_label: "notes",
       date_format: "%m/%d/%Y", amount_type_strategy: "signed_amount", signage_convention: "inflows_negative"
     )
     @import.generate_rows_from_csv
@@ -447,6 +447,7 @@ class TransactionImportTest < ActiveSupport::TestCase
       @import.publish
     end
     assert_equal %w[Bar Redondeo\ tarjeta], account.entries.where(date: Date.new(2024, 1, 1)).order(:name).pluck(:name)
+    assert_equal "TRASPASO PROGRAMA", account.entries.find_by!(name: "Redondeo tarjeta").notes
   end
 
   test "imports all identical transactions from CSV even when one exists in database" do
