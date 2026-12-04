@@ -1378,6 +1378,23 @@ end
     assert_select "input[type='hidden'][name='entry[entryable_attributes][merchant_id]']"
   end
 
+  test "new with duplicate_entry_id lets the account be changed, with the source's one selected" do
+    get new_transaction_url(duplicate_entry_id: @entry.id)
+
+    assert_response :success
+    assert_select "#account_id_trigger"
+    assert_select "input[type='hidden'][name='entry[account_id]'][value=?]", @entry.account_id.to_s
+    assert_select "input[type='hidden'][name='choose_account']"
+  end
+
+  test "new for a given account keeps it fixed" do
+    get new_transaction_url(account_id: @entry.account_id)
+
+    assert_response :success
+    assert_select "#account_id_trigger", count: 0
+    assert_select "input[type='hidden'][name='choose_account']", count: 0
+  end
+
   test "new with invalid duplicate_entry_id renders empty form" do
     get new_transaction_url(duplicate_entry_id: -1)
     assert_response :success
