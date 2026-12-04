@@ -87,7 +87,7 @@
   <section class="@container min-w-0 rounded-xl bg-container shadow-border-xs px-5 py-4 space-y-2" aria-labelledby="cash-cushion-title">
     <h2 id="cash-cushion-title" class="text-base font-semibold text-primary"><%= t("pages.dashboard.cash_cushion.title") %></h2>
     <% if (months = cash_cushion.months) %>
-      <p class="<%= class_names("text-2xl font-semibold whitespace-nowrap", { low: "text-destructive", ok: "text-brand", high: "text-primary" }[cash_cushion.level]) %>">
+      <p class="<%= class_names("text-2xl font-semibold privacy-sensitive whitespace-nowrap", { low: "text-destructive", ok: "text-brand", high: "text-primary" }[cash_cushion.level]) %>">
         <%= t("pages.dashboard.cash_cushion.months", count: months, months: number_with_precision(months, precision: 1, strip_insignificant_zeros: true)) %>
       </p>
       <p class="text-sm text-secondary privacy-sensitive">
@@ -106,7 +106,7 @@
       <% net = savings_flow.net %>
       <p class="<%= class_names("font-figure tabular-nums text-2xl font-semibold privacy-sensitive whitespace-nowrap", net.negative? ? "text-destructive" : "text-brand") %>"><%= format_money(net) %></p>
       <% if (share = savings_flow.share_of_income) %>
-        <p class="text-sm text-secondary"><%= t("pages.dashboard.savings_flow.share", percent: number_to_percentage(share, precision: 1)) %></p>
+        <p class="text-sm text-secondary privacy-sensitive"><%= t("pages.dashboard.savings_flow.share", percent: number_to_percentage(share, precision: 1)) %></p>
       <% end %>
       <p class="text-xs text-secondary privacy-sensitive">
         <%= t("pages.dashboard.savings_flow.detail", saved: format_money(savings_flow.saved, precision: 0), withdrawn: format_money(savings_flow.withdrawn, precision: 0)) %>
