@@ -11,7 +11,8 @@
 #
 # When the bank does not follow the card's charge day, the fee and the first
 # instalment can be given their own day (`fee_on`, `first_installment_on`);
-# the instalments then fall on that day of each month.
+# the instalments then fall on that day of each month, or the working day
+# before when it is a weekend or holiday, like the card's charge day.
 #
 # Paid off early (`paid_off_on`): that day the bank charges what was left
 # (`payoff_amount`, or the instalments still due if not given) and the
@@ -75,7 +76,7 @@ class CardFinancing < ApplicationRecord
     fee_date = fee_on || (month ? cycle.charge_date(month) : first_installment_on)
     list << Charge.new(date: fee_date, amount: fee_amount.to_d, kind: :fee, number: 0) if fee_amount.to_d.positive?
     installments_count.times do |index|
-      date = first_installment_on ? first_installment_on >> index : cycle.charge_date(month >> (index + 1))
+      date = first_installment_on ? SpanishHolidays.previous_business_day(first_installment_on >> index) : cycle.charge_date(month >> (index + 1))
       list << Charge.new(date: date, amount: installment_amount.to_d, kind: :installment, number: index + 1)
     end
     list
