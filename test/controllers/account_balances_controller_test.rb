@@ -14,6 +14,16 @@ class AccountBalancesControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name=?]", "balances[#{accounts(:connected).id}]", count: 0
   end
 
+  test "leaves out the accounts closed and left at zero" do
+    closed = accounts(:other_asset)
+    closed.update!(balance: 0, closed_on: 1.month.ago.to_date)
+
+    get account_balances_url
+
+    assert_response :success
+    assert_select "input[name=?]", "balances[#{closed.id}]", count: 0
+  end
+
   test "saves the balances changed" do
     depository = accounts(:depository)
 

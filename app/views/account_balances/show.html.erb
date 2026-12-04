@@ -34,6 +34,9 @@
                       value: account.balance,
                       currency_value_override: account.currency,
                       hide_currency: true %>
+                <% if account.closed_with_balance? %>
+                  <%= render DS::Pill.new(label: t("accounts.closed.with_balance"), tone: :warning, marker: false, size: :sm) %>
+                <% end %>
                 <p class="text-xs text-secondary">
                   <%= t(".current", amount: format_money(account.balance_money)) %>
                   · <%= link_to t(".open"), account_path(account), class: "underline hover:text-primary" %>

@@ -77,6 +77,32 @@ class Account < ApplicationRecord
     closed_on.present? && closed_on < today
   end
 
+  # Fulas Bank: whether a movement dated `date` can be entered by hand: an
+  # account takes them up to its closing day, so an old expense can still
+  # go into a card cancelled since.
+  def accepts_movements_on?(date)
+    closed_on.blank? || date.blank? || date.to_date <= closed_on
+  end
+
+  # Fulas Bank: whether the account still belongs in today's lists (the
+  # accounts panel, Patrimonio, «Editar saldos»). A closed one leaves them
+  # from the day after its closing day, unless something is still left in
+  # it: then it stays, flagged, so the totals add up and no debt hides.
+  def current?(today: Date.current)
+    !closed?(today: today) || balance.to_d.nonzero?
+  end
+
+  # Fulas Bank: closed but still with a balance (see #current?).
+  def closed_with_balance?(today: Date.current)
+    closed?(today: today) && balance.to_d.nonzero?
+  end
+
+  # Fulas Bank: the name the account pickers show, which tells a closed
+  # account apart («Tarjeta Iberia Cards · de baja»).
+  def picker_name(today: Date.current)
+    closed?(today: today) ? I18n.t("accounts.picker_name.closed", name: name) : name
+  end
+
   # Fulas Bank: `accounts` in the order the pickers show them when entering
   # a movement: the most recently used first (by the date of their newest
   # movement), then those never used, and the closed ones last.

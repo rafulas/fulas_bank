@@ -45,6 +45,9 @@ module AccountsHelper
       mobile,
       I18n.locale,
       sidebar_active_account_id,
+      # Fulas Bank: a closed account leaves the panel the day after its
+      # closing day, with no data change to bust the cache.
+      Date.current,
       # Fold the per-user "start expanded by default" preference into the key
       # so toggling it in Settings busts the 12h fragment cache immediately
       # (this partial renders with skip_digest: true, so the template digest

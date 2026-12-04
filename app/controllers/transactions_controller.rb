@@ -253,8 +253,10 @@ class TransactionsController < ApplicationController
     return unless require_account_permission!(account)
 
     # Fulas Bank: a transaction dated after today has not happened yet, so it
-    # is saved as an expected movement (see #create_planned_item).
-    if future_dated? && (planned_account = planned_account_for(account))
+    # is saved as an expected movement (see #create_planned_item). Not on an
+    # account closed by then: it goes on and the entry refuses the date.
+    if future_dated? && account.accepts_movements_on?(Date.iso8601(params.dig(:entry, :date).to_s)) &&
+       (planned_account = planned_account_for(account))
       create_planned_item(account, planned_account)
       return
     end
@@ -272,6 +274,7 @@ class TransactionsController < ApplicationController
     end
 
     @entry = account.entries.new(entry_params_with_idempotency_key(idempotency_key))
+    @entry.entered_by_hand = true
 
     if @entry.save
       @entry.sync_account_later
@@ -312,6 +315,7 @@ class TransactionsController < ApplicationController
 
   def update
     category_before = @entry.entryable.try(:category_id)
+    @entry.entered_by_hand = true
     if @entry.update(permitted_entry_params)
       # Fulas Bank: a new category also syncs, so the linkers can propose
       # the charge for the car, the house or an insurance (compared with the

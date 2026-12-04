@@ -17,10 +17,12 @@ class Account::BalanceBulkUpdate
   end
 
   # The accounts the user can change by hand, by type (as in the sidebar)
-  # and then by name.
+  # and then by name. Fulas Bank: not those closed and left at zero (see
+  # Account#current?).
   def accounts
     @accounts ||= family.accounts.visible.manual.writable_by(user)
                         .includes(:accountable).to_a
+                        .select(&:current?)
                         .sort_by { |account| [ Accountable::TYPES.index(account.accountable_type) || Accountable::TYPES.size, account.name.downcase ] }
   end
 

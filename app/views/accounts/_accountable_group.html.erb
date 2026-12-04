@@ -39,7 +39,12 @@
                 <%= icon("users", class: "w-3 h-3 text-secondary shrink-0") %>
               <% end %>
             </div>
-            <%= tag.p account.short_subtype_label, class: "text-xs text-secondary truncate" %>
+            <%# Fulas Bank: a closed account still shown because something is left in it. %>
+            <% if account.closed_with_balance? %>
+              <%= render DS::Pill.new(label: t("accounts.closed.with_balance"), tone: :warning, marker: false, size: :sm) %>
+            <% else %>
+              <%= tag.p account.short_subtype_label, class: "text-xs text-secondary truncate" %>
+            <% end %>
           </div>
 
           <div class="ml-auto text-right grow h-10">

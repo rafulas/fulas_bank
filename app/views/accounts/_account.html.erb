@@ -38,6 +38,11 @@
             <% if account.institution_name.present? %>
               <span class="hidden sm:inline text-secondary">• <%= account.institution_name %></span>
             <% end %>
+
+            <%# Fulas Bank: closed accounts stay here, to see them or undo the closing. %>
+            <% if account.closed? %>
+              <%= render DS::Pill.new(label: t("accounts.closed.label", date: l(account.closed_on, format: :default)), tone: :neutral, marker: false, size: :sm) %>
+            <% end %>
           </div>
           <% if account.long_subtype_label %>
             <p class="text-sm text-secondary truncate"><%= account.long_subtype_label %></p>

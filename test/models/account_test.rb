@@ -993,4 +993,37 @@ class AccountTest < ActiveSupport::TestCase
     assert old.closed?
     assert_not recent.closed?
   end
+
+  test "a closed account takes movements up to its closing day" do
+    account = families(:dylan_family).accounts.create!(name: "Iberia", balance: 0, currency: "USD", accountable: CreditCard.new, closed_on: Date.new(2026, 4, 1))
+
+    assert account.accepts_movements_on?(Date.new(2023, 5, 10))
+    assert account.accepts_movements_on?(Date.new(2026, 4, 1))
+    assert_not account.accepts_movements_on?(Date.new(2026, 4, 2))
+  end
+
+  test "a closed account leaves today's lists from the day after, unless a balance is left" do
+    family = families(:dylan_family)
+    empty = family.accounts.create!(name: "Iberia", balance: 0, currency: "USD", accountable: CreditCard.new, closed_on: Date.new(2026, 4, 1))
+    owing = family.accounts.create!(name: "Repsol", balance: 65, currency: "USD", accountable: CreditCard.new, closed_on: Date.new(2026, 4, 1))
+
+    assert empty.current?(today: Date.new(2026, 4, 1))
+    assert_not empty.current?(today: Date.new(2026, 4, 2))
+    assert owing.current?(today: Date.new(2026, 12, 4))
+    assert owing.closed_with_balance?(today: Date.new(2026, 12, 4))
+    assert_equal "Iberia · de baja", I18n.with_locale(:es) { empty.picker_name(today: Date.new(2026, 12, 4)) }
+  end
+
+  test "an entry entered by hand is refused after the account's closing day" do
+    account = families(:dylan_family).accounts.create!(name: "Iberia", balance: 0, currency: "USD", accountable: CreditCard.new, closed_on: 1.month.ago.to_date)
+
+    old = account.entries.new(name: "Viaje", date: 2.months.ago.to_date, amount: 10, currency: "USD", entryable: Transaction.new, entered_by_hand: true)
+    assert old.valid?
+
+    late = account.entries.new(name: "Cena", date: Date.current, amount: 10, currency: "USD", entryable: Transaction.new, entered_by_hand: true)
+    assert_not late.valid?
+
+    imported = account.entries.new(name: "Cena", date: Date.current, amount: 10, currency: "USD", entryable: Transaction.new)
+    assert imported.valid?
+  end
 end
