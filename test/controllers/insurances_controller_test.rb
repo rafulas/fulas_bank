@@ -170,4 +170,14 @@ class InsurancesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "input[name='insurance[installments][][date]'][value='2026-10-16']"
   end
+
+  test "opens a policy that will not be renewed" do
+    insurance = @family.insurances.create!(name: "Seguro hogar", kind: "home", premium: 62,
+      payment_frequency: "monthly", renewal_date: Date.current + 30, renews: false)
+
+    get insurance_path(insurance)
+
+    assert_response :success
+    assert_select "turbo-frame#modal"
+  end
 end

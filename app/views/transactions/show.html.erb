@@ -240,12 +240,22 @@
       <% end %>
     <% end %>
 
-    <%# Fulas Bank: the insurance instalment this charge pays. Linking it to
-        one is in «Más opciones». %>
+    <%# Fulas Bank: the insurance instalment this charge pays. An insurance
+        charge not linked yet offers its instalments here, whatever the
+        amount; any other, only those about its amount, in «Más opciones». %>
     <% insurance_payment = InsurancePayment.includes(:insurance).find_by(entry_id: @entry.id) %>
     <% if insurance_payment %>
       <%= render layout: "transactions/detail_block", locals: { title: t("insurances.payments.section") } do %>
         <%= render "transactions/insurance_payment", entry: @entry, payment: insurance_payment %>
+      <% end %>
+    <% end %>
+
+    <% can_link_insurance = !insurance_payment && can_edit_entry? && !@entry.transaction.transfer? && @entry.amount.positive? %>
+    <% insurance_charge = can_link_insurance && Insurance.insurance_charge?(@entry) %>
+    <% insurance_options = can_link_insurance ? Insurance.instalments_for_charge(Current.family, @entry, **(insurance_charge ? { tolerance: nil } : {})).first(insurance_charge ? 5 : 3) : [] %>
+    <% if insurance_charge && insurance_options.any? %>
+      <%= render layout: "transactions/detail_block", locals: { title: t("insurances.payments.section") } do %>
+        <%= render "transactions/insurance_options", entry: @entry, options: insurance_options %>
       <% end %>
     <% end %>
 
@@ -370,7 +380,7 @@
             <%= render "transactions/asset_link", entry: @entry, record: nil, accounts: asset_link_accounts %>
           <% end %>
         <% end %>
-        <% if !insurance_payment && can_edit_entry? && !@entry.transaction.transfer? && (insurance_options = Insurance.instalments_for_charge(Current.family, @entry).first(3)).any? %>
+        <% if !insurance_charge && insurance_options.any? %>
           <%= render layout: "transactions/detail_block", locals: { title: t("insurances.payments.section") } do %>
             <%= render "transactions/insurance_options", entry: @entry, options: insurance_options %>
           <% end %>

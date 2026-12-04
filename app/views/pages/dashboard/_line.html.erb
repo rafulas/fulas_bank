@@ -2,9 +2,9 @@
 <%# Fulas Bank: one line of an Inicio card, as in its mockup: the name and a
     small note under it on the left, the amount in figures on the right.
     `tone` colours the amount (:primary, :secondary for what comes later,
-    :success, :destructive). `color`, a hex the user chose (a card's), colours
+    :success, :warning, :destructive). `color`, a hex the user chose (a card's), colours
     the title, and the amount unless it is :secondary. %>
-<% amount_class = { primary: "text-primary", secondary: "text-secondary", success: "text-success", destructive: "text-destructive" }.fetch(tone) %>
+<% amount_class = { primary: "text-primary", secondary: "text-secondary", success: "text-success", warning: "text-warning", destructive: "text-destructive" }.fetch(tone) %>
 <div class="flex items-center justify-between gap-3 py-2.5 border-t border-divider">
   <div class="min-w-0">
     <% if href %>
