@@ -219,4 +219,18 @@ class Vehicles::LogsControllerTest < ActionDispatch::IntegrationTest
       post vehicle_logs_url(@account), params: { vehicle_log: { kind: "expense", category: "toll", date: Date.current, amount: 5 } }
     end
   end
+
+  test "linking from a movement stays on the movements list" do
+    charge = create_transaction(name: "Seguro coche", amount: 120)
+
+    post vehicle_logs_url(@account, format: :turbo_stream), params: {
+      from: "movement",
+      vehicle_log: { kind: "expense", category: "insurance", date: charge.date, amount: 120, entry_id: charge.id }
+    }
+
+    assert_response :success
+    assert_equal charge, @vehicle.logs.order(:created_at).last.entry
+    assert_includes response.body, 'target="drawer"'
+    assert_not_includes response.body, 'action="redirect"'
+  end
 end

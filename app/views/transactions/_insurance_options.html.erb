@@ -10,7 +10,7 @@
             icon: "link",
             variant: :outline,
             size: :sm,
-            href: link_insurance_payment_path(insurance, date.iso8601, entry_id: entry.id),
+            href: link_insurance_payment_path(insurance, date.iso8601, entry_id: entry.id, from: "movement"),
             method: :post,
             frame: :_top
           ) %>

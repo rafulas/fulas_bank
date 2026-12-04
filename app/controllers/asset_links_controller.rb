@@ -3,13 +3,15 @@
 # reject one, or all of an account's at once, undo a link from the bank
 # movement, and search the whole bank history again.
 class AssetLinksController < ApplicationController
-  include AccountAuthorizable
+  include AccountAuthorizable, StaysOnMovements
 
   before_action :set_record, only: %i[confirm reject unlink]
   before_action :set_account, only: %i[search confirm_all reject_all]
 
   def confirm
     @record.confirm_link!
+    return respond_on_movements(notice: t(".success")) if from_movement?
+
     redirect_back_or_to asset_tab_path, notice: t(".success")
   end
 

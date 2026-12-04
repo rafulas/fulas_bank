@@ -2,7 +2,7 @@
 # property account (property_path takes the account, like the other
 # accountable resources), so :property_id is the account id.
 class Properties::BaseController < ApplicationController
-  include AccountAuthorizable, StreamExtensions
+  include AccountAuthorizable, StreamExtensions, StaysOnMovements
 
   before_action :set_account
 
@@ -17,6 +17,8 @@ class Properties::BaseController < ApplicationController
     end
 
     def redirect_to_expenses(notice:)
+      return respond_on_movements(notice: notice) if from_movement?
+
       path = account_path(@account, tab: "expenses")
 
       respond_to do |format|

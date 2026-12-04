@@ -1,0 +1,18 @@
+---
+es:
+  transactions:
+    transfer_accounts:
+      new:
+        title:
+          to: ¿A qué cuenta va?
+          from: ¿De qué cuenta viene?
+        will_pair: Se empareja con «%{name}» del %{date}
+        will_create: Se creará el movimiento en esta cuenta
+        skip: Solo categorizar
+      prompt:
+        to: A cuenta
+        from: Desde cuenta
+        choose: Elegir cuenta
+      create:
+        paired: Traspaso emparejado con %{account}
+        created: Traspaso creado en %{account}

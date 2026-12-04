@@ -1,0 +1,30 @@
+<%# locals: (entry:, options:) %>
+<% direction = entry.amount.positive? ? "to" : "from" %>
+
+<%= render DS::Dialog.new do |dialog| %>
+  <% dialog.with_header(
+        title: t("transactions.transfer_accounts.new.title.#{direction}"),
+        subtitle: "#{entry.name} · #{format_money(entry.amount_money.abs)} · #{entry.account.name}") %>
+  <% dialog.with_body do %>
+    <div class="space-y-1" data-testid="transfer-account-options">
+      <% options.each do |option| %>
+        <%= button_to transaction_transfer_account_path(entry, account_id: option.account.id),
+              method: :post,
+              form: { data: { turbo_frame: "_top" } },
+              class: "flex w-full flex-col items-start rounded-lg px-3 py-2 text-left cursor-pointer hover:bg-container-inset-hover focus-ring" do %>
+          <span class="text-sm font-medium text-primary"><%= option.account.name %></span>
+          <span class="text-xs text-secondary">
+            <% if option.match %>
+              <%= t("transactions.transfer_accounts.new.will_pair", name: option.match.name, date: format_date(option.match.date)) %>
+            <% else %>
+              <%= t("transactions.transfer_accounts.new.will_create") %>
+            <% end %>
+          </span>
+        <% end %>
+      <% end %>
+    </div>
+    <div class="mt-3">
+      <%= render DS::Button.new(text: t("transactions.transfer_accounts.new.skip"), variant: :outline, full_width: true, type: "button", data: { action: "DS--dialog#close" }) %>
+    </div>
+  <% end %>
+<% end %>

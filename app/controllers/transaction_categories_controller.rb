@@ -1,10 +1,12 @@
 class TransactionCategoriesController < ApplicationController
   include ActionView::RecordIdentifier
+  include OffersTransferAccount
 
   def update
     @entry = Current.accessible_entries.transactions.find(params[:transaction_id])
     return unless require_account_permission!(@entry.account, :annotate, redirect_path: transaction_path(@entry))
 
+    category_before = @entry.transaction.category_id
     @entry.update!(entry_params)
 
     transaction = @entry.transaction
@@ -43,8 +45,9 @@ class TransactionCategoriesController < ApplicationController
             partial: "categories/category_name_mobile",
             locals: { transaction: transaction }
           ),
-          *flash_notification_stream_items
-        ]
+          *flash_notification_stream_items,
+          transfer_account_stream(@entry, category_before: category_before)
+        ].compact
       end
     end
   end

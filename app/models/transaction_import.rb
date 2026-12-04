@@ -63,6 +63,18 @@ class TransactionImport < Import
           end
         end
 
+        # Fulas Bank: the other side of a transfer, created when its account
+        # was picked, before this statement arrived. The bank's line takes
+        # its place: its name and date, never a second movement.
+        if duplicate_entry.nil? && (counterpart = transfer_counterpart_for(mapped_account, row, effective_currency, claimed_entry_ids))
+          claimed_entry_ids.add(counterpart.id)
+          skipped_transfers += 1
+          counterpart.transaction.update!(extra: counterpart.transaction.extra.except(Transfer::Linker::COUNTERPART_KEY))
+          counterpart.update!(name: row.name.presence || counterpart.name, date: row.date_iso,
+                              notes: counterpart.notes.presence || row.notes)
+          next
+        end
+
         if duplicate_entry.nil? && (match = possible[row.id]) && match.choice != "import" &&
            !claimed_entry_ids.include?(match.entry.id)
           duplicate_entry = match.entry
@@ -74,6 +86,7 @@ class TransactionImport < Import
           # Fulas Bank: only what it lacks, so importing the same statement
           # again never undoes a category, shop, tags or notes set by hand.
           existing = duplicate_entry.transaction
+          existing.extra = existing.extra.except(Transfer::Linker::COUNTERPART_KEY)
           existing.category = category if category.present? && existing.category_id.nil?
           existing.tags = tags if tags.any? && existing.tags.empty?
           existing.merchant = merchant if merchant.present? && existing.merchant_id.nil?
@@ -274,6 +287,20 @@ class TransactionImport < Import
     @merchants_by_name[name.downcase] ||=
       family.merchants.where("LOWER(name) = ?", name.downcase).first ||
       family.merchants.create!(name: name)
+  end
+
+  # Fulas Bank: a movement created as the other side of a transfer (see
+  # Transfer::Linker), same amount and currency, a few days from the row.
+  def transfer_counterpart_for(account, row, currency, claimed_entry_ids)
+    date = Date.iso8601(row.date_iso)
+    days = Transfer::AccountChoice::DAYS
+
+    account.entries
+           .where(entryable_type: "Transaction", amount: row.signed_amount, currency: currency, date: (date - days)..(date + days))
+           .where(entryable_id: Transaction.where("transactions.extra ->> ? = 'true'", Transfer::Linker::COUNTERPART_KEY))
+           .where.not(id: claimed_entry_ids.to_a)
+           .to_a
+           .min_by { |entry| (entry.date - date).abs }
   end
 
   # Fulas Bank: an entry already in the account, same day, amount and

@@ -8,6 +8,8 @@
 # instalments card and the policy's line in the list are redrawn, so the
 # next instalment can be linked without leaving and reopening the policy.
 class Insurances::PaymentsController < ApplicationController
+  include StaysOnMovements
+
   before_action :set_payment
 
   def link
@@ -62,6 +64,7 @@ class Insurances::PaymentsController < ApplicationController
     end
 
     def back(notice: nil, alert: nil)
+      return respond_on_movements(notice: notice, alert: alert) if from_movement?
       return redirect_back_or_to(insurances_path, notice: notice, alert: alert) unless params[:from] == "policy"
 
       respond_to do |format|

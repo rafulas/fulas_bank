@@ -23,7 +23,7 @@ class Properties::ExpensesController < Properties::BaseController
 
     if (entry = linkable_entry(params[:entry_id]))
       if (match = AssetLinker.new(@account.family).match_for(@account, kind, entry))
-        return redirect_to edit_property_expense_path(@account, match, entry_id: entry.id)
+        return redirect_to edit_property_expense_path(@account, match, entry_id: entry.id, from: params[:from].presence)
       end
 
       @expense.assign_attributes(entry: entry, date: entry.date, amount: entry.amount.abs, notes: entry.name)

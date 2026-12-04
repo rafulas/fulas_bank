@@ -617,6 +617,8 @@ Rails.application.routes.draw do
     get :category_suggestion, on: :collection, path: "sugerir-categoria"
     resource :split, only: %i[new create edit update destroy]
     resource :transfer_match, only: %i[new create]
+    # Fulas Bank: the other account of a movement in «Traspasos».
+    resource :transfer_account, only: %i[new create], controller: "transactions/transfer_accounts", path: "cuenta-traspaso"
     resource :pending_duplicate_merges, only: %i[new create]
     resource :category, only: :update, controller: :transaction_categories
     resource :expense_type, only: :update, controller: "transactions/expense_types"

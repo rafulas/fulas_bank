@@ -35,7 +35,7 @@ class Vehicles::LogsController < Vehicles::BaseController
       # A refuel already typed for those days takes the charge instead of a
       # second, duplicate one.
       if (match = AssetLinker.new(@account.family).match_for(@account, kind, entry))
-        return redirect_to edit_vehicle_log_path(@account, match, entry_id: entry.id)
+        return redirect_to edit_vehicle_log_path(@account, match, entry_id: entry.id, from: params[:from].presence)
       end
 
       @log.assign_attributes(entry: entry, date: entry.date, amount: entry.amount.abs)

@@ -21,7 +21,7 @@
 
     <div class="flex flex-wrap items-center gap-2">
       <% if record.suggested? %>
-        <%= render DS::Button.new(text: t(".confirm"), icon: "check", variant: :primary, size: :sm, href: confirm_asset_link_path(record), method: :patch, frame: :_top) %>
+        <%= render DS::Button.new(text: t(".confirm"), icon: "check", variant: :primary, size: :sm, href: confirm_asset_link_path(record, from: "movement"), method: :patch, frame: :_top) %>
         <%= render DS::Button.new(text: t(".reject"), icon: "x", variant: :outline, size: :sm, href: reject_asset_link_path(record), method: :delete, frame: :_top) %>
       <% else %>
         <%= render DS::Button.new(

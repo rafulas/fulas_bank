@@ -1,0 +1,16 @@
+<%# locals: (entry:) %>
+<%# In the movement's detail: the other account still to be chosen. %>
+<div id="<%= dom_id(entry, :transfer_account) %>">
+  <% if Transfer::AccountChoice.pending?(entry) && entry.account.permission_for(Current.user).in?(%i[owner full_control]) %>
+    <div class="flex items-center justify-between gap-2 rounded-lg bg-container-inset px-3 py-2">
+      <span class="text-sm text-secondary"><%= t("transactions.transfer_accounts.prompt.#{entry.amount.positive? ? "to" : "from"}") %></span>
+      <%= render DS::Link.new(
+            text: t("transactions.transfer_accounts.prompt.choose"),
+            icon: "arrow-left-right",
+            variant: :outline,
+            size: :sm,
+            href: new_transaction_transfer_account_path(entry),
+            frame: :modal) %>
+    </div>
+  <% end %>
+</div>

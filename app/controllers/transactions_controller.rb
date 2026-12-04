@@ -1,6 +1,7 @@
 class TransactionsController < ApplicationController
   include EntryableResource
   include ListRowStreams
+  include OffersTransferAccount
 
   # Fulas Bank: how far ahead the "Upcoming" tab looks for recurring payments.
   UPCOMING_DAYS = 45
@@ -369,7 +370,13 @@ class TransactionsController < ApplicationController
               partial: "entries/entry",
               locals: { entry: @entry, in_split_group: in_split_group }
             ),
-            *flash_notification_stream_items
+            turbo_stream.replace(
+              dom_id(@entry, :transfer_account),
+              partial: "transactions/transfer_accounts/prompt",
+              locals: { entry: @entry }
+            ),
+            *flash_notification_stream_items,
+            transfer_account_stream(@entry, category_before: category_before)
           ].compact
         end
       end
