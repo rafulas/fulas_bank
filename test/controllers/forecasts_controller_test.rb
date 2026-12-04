@@ -145,6 +145,12 @@ class ForecastsControllerTest < ActionDispatch::IntegrationTest
     # Each line shows its date and a pencil to change it; lines are added from the table too.
     assert_select "#forecast-ledger-list a[aria-label='#{I18n.t("forecasts.table.edit")}']", minimum: 1
     assert_select "a[href='#{new_forecast_item_path}']"
+    # What goes out is in red, at normal weight.
+    assert_select "#forecast-ledger-list p.text-destructive:not(.font-semibold)", minimum: 1
+
+    # With every account, the column titles stay on screen while scrolling.
+    get ledger_forecast_url(period: "6m")
+    assert_select "#forecast-ledger-list [data-testid='forecast-ledger-head'].sticky"
   end
 
   test "folds the months after the first year until one is opened" do
