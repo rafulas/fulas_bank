@@ -115,6 +115,14 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#next-payments-title"
   end
 
+  test "hiding balances also covers the months of cash cushion" do
+    create_transaction(account: accounts(:depository), amount: 100, date: 1.month.ago.to_date)
+
+    get root_path
+
+    assert_select "section[aria-labelledby=cash-cushion-title] p.text-2xl.privacy-sensitive"
+  end
+
   test "dashboard flags a possible double charge, and forgets it once dismissed" do
     account = accounts(:depository)
     first = create_transaction(account: account, name: "Farmacia Centro", amount: 12.45, date: Date.current)
