@@ -2,7 +2,7 @@
 # vehicle account (vehicle_path takes the account, like the other accountable
 # resources), so :vehicle_id is the account id.
 class Vehicles::BaseController < ApplicationController
-  include AccountAuthorizable, StreamExtensions
+  include AccountAuthorizable, StreamExtensions, StaysOnMovements
 
   before_action :set_account
 
@@ -17,6 +17,8 @@ class Vehicles::BaseController < ApplicationController
     end
 
     def redirect_to_tab(tab, notice:)
+      return respond_on_movements(notice: notice) if from_movement?
+
       path = account_path(@account, tab: tab)
 
       respond_to do |format|

@@ -30,9 +30,9 @@ module AssetLinksHelper
     rule = AssetLinker.new(account.family).target_for_account(entry, account)
 
     if account.vehicle?
-      new_vehicle_log_path(account, entry_id: entry.id, kind: rule.kind, category: rule.category)
+      new_vehicle_log_path(account, entry_id: entry.id, kind: rule.kind, category: rule.category, from: "movement")
     else
-      new_property_expense_path(account, entry_id: entry.id, kind: rule.kind)
+      new_property_expense_path(account, entry_id: entry.id, kind: rule.kind, from: "movement")
     end
   end
 

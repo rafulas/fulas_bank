@@ -1,0 +1,18 @@
+---
+en:
+  transactions:
+    transfer_accounts:
+      new:
+        title:
+          to: Which account does it go to?
+          from: Which account does it come from?
+        will_pair: Pairs with “%{name}” of %{date}
+        will_create: The movement will be created in this account
+        skip: Only categorize
+      prompt:
+        to: To account
+        from: From account
+        choose: Choose account
+      create:
+        paired: Transfer paired with %{account}
+        created: Transfer created in %{account}

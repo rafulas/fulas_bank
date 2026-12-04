@@ -5,11 +5,12 @@
 
 <%= styled_form_with model: log, scope: :vehicle_log, url: url, class: "space-y-4", multipart: true,
       data: {
-        turbo_frame: :_top,
+        turbo_frame: (:_top unless params[:from] == "movement"),
         controller: "vehicle-log-bank-charges",
         action: "change->vehicle-log-bank-charges#refresh",
         vehicle_log_bank_charges_url_value: bank_charges_vehicle_logs_path(account, log_id: log.id)
       } do |form| %>
+  <%= hidden_field_tag :from, "movement", id: nil if params[:from] == "movement" %>
   <%= form.hidden_field :kind %>
 
   <% if log.errors.any? %>

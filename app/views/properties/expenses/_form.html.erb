@@ -4,12 +4,13 @@
 
 <%= styled_form_with model: expense, scope: :property_expense, url: url, class: "space-y-4", multipart: true,
       data: {
-        turbo_frame: :_top,
+        turbo_frame: (:_top unless params[:from] == "movement"),
         controller: "vehicle-log-bank-charges",
         action: "change->vehicle-log-bank-charges#refresh",
         vehicle_log_bank_charges_url_value: bank_charges_property_expenses_path(account, expense_id: expense.id),
         vehicle_log_bank_charges_scope_value: "property_expense"
       } do |form| %>
+  <%= hidden_field_tag :from, "movement", id: nil if params[:from] == "movement" %>
   <% if expense.errors.any? %>
     <%= render DS::Alert.new(message: expense.errors.full_messages.to_sentence, variant: :error) %>
   <% end %>
