@@ -75,6 +75,8 @@ en:
           seen: Seen
         enlarge: Enlarge
       card_statements:
+        to_pay: "To pay on %{date}"
+        later: "Then, on %{date}"
         title: Upcoming statements
         charged_on: "charged on %{date}"
         statement_of: "%{month} statement"
