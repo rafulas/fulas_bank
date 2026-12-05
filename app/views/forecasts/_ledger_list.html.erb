@@ -16,13 +16,16 @@
    end %>
 <% pending_pairs = {} %>
 <% groups = account.nil? %>
-<% group_cell = "w-24 sm:w-28 shrink-0 text-right font-figure tabular-nums text-xs privacy-sensitive whitespace-nowrap" %>
+<%# Fulas Bank: on a phone there is no room for the cash and investment
+    columns beside each line: they show from a tablet up (the month's line
+    still says both), so the name and the amount are not crushed. %>
+<% group_cell = "hidden sm:inline-block w-24 sm:w-28 shrink-0 text-right font-figure tabular-nums text-xs privacy-sensitive whitespace-nowrap" %>
 
 <div id="forecast-ledger-list">
   <% if groups %>
     <%# The column titles stay on screen while the list scrolls (under the
         page's own sticky bar on a wide screen). %>
-    <div class="sticky top-0 lg:top-[4.6rem] z-[5] -mx-1 bg-container flex items-center justify-end gap-2 px-2 py-2 border-b border-divider text-xs font-semibold uppercase tracking-wider text-secondary" data-testid="forecast-ledger-head">
+    <div class="hidden sm:flex sticky top-0 lg:top-[4.6rem] z-[5] -mx-1 bg-container items-center justify-end gap-2 px-2 py-2 border-b border-divider text-xs font-semibold uppercase tracking-wider text-secondary" data-testid="forecast-ledger-head">
       <span class="w-32 text-right"><%= t("forecasts.table.amount") %></span>
       <span class="w-24 sm:w-28 text-right"><%= t("forecasts.table.cash_short") %></span>
       <span class="w-24 sm:w-28 text-right"><%= t("forecasts.table.investment_short") %></span>
@@ -93,7 +96,7 @@
               </span>
             </div>
           </div>
-          <div class="shrink-0 text-right <%= "w-32" if groups %>">
+          <div class="shrink-0 text-right <%= "sm:w-32" if groups %>">
             <% if other %>
               <p class="font-figure tabular-nums privacy-sensitive whitespace-nowrap text-sm text-secondary">⇄ <%= format_money(amount.abs) %></p>
             <% else %>
@@ -111,7 +114,7 @@
         <% end %>
         <%# Fulas Bank: the line's actions in sight: change it (date, amount,
             name, or leave it out) and, for «Gastos varios», how it is worked out. %>
-        <div class="shrink-0 w-16 flex items-center justify-end">
+        <div class="shrink-0 sm:w-16 flex items-center justify-end">
           <% if flow.source == :variable %>
             <%= render DS::Link.new(icon: "calculator", variant: :icon, size: :sm, href: variable_forecast_path(month: flow.date.beginning_of_month.iso8601),
                   frame: :modal, aria: { label: t("forecasts.table.breakdown") }, title: t("forecasts.table.breakdown")) %>
