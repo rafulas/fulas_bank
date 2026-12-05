@@ -76,6 +76,28 @@ class CreditCard::Upcoming
     total_amount
   end
 
+  # Fulas Bank: when a closed statement is still waiting, the open one is
+  # charged after it (a card charged the month after it closes): what that
+  # later charge will be, the open statement plus the instalments of its
+  # month.
+  def later_charge
+    pending ? current : nil
+  end
+
+  def later_amount
+    return 0.to_d unless (later = later_charge)
+
+    month = later.charged_on.beginning_of_month
+    later_installments = overview.active_financings
+                                 .flat_map { |financing| financing.charges(cycle) }
+                                 .select { |charge| charge.date > today && charge.date.beginning_of_month == month }
+    later.amount.to_d + later_installments.sum(&:amount).to_d
+  end
+
+  def later_money
+    Money.new(later_amount, account.currency)
+  end
+
   # What is still to be charged of the purchases paid in instalments.
   def pending_financed
     overview.pending_financed

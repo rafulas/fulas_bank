@@ -39,13 +39,33 @@
                           dates: upcoming.installment_dates.map { |date| l(date, format: "%-d %b") }.to_sentence(two_words_connector: t("pages.dashboard.card_statements.and"), last_word_connector: t("pages.dashboard.card_statements.and"))),
               amount: format_money(Money.new(upcoming.installments_amount, currency)) %>
       <% end %>
-      <% if (current = upcoming.current) %>
+      <% current = upcoming.current %>
+      <%# What is paid next, in one line in the card's colour; it comes before
+          the open statement when that one is charged later. %>
+      <% pay_line = capture do %>
+        <% if (charge = upcoming.next_charge) && upcoming.total_amount.nonzero? %>
+          <div class="flex items-center justify-between gap-3 py-2 border-t" style="border-top-color: <%= card_color %>; color: <%= card_color %>" data-testid="statement-to-pay">
+            <span class="text-sm font-semibold"><%= t("pages.dashboard.card_statements.to_pay", date: l(charge.charged_on, format: "%-d %b")) %></span>
+            <span class="font-figure tabular-nums text-sm font-semibold privacy-sensitive whitespace-nowrap"><%= format_money(upcoming.total_money) %></span>
+          </div>
+        <% end %>
+      <% end %>
+      <%= pay_line if upcoming.pending %>
+      <% if current %>
         <%= render "pages/dashboard/line",
               title: t("pages.dashboard.card_statements.current_title"),
               subtitle: t("pages.dashboard.card_statements.current_detail", closes: l(current.closes_on, format: "%-d %b"), date: l(current.charged_on, format: "%-d %b")),
               amount: format_money(current.amount_money),
               tone: upcoming.pending || current.amount_money.zero? ? :secondary : :primary,
               color: card_color %>
+      <% end %>
+      <% if (later = upcoming.later_charge) %>
+        <div class="flex items-center justify-between gap-3 py-2 border-t border-divider text-secondary" data-testid="statement-later">
+          <span class="text-sm font-semibold"><%= t("pages.dashboard.card_statements.later", date: l(later.charged_on, format: "%-d %b")) %></span>
+          <span class="font-figure tabular-nums text-sm font-semibold privacy-sensitive whitespace-nowrap"><%= format_money(upcoming.later_money) %></span>
+        </div>
+      <% else %>
+        <%= pay_line %>
       <% end %>
       <% if upcoming.pending_financed.positive? %>
         <%= render "pages/dashboard/line",
