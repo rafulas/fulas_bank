@@ -138,6 +138,22 @@ class CreditCard::CycleTest < ActiveSupport::TestCase
     assert_equal 2, upcoming.financings_count
   end
 
+  # Fulas Bank: with a closed statement still waiting, the open one is paid
+  # after it, with the instalments of its own month.
+  test "the later charge is the open statement plus its month's instalments" do
+    spend(120, Date.new(2026, 9, 12))
+    spend(80, Date.new(2026, 10, 1))
+    other = spend(40, Date.new(2026, 9, 20))
+    CardFinancing.from_entry(other).update!(installments_count: 2, installment_amount: 20, first_installment_on: Date.new(2026, 11, 6))
+
+    upcoming = CreditCard::Upcoming.new(@card, today: Date.new(2026, 10, 2))
+    assert_equal Date.new(2026, 10, 5), upcoming.next_charge.charged_on
+    assert_equal upcoming.current, upcoming.later_charge
+    assert_equal BigDecimal("100"), upcoming.later_amount
+
+    assert_nil CreditCard::Upcoming.new(@card, today: Date.new(2026, 10, 15)).later_charge
+  end
+
   private
     def card_statement_lines(today)
       Forecast.new(@family, accounts: [ @bank ], card_accounts: [ @card ], through: Date.new(2026, 12, 31), include_variable: false, today: today)

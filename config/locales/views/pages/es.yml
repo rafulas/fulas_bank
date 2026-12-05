@@ -75,6 +75,8 @@ es:
           seen: Visto
         enlarge: Ampliar
       card_statements:
+        to_pay: "A pagar el %{date}"
+        later: "Después, el %{date}"
         title: Próximos extractos
         charged_on: "te cobran el %{date}"
         statement_of: "Extracto de %{month}"
