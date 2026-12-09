@@ -864,7 +864,8 @@ class Family::DataExporterTest < ActiveSupport::TestCase
     recurring = @family.recurring_transactions.create!(
       account: @account, destination_account: savings, name: "Monthly saving",
       amount: 300, currency: "USD", expected_day_of_month: 20,
-      next_expected_date: Date.parse("2024-02-20"), status: "active", manual: true
+      last_occurrence_date: Date.parse("2024-01-20"), next_expected_date: Date.parse("2024-02-20"),
+      status: "active", manual: true
     )
 
     data = ndjson_records("RecurringTransaction").find { |record| record["id"] == recurring.id }
