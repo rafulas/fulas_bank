@@ -118,13 +118,22 @@ if [[ -z "$local_sha" ]]; then   # Fulas Bank, Docker or the server not reachabl
   exit 0
 fi
 
-# The newest version GitHub has finished building.
-if ! curl -fsS "$API/actions/workflows/fulas-imagen.yml/runs?branch=main&status=success&per_page=1" \
+# The newest version GitHub has finished building: the first of the latest
+# runs that ended well. Not with status=success, which leaves out a run that
+# passed when its failed jobs were re-run (its image is published all the same).
+if ! curl -fsS "$API/actions/workflows/fulas-imagen.yml/runs?branch=main&per_page=20" \
     -o "$work/runs.json" 2> /dev/null; then
   tell "No puedo comprobarlo ahora: no hay conexión con GitHub. Prueba más tarde."
   exit 0
 fi
-remote_sha="$(plutil -extract workflow_runs.0.head_sha raw -o - "$work/runs.json" 2> /dev/null)"
+remote_sha=""
+for i in $(seq 0 19); do
+  conclusion="$(plutil -extract "workflow_runs.$i.conclusion" raw -o - "$work/runs.json" 2> /dev/null)" || break
+  if [[ "$conclusion" == "success" ]]; then
+    remote_sha="$(plutil -extract "workflow_runs.$i.head_sha" raw -o - "$work/runs.json" 2> /dev/null)"
+    break
+  fi
+done
 if [[ -z "$remote_sha" || "$remote_sha" == "$local_sha" ]]; then
   mac_al_dia "$local_sha"
   tell "Fulas Bank está al día: tienes la última versión."
