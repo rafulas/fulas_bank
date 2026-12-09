@@ -859,6 +859,52 @@ class Family::DataExporterTest < ActiveSupport::TestCase
     end
   end
 
+  test "exports a recurring transfer with its destination account" do
+    savings = @family.accounts.create!(name: "Savings", accountable: Depository.new, balance: 0, currency: "USD")
+    recurring = @family.recurring_transactions.create!(
+      account: @account, destination_account: savings, name: "Monthly saving",
+      amount: 300, currency: "USD", expected_day_of_month: 20,
+      last_occurrence_date: Date.parse("2024-01-20"), next_expected_date: Date.parse("2024-02-20"),
+      status: "active", manual: true
+    )
+
+    data = ndjson_records("RecurringTransaction").find { |record| record["id"] == recurring.id }
+
+    assert_equal savings.id, data["destination_account_id"]
+  end
+
+  test "exports Fulas Bank modules scoped to the family" do
+    insurance = @family.insurances.create!(name: "Car insurance", kind: "car", payment_frequency: "annual", premium: 420, currency: "USD")
+    families(:empty).insurances.create!(name: "Not ours", kind: "home", payment_frequency: "annual", currency: "USD")
+    vehicle = accounts(:vehicle).accountable
+    item = vehicle.maintenance_items.create!(name: "Oil change", interval_km: 15_000)
+    log = vehicle.logs.create!(kind: "fuel", date: Date.parse("2024-03-02"), amount: 65.4, currency: "USD", quantity: 40, odometer: 52_300)
+    group = @family.budget_groups.create!(name: "Food")
+    group.group_categories.create!(category: @category)
+    limit = group.limits.create!(month: Date.parse("2024-04-01"), amount: 400)
+
+    assert_equal [ insurance.id ], ndjson_records("Insurance").map { |record| record["id"] }
+    assert_includes ndjson_records("VehicleMaintenanceItem").map { |record| record["id"] }, item.id
+    assert_includes ndjson_records("VehicleLog").map { |record| record["id"] }, log.id
+    assert_equal [ group.id ], ndjson_records("BudgetGroup").map { |record| record["id"] }
+    assert_equal [ @category.id ], ndjson_records("BudgetGroupCategory").map { |record| record["category_id"] }
+    assert_equal [ limit.id ], ndjson_records("BudgetGroupLimit").map { |record| record["id"] }
+  end
+
+  test "exports a stock plan with its security and grants" do
+    plan = @family.stock_plans.create!(
+      name: "Bonus", investment_account: accounts(:investment), security: securities(:aapl),
+      currency: "USD", base_bonus: 10_000
+    )
+    grant = plan.grants.create!(granted_on: Date.parse("2024-02-15"), sell_on: Date.parse("2027-02-15"), shares: 12)
+
+    data = ndjson_records("StockPlan").first
+
+    assert_equal plan.id, data["id"]
+    assert_equal "AAPL", data.dig("security", "ticker")
+    assert_equal [ grant.id ], ndjson_records("StockPlanGrant").map { |record| record["id"] }
+  end
+
   test "exports provider merchants referenced by transactions in NDJSON" do
     provider_merchant = ProviderMerchant.create!(name: "AMZN MKTP", source: "plaid", provider_merchant_id: "plaid_amzn")
     @account.entries.create!(
@@ -1194,5 +1240,12 @@ class Family::DataExporterTest < ActiveSupport::TestCase
           currency: "USD"
         )
       )
+    end
+
+    def ndjson_records(type)
+      Zip::File.open_buffer(@exporter.generate_export) do |zip|
+        return zip.read("all.ndjson").split("\n").map { |line| JSON.parse(line) }
+          .select { |line| line["type"] == type }.map { |line| line["data"] }
+      end
     end
 end

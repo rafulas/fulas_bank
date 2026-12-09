@@ -538,6 +538,13 @@ class Family::DataExporter
         }.to_json
       end
 
+      # Fulas Bank: the modules of its own (loans' debt plan, insurance,
+      # vehicle logs, the bonus paid in shares and the budget groups), so a
+      # backup carries them and another app can rebuild them from it. The
+      # loans' and vehicles' own fields already travel with each Account's
+      # accountable. The importer skips these types (not in SUPPORTED_TYPES).
+      append_fulas_modules(lines)
+
       # Export rules with versioned schema
       @family.rules.includes(conditions: :sub_conditions, actions: []).find_each do |rule|
         lines << {
@@ -548,6 +555,52 @@ class Family::DataExporter
       end
 
       lines.join("\n")
+    end
+
+    def append_fulas_modules(lines)
+      @family.insurances.includes(:insurance_payments).find_each do |insurance|
+        lines << { type: "Insurance", data: insurance.as_json }.to_json
+        insurance.insurance_payments.each do |payment|
+          lines << { type: "InsurancePayment", data: payment.as_json }.to_json
+        end
+      end
+
+      vehicle_ids = @family.accounts.where(accountable_type: "Vehicle").select(:accountable_id)
+      Vehicle::MaintenanceItem.where(vehicle_id: vehicle_ids).find_each do |item|
+        lines << { type: "VehicleMaintenanceItem", data: item.as_json }.to_json
+      end
+      Vehicle::Log.where(vehicle_id: vehicle_ids).find_each do |log|
+        lines << { type: "VehicleLog", data: log.as_json }.to_json
+      end
+
+      @family.stock_plans.includes(:security, :grants).find_each do |plan|
+        lines << {
+          type: "StockPlan",
+          data: plan.as_json.merge(
+            "security" => plan.security&.slice(:ticker, :name, :exchange_operating_mic)
+          )
+        }.to_json
+        plan.grants.each do |grant|
+          lines << { type: "StockPlanGrant", data: grant.as_json }.to_json
+        end
+      end
+
+      if (debt_plan = @family.debt_plan)
+        lines << { type: "DebtPlan", data: debt_plan.as_json }.to_json
+        debt_plan.extra_payments.each do |payment|
+          lines << { type: "DebtPlanExtraPayment", data: payment.as_json }.to_json
+        end
+      end
+
+      @family.budget_groups.includes(:group_categories, :limits).find_each do |group|
+        lines << { type: "BudgetGroup", data: group.as_json }.to_json
+        group.group_categories.each do |group_category|
+          lines << { type: "BudgetGroupCategory", data: group_category.as_json }.to_json
+        end
+        group.limits.each do |limit|
+          lines << { type: "BudgetGroupLimit", data: limit.as_json }.to_json
+        end
+      end
     end
 
     def exportable_transactions
@@ -622,6 +675,9 @@ class Family::DataExporter
       {
         id: recurring_transaction.id,
         account_id: recurring_transaction.account_id,
+        # Fulas Bank: a transfer's other account, so a restored series still
+        # knows where the money goes.
+        destination_account_id: recurring_transaction.destination_account_id,
         merchant_id: recurring_transaction.merchant_id,
         amount: recurring_transaction.amount,
         currency: recurring_transaction.currency,
