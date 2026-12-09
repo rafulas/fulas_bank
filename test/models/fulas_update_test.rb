@@ -51,8 +51,8 @@ class FulasUpdateTest < ActiveSupport::TestCase
 
   test "lists the pull requests merged since the running version" do
     @update.stubs(:current_version).returns("aaa111")
-    @update.stubs(:get).with("/actions/workflows/fulas-imagen.yml/runs?branch=main&status=success&per_page=1")
-           .returns("workflow_runs" => [ { "head_sha" => "bbb222" } ])
+    @update.stubs(:get).with("/actions/workflows/fulas-imagen.yml/runs?branch=main&per_page=20")
+           .returns("workflow_runs" => [ { "head_sha" => "bbb222", "conclusion" => "success" } ])
     @update.stubs(:get).with("/compare/aaa111...bbb222").returns(
       "status" => "ahead",
       "commits" => [
@@ -65,6 +65,18 @@ class FulasUpdateTest < ActiveSupport::TestCase
       assert @update.update_available?
       assert_equal [ [ 170, "Calendario: saltar a otro mes o año" ] ], @update.changes.map { |change| [ change.number, change.title ] }
     end
+  end
+
+  test "a build that passed when re-run counts as the latest version" do
+    @update.stubs(:get).with("/actions/workflows/fulas-imagen.yml/runs?branch=main&per_page=20").returns(
+      "workflow_runs" => [
+        { "head_sha" => "ccc333", "conclusion" => nil },
+        { "head_sha" => "bbb222", "conclusion" => "success" },
+        { "head_sha" => "aaa111", "conclusion" => "success" }
+      ]
+    )
+
+    with_cache { assert_equal "bbb222", @update.latest_version }
   end
 
   private

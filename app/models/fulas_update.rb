@@ -62,10 +62,15 @@ class FulasUpdate
 
   # The newest version GitHub has finished building (the image the server
   # would download), as the Mac's aviso.sh reads it.
+  #
+  # The latest runs are read unfiltered and the first that ended well wins:
+  # GitHub's `status=success` filter leaves out a run that failed and then
+  # passed when its failed jobs were re-run, whose image was published all
+  # the same.
   def latest_version
     Rails.cache.fetch("fulas_update/latest", expires_in: 10.minutes, skip_nil: true) do
-      runs = get("/actions/workflows/fulas-imagen.yml/runs?branch=main&status=success&per_page=1")
-      runs&.dig("workflow_runs", 0, "head_sha")
+      runs = get("/actions/workflows/fulas-imagen.yml/runs?branch=main&per_page=20")
+      Array(runs&.dig("workflow_runs")).find { |run| run["conclusion"] == "success" }&.dig("head_sha")
     end
   end
 
